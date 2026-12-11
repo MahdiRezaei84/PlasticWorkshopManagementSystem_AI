@@ -142,3 +142,13 @@ Before writing code, briefly state the plan and the files you will create. When 
 ## Out of scope for v1 (do not build)
 
 "Settled right now" button; worker settlement operation; pending-cheque tracking; splitting one manual waste over several loads; cash/bank balances; payment method for expenses; rate table by activity and product; lock date; multi-tenancy; different permissions per role (Policies are ready); reports page.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are tracked in this repo's GitHub Issues through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
