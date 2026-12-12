@@ -1,0 +1,22 @@
+@* Light/dark switch. The data attribute lets wwwroot/js/theme.js save the choice in a cookie. *@
+<MudTooltip Text="@Label">
+    <MudIconButton Icon="@Icon"
+                   Color="Color.Inherit"
+                   aria-label="@Label"
+                   data-ws-theme-next="@ThemePreference.NextMode(IsDarkMode)"
+                   OnClick="Toggle" />
+</MudTooltip>
+
+@code {
+    [Parameter]
+    public bool IsDarkMode { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> IsDarkModeChanged { get; set; }
+
+    private string Icon => IsDarkMode ? Icons.Material.Rounded.LightMode : Icons.Material.Rounded.DarkMode;
+
+    private string Label => IsDarkMode ? "تم روشن" : "تم تیره";
+
+    private void Toggle() => IsDarkModeChanged.InvokeAsync(!IsDarkMode);
+}

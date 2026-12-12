@@ -1,9 +1,41 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 
-@Body
+<MudRTLProvider RightToLeft="true">
+    <MudThemeProvider Theme="WorkshopTheme.Theme" @bind-IsDarkMode="_isDarkMode" />
+    <MudPopoverProvider />
+    <MudDialogProvider />
+    <MudSnackbarProvider />
+
+    @* Placeholder shell: the sidebar, top bar and bottom navigation come in T04.2. *@
+    <MudLayout>
+        <MudAppBar Elevation="0" Class="ws-appbar">
+            <MudIcon Icon="@Icons.Material.Rounded.Recycling" Color="Color.Primary" Class="ml-2" />
+            <MudText Typo="Typo.h6">کارگاه بازیافت پلاستیک</MudText>
+            <MudSpacer />
+            <ThemeSwitch @bind-IsDarkMode="_isDarkMode" />
+        </MudAppBar>
+        <MudMainContent>
+            <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
+                @Body
+            </MudContainer>
+        </MudMainContent>
+    </MudLayout>
+</MudRTLProvider>
 
 <div id="blazor-error-ui">
-    An unhandled error has occurred.
-    <a href="" class="reload">Reload</a>
+    خطای غیرمنتظره‌ای رخ داد.
+    <a href="" class="reload">بارگذاری دوباره</a>
     <a class="dismiss">🗙</a>
 </div>
+
+@code {
+    [CascadingParameter(Name = CascadingNames.InitialDarkMode)]
+    private bool InitialDarkMode { get; set; }
+
+    private bool _isDarkMode;
+
+    protected override void OnInitialized()
+    {
+        _isDarkMode = InitialDarkMode;
+    }
+}

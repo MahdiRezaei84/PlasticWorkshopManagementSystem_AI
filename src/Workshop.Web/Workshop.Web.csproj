@@ -5,6 +5,10 @@
     <ProjectReference Include="..\Workshop.Infrastructure\Workshop.Infrastructure.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="MudBlazor" Version="9.15.0" />
+  </ItemGroup>
+
   <PropertyGroup>
     <UserSecretsId>d586b09e-13b5-4ad3-a9a2-9b46bccba983</UserSecretsId>
   </PropertyGroup>

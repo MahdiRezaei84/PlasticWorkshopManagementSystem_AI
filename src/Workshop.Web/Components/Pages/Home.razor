@@ -1,7 +1,57 @@
-﻿@page "/"
+@page "/"
 
-<PageTitle>Home</PageTitle>
+<PageTitle>خانه</PageTitle>
 
-<h1>Hello, world!</h1>
+@* Temporary preview of the theme until the home page (T15) and the component sample page (T04.6). *@
+<MudText Typo="Typo.h5" Class="mb-1">پیش‌نمایش تم</MudText>
+<MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-6">
+    رنگ‌ها، فونت و گوشه‌ها از WorkshopTheme خوانده می‌شوند. با دکمهٔ بالای صفحه تم را عوض کنید.
+</MudText>
 
-Welcome to your new app.
+<MudGrid Spacing="3">
+    <MudItem xs="12" md="6">
+        <MudPaper Class="ws-card pa-4">
+            <MudText Typo="Typo.h6" Class="mb-3">دکمه‌ها</MudText>
+            <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Add">افزودن بار ورودی</MudButton>
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary">انتقال مستقیم</MudButton>
+                <MudButton Variant="Variant.Text" Color="Color.Secondary">انصراف</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Warning" StartIcon="@Icons.Material.Rounded.Sell">ثبت قیمت</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Error" StartIcon="@Icons.Material.Rounded.Delete">حذف</MudButton>
+            </MudStack>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12" md="6">
+        <MudPaper Class="ws-card pa-4">
+            <MudText Typo="Typo.h6" Class="mb-3">وضعیت‌ها و مانده</MudText>
+            <MudStack Row="true" Wrap="Wrap.Wrap" Spacing="2">
+                <MudChip T="string" Color="Color.Warning" Variant="Variant.Text">نهایی‌نشده</MudChip>
+                <MudChip T="string" Color="Color.Tertiary" Variant="Variant.Text">طلب او</MudChip>
+                <MudChip T="string" Color="Color.Info" Variant="Variant.Text">طلب ما</MudChip>
+                <MudChip T="string" Color="Color.Success" Variant="Variant.Text">نهایی</MudChip>
+            </MudStack>
+            <MudText Typo="Typo.body1" Class="mt-4 ws-tabular">
+                <span class="ws-they-owed">۱۲٬۵۰۰٬۰۰۰ تومان</span> طلب او ·
+                <span class="ws-we-owed">۳٬۲۰۰٬۰۰۰ تومان</span> طلب ما
+            </MudText>
+        </MudPaper>
+    </MudItem>
+
+    <MudItem xs="12">
+        <MudPaper Class="ws-card pa-4">
+            <MudText Typo="Typo.h6" Class="mb-3">فیلدها</MudText>
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="4">
+                    <MudTextField T="string" Label="نام شخص" Variant="Variant.Outlined" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudTextField T="int?" Label="وزن خالص" Variant="Variant.Outlined" Adornment="Adornment.End" AdornmentText="کیلوگرم" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <MudTextField T="string" Label="خطای نمونه" Variant="Variant.Outlined" Error="true" ErrorText="وارد کردن این فیلد الزامی است." />
+                </MudItem>
+            </MudGrid>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
