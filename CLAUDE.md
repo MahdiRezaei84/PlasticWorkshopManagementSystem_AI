@@ -24,6 +24,8 @@ dotnet ef migrations add <Name> --project src/Workshop.Infrastructure --startup-
 dotnet ef database update --project src/Workshop.Infrastructure --startup-project src/Workshop.Web
 ```
 
+`global.json` pins the .NET 9 SDK; every project targets `net8.0` (set once in `Directory.Build.props`, together with nullable, warnings-as-errors and code-style enforcement). Do not repeat those settings in `.csproj` files.
+
 Connection strings live in User Secrets or environment variables, never in code or `appsettings.json`.
 
 ## Architecture (onion, 4 layers)
