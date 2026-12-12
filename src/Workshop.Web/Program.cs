@@ -1,8 +1,11 @@
+using Workshop.Application;
 using Workshop.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+builder.Services.AddApplication();
+
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 

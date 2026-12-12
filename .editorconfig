@@ -72,3 +72,7 @@ dotnet_diagnostic.CA1848.severity = suggestion
 [**/Migrations/*.cs]
 generated_code = true
 dotnet_analyzer_diagnostic.severity = none
+
+[tests/**/*.cs]
+# Test names use Method_Scenario_Result
+dotnet_diagnostic.CA1707.severity = none
