@@ -1,0 +1,22 @@
+@* Persian reconnect message for the Blazor circuit (PRD §11.8). Blazor finds this element by id and toggles
+   components-reconnect-show / -failed / -rejected on it; wwwroot/css/layout.css shows the matching state
+   and wwwroot/js/reconnect.js handles the buttons. Rendered statically, outside the interactive tree. *@
+<div id="components-reconnect-modal" class="ws-reconnect" role="alertdialog" aria-modal="true" aria-labelledby="ws-reconnect-title" aria-live="assertive">
+    <div class="ws-reconnect__card">
+        <div class="ws-reconnect__state ws-reconnect__state--show">
+            <div class="ws-reconnect__spinner" aria-hidden="true"></div>
+            <h2 id="ws-reconnect-title" class="ws-reconnect__title">ارتباط با سرور قطع شد</h2>
+            <p class="ws-reconnect__text">در حال اتصال دوباره… اطلاعات واردشده از بین نمی‌رود.</p>
+        </div>
+        <div class="ws-reconnect__state ws-reconnect__state--failed">
+            <h2 class="ws-reconnect__title">اتصال دوباره انجام نشد</h2>
+            <p class="ws-reconnect__text">اینترنت را بررسی کنید و دوباره تلاش کنید.</p>
+            <button type="button" class="ws-reconnect__button" data-ws-reconnect="retry">تلاش دوباره</button>
+        </div>
+        <div class="ws-reconnect__state ws-reconnect__state--rejected">
+            <h2 class="ws-reconnect__title">نشست شما به پایان رسید</h2>
+            <p class="ws-reconnect__text">برای ادامهٔ کار صفحه را دوباره بارگذاری کنید.</p>
+            <button type="button" class="ws-reconnect__button" data-ws-reconnect="reload">بارگذاری دوباره</button>
+        </div>
+    </div>
+</div>

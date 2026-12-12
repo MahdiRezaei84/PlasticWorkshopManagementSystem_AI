@@ -1,0 +1,53 @@
+@* Mobile bottom navigation (PRD §11.3): four sections plus "More", which opens the rest in a bottom panel. *@
+<nav class="ws-bottom-nav" aria-label="منوی اصلی">
+    @foreach (var item in NavigationMenu.BottomItems)
+    {
+        <NavLink href="@item.Href" Match="item.Match" class="ws-bottom-nav__item" ActiveClass="ws-bottom-nav__item--active">
+            <MudIcon Icon="@item.Icon" />
+            <span>@item.ShortTitle</span>
+        </NavLink>
+    }
+    <button type="button"
+            class="@MoreClass"
+            aria-label="@MoreLabel"
+            aria-expanded="@_moreOpen.ToString().ToLowerInvariant()"
+            @onclick="OpenMore">
+        <MudIcon Icon="@Icons.Material.Rounded.MoreHoriz" />
+        <span>@MoreLabel</span>
+    </button>
+</nav>
+
+<MudDrawer @bind-Open="_moreOpen"
+           Anchor="Anchor.Bottom"
+           Variant="DrawerVariant.Temporary"
+           Elevation="0"
+           Overlay="true"
+           Height="auto"
+           Class="ws-more-sheet">
+    <div class="ws-more-sheet__handle" aria-hidden="true"></div>
+    <MudText Typo="Typo.subtitle1" Class="ws-more-sheet__title">@MoreLabel</MudText>
+    <MudNavMenu Rounded="true" Margin="Margin.None" Class="ws-more-sheet__menu">
+        @foreach (var item in NavigationMenu.MoreItems)
+        {
+            <MudNavLink Href="@item.Href" Match="item.Match" Icon="@item.Icon" OnClick="CloseMore">@item.Title</MudNavLink>
+        }
+    </MudNavMenu>
+</MudDrawer>
+
+@code {
+    private const string MoreLabel = "بیشتر";
+
+    /// <summary>The menu section of the current page; "More" is marked active when it is one of its sections.</summary>
+    [Parameter]
+    public NavigationItem? ActiveItem { get; set; }
+
+    private bool _moreOpen;
+
+    private string MoreClass => ActiveItem is not null && NavigationMenu.MoreItems.Contains(ActiveItem)
+        ? "ws-bottom-nav__item ws-bottom-nav__item--active"
+        : "ws-bottom-nav__item";
+
+    private void OpenMore() => _moreOpen = true;
+
+    private void CloseMore() => _moreOpen = false;
+}

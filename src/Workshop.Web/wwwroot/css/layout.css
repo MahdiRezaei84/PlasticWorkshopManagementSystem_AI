@@ -1,0 +1,402 @@
+/* App shell: sidebar, top bar, bottom navigation, reconnect message (PRD §11.3, §11.7, §11.8).
+   Colors come only from MudBlazor theme variables (Theme/WorkshopTheme.cs). Phone layout below the md breakpoint (960 px). */
+
+:root {
+    --ws-bottom-nav-height: 64px;
+    --ws-touch-target: 44px;
+    --ws-sidebar-active: color-mix(in srgb, var(--mud-palette-primary) 16%, transparent);
+    --ws-sidebar-hover: color-mix(in srgb, var(--mud-palette-drawer-text) 8%, transparent);
+}
+
+/* ---------- Page ---------- */
+
+.ws-page {
+    padding-top: calc(var(--ws-space) * 3);
+    padding-bottom: calc(var(--ws-space) * 4);
+}
+
+/* ---------- Top bar ---------- */
+
+.ws-appbar {
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+    gap: var(--ws-space);
+}
+
+.ws-appbar__desktop,
+.ws-appbar__mobile {
+    display: flex;
+    align-items: center;
+    gap: var(--ws-space);
+}
+
+.ws-appbar__mobile {
+    display: none;
+}
+
+.ws-breadcrumbs {
+    padding: 0;
+}
+
+    .ws-breadcrumbs .mud-breadcrumb-item > a,
+    .ws-breadcrumbs .mud-breadcrumb-item {
+        color: var(--mud-palette-text-secondary);
+        font-size: 0.875rem;
+    }
+
+    .ws-breadcrumbs .mud-breadcrumb-item:last-child {
+        color: var(--mud-palette-text-primary);
+        font-weight: 600;
+    }
+
+.ws-appbar__logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--ws-radius-control);
+    background: var(--mud-palette-primary);
+    color: var(--mud-palette-primary-text);
+}
+
+.ws-appbar__title {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.ws-user-menu__activator {
+    gap: var(--ws-space);
+    padding-inline: var(--ws-space);
+}
+
+.ws-user-menu__name {
+    font-weight: 600;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ws-user-menu__header {
+    padding: var(--ws-space) calc(var(--ws-space) * 2);
+}
+
+.ws-notifications__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--ws-space);
+    min-width: 240px;
+    padding: calc(var(--ws-space) * 3) calc(var(--ws-space) * 2);
+}
+
+/* ---------- Sidebar ---------- */
+
+.ws-sidebar {
+    border-inline-end: 1px solid var(--mud-palette-lines-default);
+}
+
+    .ws-sidebar .mud-drawer-content {
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+    }
+
+.ws-sidebar__brand {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--ws-space) * 1.5);
+    height: var(--mud-appbar-height);
+    padding-inline: calc(var(--ws-space) * 2);
+    flex-shrink: 0;
+}
+
+.ws-sidebar__logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: var(--ws-radius-surface);
+    background: var(--mud-palette-primary);
+    color: var(--mud-palette-primary-text);
+}
+
+.ws-sidebar__brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+.ws-sidebar__brand-name {
+    color: var(--mud-palette-drawer-text);
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.ws-sidebar__brand-caption {
+    color: var(--mud-palette-drawer-icon);
+    font-size: 0.75rem;
+}
+
+.ws-sidebar__menu {
+    padding: var(--ws-space) calc(var(--ws-space) * 1.5);
+}
+
+.ws-sidebar__group-title {
+    min-height: calc(var(--ws-space) * 2);
+    margin: calc(var(--ws-space) * 2) calc(var(--ws-space) * 1.5) var(--ws-space);
+    color: var(--mud-palette-drawer-icon);
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ws-sidebar .mud-drawer--closed .ws-sidebar__group-title,
+.ws-sidebar.mud-drawer--closed .ws-sidebar__group-title {
+    margin-inline: 0;
+    border-top: 1px solid color-mix(in srgb, var(--mud-palette-drawer-text) 12%, transparent);
+    min-height: 0;
+}
+
+.ws-sidebar .mud-nav-link {
+    min-height: var(--ws-touch-target);
+    margin-bottom: calc(var(--ws-space) / 2);
+    border-radius: var(--ws-radius-control);
+    color: var(--mud-palette-drawer-text);
+}
+
+    .ws-sidebar .mud-nav-link:hover:not(.active) {
+        background-color: var(--ws-sidebar-hover);
+    }
+
+    .ws-sidebar .mud-nav-link.active {
+        background-color: var(--ws-sidebar-active);
+        color: var(--mud-palette-primary);
+        font-weight: 600;
+    }
+
+        .ws-sidebar .mud-nav-link.active .mud-nav-link-icon {
+            color: var(--mud-palette-primary);
+        }
+
+/* ---------- Bottom navigation and "More" sheet (phones) ---------- */
+
+.ws-bottom-nav {
+    display: none;
+}
+
+.ws-more-sheet {
+    border-radius: var(--ws-radius-surface) var(--ws-radius-surface) 0 0;
+    background: var(--mud-palette-surface) !important;
+    color: var(--mud-palette-text-primary) !important;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.ws-more-sheet__handle {
+    width: 40px;
+    height: 4px;
+    margin: var(--ws-space) auto;
+    border-radius: 2px;
+    background: var(--mud-palette-lines-inputs);
+}
+
+.ws-more-sheet__title {
+    padding: 0 calc(var(--ws-space) * 2) var(--ws-space);
+}
+
+.ws-more-sheet__menu {
+    padding: 0 var(--ws-space) calc(var(--ws-space) * 2);
+}
+
+    .ws-more-sheet__menu .mud-nav-link {
+        min-height: var(--ws-touch-target);
+        border-radius: var(--ws-radius-control);
+    }
+
+        .ws-more-sheet__menu .mud-nav-link.active {
+            background-color: var(--ws-sidebar-active);
+            color: var(--mud-palette-primary);
+            font-weight: 600;
+        }
+
+@media (max-width: 959.98px) {
+    .ws-sidebar,
+    .ws-appbar__desktop {
+        display: none !important;
+    }
+
+    .ws-appbar__mobile {
+        display: flex;
+        min-width: 0;
+    }
+
+    /* The mini drawer reserves space on every breakpoint; phones use the full width. */
+    .ws-layout .mud-main-content,
+    .ws-layout .mud-appbar {
+        margin-inline: 0 !important;
+        width: 100% !important;
+    }
+
+    .ws-page {
+        padding-top: calc(var(--ws-space) * 2);
+        padding-bottom: calc(var(--ws-bottom-nav-height) + env(safe-area-inset-bottom) + var(--ws-space) * 2);
+    }
+
+    .ws-bottom-nav {
+        position: fixed;
+        inset-inline: 0;
+        bottom: 0;
+        z-index: var(--mud-zindex-appbar);
+        display: flex;
+        height: calc(var(--ws-bottom-nav-height) + env(safe-area-inset-bottom));
+        padding-bottom: env(safe-area-inset-bottom);
+        background: var(--mud-palette-surface);
+        border-top: 1px solid var(--mud-palette-lines-default);
+    }
+
+    .ws-bottom-nav__item {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        min-height: var(--ws-touch-target);
+        border: 0;
+        background: none;
+        color: var(--mud-palette-text-secondary);
+        font: inherit;
+        font-size: 0.75rem;
+        text-decoration: none;
+        cursor: pointer;
+        transition: color var(--ws-transition);
+    }
+
+        .ws-bottom-nav__item .mud-icon-root {
+            padding: 2px 16px;
+            border-radius: 16px;
+            transition: background-color var(--ws-transition);
+        }
+
+    .ws-bottom-nav__item--active {
+        color: var(--mud-palette-primary);
+        font-weight: 600;
+    }
+
+        .ws-bottom-nav__item--active .mud-icon-root {
+            background-color: var(--ws-sidebar-active);
+        }
+}
+
+/* ---------- Not found ---------- */
+
+.ws-not-found {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: calc(var(--ws-space) * 2);
+    padding: calc(var(--ws-space) * 8) calc(var(--ws-space) * 2);
+    text-align: center;
+}
+
+/* ---------- Reconnect message ---------- */
+
+.ws-reconnect {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    align-items: center;
+    justify-content: center;
+    padding: calc(var(--ws-space) * 2);
+    background: var(--mud-palette-overlay-dark);
+    font-family: Vazirmatn, Tahoma, sans-serif;
+}
+
+    .ws-reconnect.components-reconnect-show,
+    .ws-reconnect.components-reconnect-failed,
+    .ws-reconnect.components-reconnect-rejected {
+        display: flex;
+    }
+
+.ws-reconnect__card {
+    width: 100%;
+    max-width: 360px;
+    padding: calc(var(--ws-space) * 3);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    box-shadow: var(--mud-elevation-8);
+    text-align: center;
+}
+
+.ws-reconnect__state {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--ws-space);
+}
+
+.components-reconnect-show .ws-reconnect__state--show,
+.components-reconnect-failed .ws-reconnect__state--failed,
+.components-reconnect-rejected .ws-reconnect__state--rejected {
+    display: flex;
+}
+
+.ws-reconnect__title {
+    margin: 0;
+    font-size: 1.0625rem;
+    font-weight: 700;
+}
+
+.ws-reconnect__text {
+    margin: 0;
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.875rem;
+    line-height: 1.7;
+}
+
+.ws-reconnect__spinner {
+    width: 36px;
+    height: 36px;
+    margin-bottom: var(--ws-space);
+    border: 3px solid var(--mud-palette-lines-default);
+    border-top-color: var(--mud-palette-primary);
+    border-radius: 50%;
+    animation: ws-spin 0.9s linear infinite;
+}
+
+.ws-reconnect__button {
+    min-height: var(--ws-touch-target);
+    margin-top: var(--ws-space);
+    padding: 0 calc(var(--ws-space) * 3);
+    border: 0;
+    border-radius: var(--ws-radius-control);
+    background: var(--mud-palette-primary);
+    color: var(--mud-palette-primary-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color var(--ws-transition);
+}
+
+    .ws-reconnect__button:hover {
+        background: var(--mud-palette-primary-darken);
+    }
+
+@keyframes ws-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ws-reconnect__spinner {
+        animation-duration: 2.4s;
+    }
+}

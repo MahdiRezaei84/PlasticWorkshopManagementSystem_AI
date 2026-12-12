@@ -1,0 +1,18 @@
+@* Notifications in the desktop top bar (PRD §11.3). Warnings such as unfinalized loads are added by their features. *@
+<MudMenu AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" ListClass="ws-notifications">
+    <ActivatorContent>
+        <MudTooltip Text="@Label">
+            <MudIconButton Icon="@Icons.Material.Rounded.Notifications" Color="Color.Inherit" aria-label="@Label" />
+        </MudTooltip>
+    </ActivatorContent>
+    <ChildContent>
+        <div class="ws-notifications__empty">
+            <MudIcon Icon="@Icons.Material.Rounded.NotificationsNone" Size="Size.Large" Color="Color.Secondary" />
+            <MudText Typo="Typo.body2" Color="Color.Secondary">اعلان تازه‌ای ندارید.</MudText>
+        </div>
+    </ChildContent>
+</MudMenu>
+
+@code {
+    private const string Label = "اعلان‌ها";
+}

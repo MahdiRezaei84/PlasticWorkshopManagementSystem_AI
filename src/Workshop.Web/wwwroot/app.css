@@ -45,10 +45,6 @@ h1:focus {
     box-shadow: var(--mud-elevation-1);
 }
 
-.ws-appbar {
-    border-bottom: 1px solid var(--mud-palette-lines-default);
-}
-
 /* Short, subtle motion. */
 .mud-button-root,
 .mud-icon-button,

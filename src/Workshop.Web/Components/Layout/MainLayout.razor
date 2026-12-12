@@ -1,4 +1,6 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navigation
 
 <MudRTLProvider RightToLeft="true">
     <MudThemeProvider Theme="WorkshopTheme.Theme" @bind-IsDarkMode="_isDarkMode" />
@@ -6,19 +8,17 @@
     <MudDialogProvider />
     <MudSnackbarProvider />
 
-    @* Placeholder shell: the sidebar, top bar and bottom navigation come in T04.2. *@
-    <MudLayout>
-        <MudAppBar Elevation="0" Class="ws-appbar">
-            <MudIcon Icon="@Icons.Material.Rounded.Recycling" Color="Color.Primary" Class="ml-2" />
-            <MudText Typo="Typo.h6">کارگاه بازیافت پلاستیک</MudText>
-            <MudSpacer />
-            <ThemeSwitch @bind-IsDarkMode="_isDarkMode" />
-        </MudAppBar>
-        <MudMainContent>
-            <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="py-6">
+    <MudLayout Class="ws-layout">
+        <TopBar ActiveItem="_activeItem"
+                @bind-SidebarCollapsed="_sidebarCollapsed"
+                @bind-IsDarkMode="_isDarkMode" />
+        <Sidebar Collapsed="_sidebarCollapsed" />
+        <MudMainContent Class="ws-main">
+            <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="ws-page">
                 @Body
             </MudContainer>
         </MudMainContent>
+        <BottomNav ActiveItem="_activeItem" />
     </MudLayout>
 </MudRTLProvider>
 
@@ -33,9 +33,23 @@
     private bool InitialDarkMode { get; set; }
 
     private bool _isDarkMode;
+    private bool _sidebarCollapsed;
+    private NavigationItem? _activeItem;
 
     protected override void OnInitialized()
     {
         _isDarkMode = InitialDarkMode;
+        UpdateActiveItem();
+        Navigation.LocationChanged += OnLocationChanged;
     }
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        UpdateActiveItem();
+        InvokeAsync(StateHasChanged);
+    }
+
+    private void UpdateActiveItem() => _activeItem = NavigationMenu.FindActive(Navigation.ToBaseRelativePath(Navigation.Uri));
 }

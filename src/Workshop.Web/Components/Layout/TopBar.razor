@@ -1,0 +1,70 @@
+@* Top bar (PRD §11.3). Desktop: sidebar toggle, breadcrumb, notifications, theme switch, user menu.
+   Phone: page title and theme switch. *@
+<MudAppBar Elevation="0" Class="ws-appbar">
+    <div class="ws-appbar__desktop">
+        <MudTooltip Text="@ToggleLabel">
+            <MudIconButton Icon="@ToggleIcon" Color="Color.Inherit" aria-label="@ToggleLabel" OnClick="ToggleSidebar" />
+        </MudTooltip>
+        <MudBreadcrumbs Items="Breadcrumbs" Class="ws-breadcrumbs" />
+    </div>
+
+    <div class="ws-appbar__mobile">
+        <span class="ws-appbar__logo">
+            <MudIcon Icon="@Icons.Material.Rounded.Recycling" Size="Size.Small" />
+        </span>
+        <MudText Typo="Typo.h6" Class="ws-appbar__title">@PageTitle</MudText>
+    </div>
+
+    <MudSpacer />
+
+    <div class="ws-appbar__desktop">
+        <NotificationsMenu />
+    </div>
+    <ThemeSwitch IsDarkMode="IsDarkMode" IsDarkModeChanged="IsDarkModeChanged" />
+    <div class="ws-appbar__desktop">
+        <UserMenu />
+    </div>
+</MudAppBar>
+
+@code {
+    private const string UnknownPageTitle = "کارگاه بازیافت";
+
+    /// <summary>The menu section of the current page, or null for pages outside the menu.</summary>
+    [Parameter]
+    public NavigationItem? ActiveItem { get; set; }
+
+    [Parameter]
+    public bool SidebarCollapsed { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> SidebarCollapsedChanged { get; set; }
+
+    [Parameter]
+    public bool IsDarkMode { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> IsDarkModeChanged { get; set; }
+
+    private string PageTitle => ActiveItem?.Title ?? UnknownPageTitle;
+
+    private string ToggleLabel => SidebarCollapsed ? "باز کردن منو" : "جمع کردن منو";
+
+    private string ToggleIcon => SidebarCollapsed ? Icons.Material.Rounded.MenuOpen : Icons.Material.Rounded.Menu;
+
+    private List<BreadcrumbItem> Breadcrumbs
+    {
+        get
+        {
+            var home = NavigationMenu.Home;
+            var items = new List<BreadcrumbItem> { new(home.Title, "/", ActiveItem == home, home.Icon) };
+            if (ActiveItem is not null && ActiveItem != home)
+            {
+                items.Add(new BreadcrumbItem(ActiveItem.Title, href: null, disabled: true));
+            }
+
+            return items;
+        }
+    }
+
+    private Task ToggleSidebar() => SidebarCollapsedChanged.InvokeAsync(!SidebarCollapsed);
+}

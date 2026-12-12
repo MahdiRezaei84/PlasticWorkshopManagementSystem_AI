@@ -1,0 +1,43 @@
+@* Desktop sidebar (PRD §11.3): logo, grouped sections, collapses to icon-only. Hidden on phones (bottom navigation instead). *@
+<MudDrawer Open="!Collapsed"
+           Variant="DrawerVariant.Mini"
+           Anchor="Anchor.Start"
+           ClipMode="DrawerClipMode.Never"
+           Elevation="0"
+           Class="ws-sidebar">
+    <div class="ws-sidebar__brand">
+        <span class="ws-sidebar__logo">
+            <MudIcon Icon="@Icons.Material.Rounded.Recycling" />
+        </span>
+        @if (!Collapsed)
+        {
+            <div class="ws-sidebar__brand-text">
+                <span class="ws-sidebar__brand-name">کارگاه بازیافت</span>
+                <span class="ws-sidebar__brand-caption">مدیریت حساب‌ها</span>
+            </div>
+        }
+    </div>
+
+    <MudNavMenu Class="ws-sidebar__menu" Rounded="true" Margin="Margin.None">
+        @foreach (var group in NavigationMenu.Groups)
+        {
+            <div class="ws-sidebar__group-title" aria-hidden="@Collapsed.ToString().ToLowerInvariant()">
+                @(Collapsed ? string.Empty : group.Title)
+            </div>
+            @foreach (var item in group.Items)
+            {
+                <MudTooltip Text="@item.Title" Placement="Placement.Left" Disabled="!Collapsed" RootClass="d-block">
+                    <MudNavLink Href="@item.Href" Match="item.Match" Icon="@item.Icon" aria-label="@item.Title">
+                        @item.Title
+                    </MudNavLink>
+                </MudTooltip>
+            }
+        }
+    </MudNavMenu>
+</MudDrawer>
+
+@code {
+    /// <summary>True when the sidebar shows icons only.</summary>
+    [Parameter]
+    public bool Collapsed { get; set; }
+}
