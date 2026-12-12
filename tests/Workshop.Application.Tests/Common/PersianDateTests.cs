@@ -34,4 +34,13 @@ public class PersianDateTests
         // 1404 is not a leap year, so Esfand has 29 days
         Assert.Throws<ArgumentOutOfRangeException>(() => PersianDate.ToGregorian(1404, 12, 30));
     }
+
+    [Theory]
+    [InlineData(2024, 3, 20, "چهارشنبه ۱ فروردین ۱۴۰۳")]
+    [InlineData(2025, 9, 23, "سه‌شنبه ۱ مهر ۱۴۰۴")]
+    [InlineData(2026, 12, 12, "شنبه ۲۱ آذر ۱۴۰۵")]
+    public void ToLongPersianString_IncludesWeekdayDayMonthNameAndYear(int year, int month, int day, string expected)
+    {
+        Assert.Equal(expected, PersianDate.ToLongPersianString(new DateTime(year, month, day, 15, 30, 0)));
+    }
 }

@@ -1,0 +1,80 @@
+@page "/"
+@using Workshop.Application.Common
+@inject TimeProvider Clock
+
+<PageTitle>خانه</PageTitle>
+
+@* Home (PRD §10). Quick entry opens each section's add modal via ?create=1.
+   Unfinalized loads and open accounts are filled in by their features (T09, T12, T15). *@
+<header class="home-hero">
+    <h1 class="home-hero__date">@_today</h1>
+    <p class="home-hero__lead">بار، فروش، پرداخت و هزینهٔ امروز را از همین‌جا ثبت کنید.</p>
+</header>
+
+<section class="home-section" aria-labelledby="quick-entry-title">
+    <h2 id="quick-entry-title" class="home-section__title">ثبت سریع</h2>
+    <div class="quick-entry">
+        @foreach (var entry in QuickEntries)
+        {
+            <a href="@entry.Section.CreateHref" class="@(entry.IsPrimary ? "quick-entry__tile quick-entry__tile--primary" : "quick-entry__tile")">
+                <span class="quick-entry__icon"><MudIcon Icon="@entry.Section.Icon" /></span>
+                <span class="quick-entry__text">
+                    <span class="quick-entry__label">@entry.Label</span>
+                    <span class="quick-entry__hint">@entry.Hint</span>
+                </span>
+                <MudIcon Icon="@Icons.Material.Rounded.Add" Class="quick-entry__add" />
+            </a>
+        }
+    </div>
+</section>
+
+<div class="home-panels">
+    <section class="home-panel home-panel--unfinalized" aria-labelledby="unfinalized-title">
+        <header class="home-panel__header">
+            <MudIcon Icon="@Icons.Material.Rounded.PendingActions" Color="Color.Warning" />
+            <h2 id="unfinalized-title" class="home-panel__title">بارهای نهایی‌نشده</h2>
+        </header>
+        <div class="home-panel__empty">
+            <MudIcon Icon="@Icons.Material.Rounded.TaskAlt" Color="Color.Success" Size="Size.Large" />
+            <p class="home-panel__empty-title">باری منتظر قیمت یا ضایعات نیست.</p>
+            <p class="home-panel__empty-text">باری که قیمت یا ضایعاتش هنوز ثبت نشده باشد، این‌جا نشان داده می‌شود تا یادتان نرود.</p>
+        </div>
+    </section>
+
+    <section class="home-panel" aria-labelledby="open-accounts-title">
+        <header class="home-panel__header">
+            <MudIcon Icon="@Icons.Material.Rounded.AccountBalanceWallet" Color="Color.Primary" />
+            <h2 id="open-accounts-title" class="home-panel__title">حساب‌های باز</h2>
+        </header>
+        <div class="home-panel__empty">
+            <MudIcon Icon="@Icons.Material.Rounded.People" Color="Color.Secondary" Size="Size.Large" />
+            <p class="home-panel__empty-title">هنوز حساب بازی ندارید.</p>
+            <p class="home-panel__empty-text">اشخاصی که کارگاه به آن‌ها بدهکار یا از آن‌ها طلبکار است، این‌جا با ماندهٔ حسابشان می‌آیند.</p>
+            <MudButton Href="@NavigationMenu.Persons.CreateHref"
+                       Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Rounded.PersonAdd">
+                افزودن شخص
+            </MudButton>
+        </div>
+    </section>
+</div>
+
+@code {
+    private sealed record QuickEntry(NavigationItem Section, string Label, string Hint, bool IsPrimary = false);
+
+    private static readonly QuickEntry[] QuickEntries =
+    [
+        new(NavigationMenu.IncomingLoads, "بار ورودی", "خرید از تأمین‌کننده", IsPrimary: true),
+        new(NavigationMenu.Sales, "فروش", "بار فروخته‌شده به خریدار"),
+        new(NavigationMenu.Payments, "پرداخت یا دریافت", "پول داده یا گرفته‌شده"),
+        new(NavigationMenu.Expenses, "هزینه", "خرج‌های جاری کارگاه"),
+    ];
+
+    private string _today = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _today = PersianDate.ToLongPersianString(Clock.GetLocalNow().DateTime);
+    }
+}

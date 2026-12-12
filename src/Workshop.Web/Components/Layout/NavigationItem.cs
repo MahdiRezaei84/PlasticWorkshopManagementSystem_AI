@@ -10,6 +10,9 @@ namespace Workshop.Web.Components.Layout;
 /// <param name="Match">How the current URL is matched to mark the item active.</param>
 public sealed record NavigationItem(string Title, string ShortTitle, string Href, string Icon, NavLinkMatch Match = NavLinkMatch.Prefix)
 {
+    /// <summary>Link that opens this section's add modal (PRD §10: <c>?create=1</c>).</summary>
+    public string CreateHref => Href + "?create=1";
+
     /// <summary>True when <paramref name="relativePath"/> (without query or leading slash) belongs to this section.</summary>
     public bool IsActive(string relativePath)
     {

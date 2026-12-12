@@ -3,7 +3,7 @@
     @foreach (var item in NavigationMenu.BottomItems)
     {
         <NavLink href="@item.Href" Match="item.Match" class="ws-bottom-nav__item" ActiveClass="ws-bottom-nav__item--active">
-            <MudIcon Icon="@item.Icon" />
+            <span class="ws-bottom-nav__icon"><MudIcon Icon="@item.Icon" /></span>
             <span>@item.ShortTitle</span>
         </NavLink>
     }
@@ -12,7 +12,7 @@
             aria-label="@MoreLabel"
             aria-expanded="@_moreOpen.ToString().ToLowerInvariant()"
             @onclick="OpenMore">
-        <MudIcon Icon="@Icons.Material.Rounded.MoreHoriz" />
+        <span class="ws-bottom-nav__icon"><MudIcon Icon="@Icons.Material.Rounded.MoreHoriz" /></span>
         <span>@MoreLabel</span>
     </button>
 </nav>
@@ -22,7 +22,7 @@
            Variant="DrawerVariant.Temporary"
            Elevation="0"
            Overlay="true"
-           Height="auto"
+           Height="@SheetHeight"
            Class="ws-more-sheet">
     <div class="ws-more-sheet__handle" aria-hidden="true"></div>
     <MudText Typo="Typo.subtitle1" Class="ws-more-sheet__title">@MoreLabel</MudText>
@@ -36,6 +36,9 @@
 
 @code {
     private const string MoreLabel = "بیشتر";
+
+    // MudBlazor hides a closed bottom drawer by moving it down by its height, so the height must be fixed (not auto).
+    private const string SheetHeight = "calc(304px + env(safe-area-inset-bottom))";
 
     /// <summary>The menu section of the current page; "More" is marked active when it is one of its sections.</summary>
     [Parameter]

@@ -57,9 +57,12 @@
 }
 
 .ws-user-menu__activator {
-    gap: var(--ws-space);
     padding-inline: var(--ws-space);
 }
+
+    .ws-user-menu__activator .mud-button-label {
+        gap: var(--ws-space);
+    }
 
 .ws-user-menu__name {
     font-weight: 600;
@@ -190,7 +193,10 @@
     display: none;
 }
 
+/* "More" sheet: phones only (shown in the media query below). */
 .ws-more-sheet {
+    display: none;
+    flex-direction: column;
     border-radius: var(--ws-radius-surface) var(--ws-radius-surface) 0 0;
     background: var(--mud-palette-surface) !important;
     color: var(--mud-palette-text-primary) !important;
@@ -241,6 +247,10 @@
         padding-bottom: calc(var(--ws-bottom-nav-height) + env(safe-area-inset-bottom) + var(--ws-space) * 2);
     }
 
+    .ws-more-sheet {
+        display: flex;
+    }
+
     .ws-bottom-nav {
         position: fixed;
         inset-inline: 0;
@@ -271,18 +281,21 @@
         transition: color var(--ws-transition);
     }
 
-        .ws-bottom-nav__item .mud-icon-root {
-            padding: calc(var(--ws-space) / 4) calc(var(--ws-space) * 2);
-            border-radius: var(--ws-radius-pill);
-            transition: background-color var(--ws-transition);
-        }
+    .ws-bottom-nav__icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: calc(var(--ws-space) / 4) calc(var(--ws-space) * 2);
+        border-radius: var(--ws-radius-pill);
+        transition: background-color var(--ws-transition);
+    }
 
     .ws-bottom-nav__item--active {
         color: var(--mud-palette-primary);
         font-weight: 600;
     }
 
-        .ws-bottom-nav__item--active .mud-icon-root {
+        .ws-bottom-nav__item--active .ws-bottom-nav__icon {
             background-color: var(--ws-nav-active);
         }
 }

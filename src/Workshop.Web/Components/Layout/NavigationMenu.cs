@@ -13,20 +13,24 @@ public static class NavigationMenu
 
     public static NavigationItem Home { get; } = new("خانه", "خانه", "", Icons.Material.Rounded.Home, NavLinkMatch.All);
 
+    public static NavigationItem IncomingLoads { get; } = new("بارهای ورودی", "ورودی", "incoming-loads", Icons.Material.Rounded.MoveToInbox);
+
+    public static NavigationItem Sales { get; } = new("فروش", "فروش", "outgoing-loads", Icons.Material.Rounded.LocalShipping);
+
+    public static NavigationItem Payments { get; } = new("پرداخت و دریافت", "پرداخت", "payments", Icons.Material.Rounded.Payments);
+
+    public static NavigationItem Persons { get; } = new("اشخاص", "اشخاص", "persons", Icons.Material.Rounded.People);
+
+    public static NavigationItem Expenses { get; } = new("هزینه‌ها", "هزینه‌ها", "expenses", Icons.Material.Rounded.ReceiptLong);
+
     public static IReadOnlyList<NavigationGroup> Groups { get; } =
     [
-        new("روزانه",
-        [
-            Home,
-            new("بارهای ورودی", "ورودی", "incoming-loads", Icons.Material.Rounded.MoveToInbox),
-            new("فروش", "فروش", "outgoing-loads", Icons.Material.Rounded.LocalShipping),
-            new("پرداخت و دریافت", "پرداخت", "payments", Icons.Material.Rounded.Payments),
-        ]),
+        new("روزانه", [Home, IncomingLoads, Sales, Payments]),
         new("حساب‌ها",
         [
-            new("اشخاص", "اشخاص", "persons", Icons.Material.Rounded.People),
+            Persons,
             new("کارگران", "کارگران", "workers", Icons.Material.Rounded.Engineering),
-            new("هزینه‌ها", "هزینه‌ها", "expenses", Icons.Material.Rounded.ReceiptLong),
+            Expenses,
         ]),
         new("سیستم",
         [
