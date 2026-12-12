@@ -4,8 +4,10 @@
 :root {
     --ws-bottom-nav-height: 64px;
     --ws-touch-target: 44px;
-    --ws-sidebar-active: color-mix(in srgb, var(--mud-palette-primary) 16%, transparent);
-    --ws-sidebar-hover: color-mix(in srgb, var(--mud-palette-drawer-text) 8%, transparent);
+    --ws-radius-pill: 16px;
+    --ws-zindex-reconnect: calc(var(--mud-zindex-tooltip) + 100);
+    --ws-nav-active: color-mix(in srgb, var(--mud-palette-primary) 16%, transparent);
+    --ws-nav-hover: color-mix(in srgb, var(--mud-palette-drawer-text) 8%, transparent);
 }
 
 /* ---------- Page ---------- */
@@ -47,17 +49,6 @@
         color: var(--mud-palette-text-primary);
         font-weight: 600;
     }
-
-.ws-appbar__logo {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--ws-radius-control);
-    background: var(--mud-palette-primary);
-    color: var(--mud-palette-primary-text);
-}
 
 .ws-appbar__title {
     white-space: nowrap;
@@ -112,7 +103,8 @@
     flex-shrink: 0;
 }
 
-.ws-sidebar__logo {
+/* Brand logo: 40 px in the sidebar, 32 px in the phone top bar. */
+.ws-logo {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -122,6 +114,12 @@
     border-radius: var(--ws-radius-surface);
     background: var(--mud-palette-primary);
     color: var(--mud-palette-primary-text);
+}
+
+.ws-logo--small {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--ws-radius-control);
 }
 
 .ws-sidebar__brand-text {
@@ -170,18 +168,21 @@
 }
 
     .ws-sidebar .mud-nav-link:hover:not(.active) {
-        background-color: var(--ws-sidebar-hover);
+        background-color: var(--ws-nav-hover);
     }
 
-    .ws-sidebar .mud-nav-link.active {
-        background-color: var(--ws-sidebar-active);
+/* Active item, shared by the sidebar and the "More" sheet. */
+.ws-sidebar .mud-nav-link.active,
+.ws-more-sheet__menu .mud-nav-link.active {
+    background-color: var(--ws-nav-active);
+    color: var(--mud-palette-primary);
+    font-weight: 600;
+}
+
+    .ws-sidebar .mud-nav-link.active .mud-nav-link-icon,
+    .ws-more-sheet__menu .mud-nav-link.active .mud-nav-link-icon {
         color: var(--mud-palette-primary);
-        font-weight: 600;
     }
-
-        .ws-sidebar .mud-nav-link.active .mud-nav-link-icon {
-            color: var(--mud-palette-primary);
-        }
 
 /* ---------- Bottom navigation and "More" sheet (phones) ---------- */
 
@@ -200,7 +201,7 @@
     width: 40px;
     height: 4px;
     margin: var(--ws-space) auto;
-    border-radius: 2px;
+    border-radius: calc(var(--ws-space) / 4);
     background: var(--mud-palette-lines-inputs);
 }
 
@@ -216,12 +217,6 @@
         min-height: var(--ws-touch-target);
         border-radius: var(--ws-radius-control);
     }
-
-        .ws-more-sheet__menu .mud-nav-link.active {
-            background-color: var(--ws-sidebar-active);
-            color: var(--mud-palette-primary);
-            font-weight: 600;
-        }
 
 @media (max-width: 959.98px) {
     .ws-sidebar,
@@ -264,7 +259,7 @@
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        gap: 2px;
+        gap: calc(var(--ws-space) / 4);
         min-height: var(--ws-touch-target);
         border: 0;
         background: none;
@@ -277,8 +272,8 @@
     }
 
         .ws-bottom-nav__item .mud-icon-root {
-            padding: 2px 16px;
-            border-radius: 16px;
+            padding: calc(var(--ws-space) / 4) calc(var(--ws-space) * 2);
+            border-radius: var(--ws-radius-pill);
             transition: background-color var(--ws-transition);
         }
 
@@ -288,7 +283,7 @@
     }
 
         .ws-bottom-nav__item--active .mud-icon-root {
-            background-color: var(--ws-sidebar-active);
+            background-color: var(--ws-nav-active);
         }
 }
 
@@ -309,12 +304,11 @@
     display: none;
     position: fixed;
     inset: 0;
-    z-index: 3000;
+    z-index: var(--ws-zindex-reconnect);
     align-items: center;
     justify-content: center;
     padding: calc(var(--ws-space) * 2);
     background: var(--mud-palette-overlay-dark);
-    font-family: Vazirmatn, Tahoma, sans-serif;
 }
 
     .ws-reconnect.components-reconnect-show,

@@ -9,7 +9,7 @@
     </div>
 
     <div class="ws-appbar__mobile">
-        <span class="ws-appbar__logo">
+        <span class="ws-logo ws-logo--small">
             <MudIcon Icon="@Icons.Material.Rounded.Recycling" Size="Size.Small" />
         </span>
         <MudText Typo="Typo.h6" Class="ws-appbar__title">@PageTitle</MudText>
@@ -66,5 +66,5 @@
         }
     }
 
-    private Task ToggleSidebar() => SidebarCollapsedChanged.InvokeAsync(!SidebarCollapsed);
+    private void ToggleSidebar() => SidebarCollapsedChanged.InvokeAsync(!SidebarCollapsed);
 }
