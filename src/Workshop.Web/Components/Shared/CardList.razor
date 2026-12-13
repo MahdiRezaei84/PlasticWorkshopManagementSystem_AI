@@ -1,0 +1,61 @@
+@typeparam TItem
+@* Mobile list (PRD §11.7): cards instead of a table, skeleton while the first page loads,
+   the page's empty state when there is nothing, and "Show more" instead of page numbers. *@
+<div class="ws-card-list">
+    @if (IsLoading && (Items is null || Items.Count == 0))
+    {
+        <ListSkeleton IsCards="true" />
+    }
+    else if (Items is null || Items.Count == 0)
+    {
+        @EmptyContent
+    }
+    else
+    {
+        @foreach (var item in Items)
+        {
+            @ItemTemplate(item)
+        }
+
+        @if (HasMore)
+        {
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Disabled="IsLoading"
+                       Class="ws-card-list__more"
+                       OnClick="OnShowMore">
+                @if (IsLoading)
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+                }
+                else
+                {
+                    @ShowMoreText
+                }
+            </MudButton>
+        }
+    }
+</div>
+
+@code {
+    private const string ShowMoreText = "نمایش بیشتر";
+
+    [Parameter]
+    public List<TItem> Items { get; set; }
+
+    [Parameter]
+    public RenderFragment<TItem> ItemTemplate { get; set; }
+
+    [Parameter]
+    public RenderFragment EmptyContent { get; set; }
+
+    [Parameter]
+    public bool IsLoading { get; set; }
+
+    [Parameter]
+    public bool HasMore { get; set; }
+
+    [Parameter]
+    public EventCallback OnShowMore { get; set; }
+}

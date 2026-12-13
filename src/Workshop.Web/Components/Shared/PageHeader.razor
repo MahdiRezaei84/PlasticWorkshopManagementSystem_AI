@@ -1,0 +1,46 @@
+@* Page header of every list page (PRD §11.4): title with the record count, primary "Add" button,
+   optional secondary actions. On phones the "Add" button is replaced by FloatingAddButton. *@
+<header class="ws-page-header">
+    <div class="ws-page-header__title">
+        <h1 class="ws-page-header__heading">@Title</h1>
+        @if (ShowCount)
+        {
+            <span class="ws-page-header__count">@PersianNumber.Format(TotalCount) @CountUnit</span>
+        }
+    </div>
+    <div class="ws-page-header__actions">
+        @SecondaryActions
+        @if (OnAdd.HasDelegate)
+        {
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Rounded.Add"
+                       Class="ws-page-header__add"
+                       OnClick="OnAdd">
+                @AddText
+            </MudButton>
+        }
+    </div>
+</header>
+
+@code {
+    private const string CountUnit = "مورد";
+
+    [Parameter]
+    public string Title { get; set; }
+
+    [Parameter]
+    public int TotalCount { get; set; }
+
+    [Parameter]
+    public bool ShowCount { get; set; } = true;
+
+    [Parameter]
+    public string AddText { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public RenderFragment SecondaryActions { get; set; }
+}

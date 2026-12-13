@@ -1,0 +1,24 @@
+@* Active filter chips under the toolbar (PRD §11.4); each × removes that filter. A scrollable row on phones. *@
+@if (Chips is not null && Chips.Count > 0)
+{
+    <div class="ws-filter-chips" role="list" aria-label="فیلترهای فعال">
+        @foreach (var chip in Chips)
+        {
+            <MudChip T="string"
+                     role="listitem"
+                     Variant="Variant.Outlined"
+                     Color="Color.Primary"
+                     Size="Size.Medium"
+                     Text="@chip.Label"
+                     OnClose="() => OnRemove.InvokeAsync(chip)" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter]
+    public List<FilterChip> Chips { get; set; }
+
+    [Parameter]
+    public EventCallback<FilterChip> OnRemove { get; set; }
+}

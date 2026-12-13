@@ -1,0 +1,59 @@
+@* Empty state (PRD §11.8): icon, guidance message and an "Add" button.
+   When filters are active (IsFiltered), it says nothing was found and offers "Clear filters" instead. *@
+<div class="ws-empty-state" role="status">
+    <span class="ws-empty-state__icon">
+        <MudIcon Icon="@(IsFiltered ? Icons.Material.Rounded.SearchOff : Icon)" Size="Size.Large" />
+    </span>
+    @if (IsFiltered)
+    {
+        <p class="ws-empty-state__title">@FilteredTitle</p>
+        <p class="ws-empty-state__text">@FilteredText</p>
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Rounded.FilterAltOff"
+                   OnClick="OnClearFilters">
+            @ClearFiltersText
+        </MudButton>
+    }
+    else
+    {
+        <p class="ws-empty-state__title">@Title</p>
+        <p class="ws-empty-state__text">@Text</p>
+        @if (OnAdd.HasDelegate)
+        {
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Rounded.Add"
+                       OnClick="OnAdd">
+                @AddText
+            </MudButton>
+        }
+    }
+</div>
+
+@code {
+    private const string FilteredTitle = "نتیجه‌ای پیدا نشد.";
+    private const string FilteredText = "جستجو یا فیلترها را تغییر دهید یا همه را پاک کنید.";
+    private const string ClearFiltersText = "پاک کردن فیلترها";
+
+    [Parameter]
+    public string Icon { get; set; } = Icons.Material.Rounded.Inbox;
+
+    [Parameter]
+    public string Title { get; set; }
+
+    [Parameter]
+    public string Text { get; set; }
+
+    [Parameter]
+    public string AddText { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public bool IsFiltered { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+}

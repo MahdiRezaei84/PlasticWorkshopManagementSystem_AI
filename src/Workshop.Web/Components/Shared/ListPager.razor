@@ -1,0 +1,12 @@
+@typeparam TItem
+@* Pager under every list table (PRD §11.4): Persian texts and page-size choice. Put it in MudDataGrid's PagerContent. *@
+<MudDataGridPager T="TItem"
+                  PageSizeOptions="ListDefaults.PageSizeOptions"
+                  RowsPerPageString="@RowsPerPageText"
+                  InfoFormat="@InfoFormat"
+                  Class="ws-grid-pager" />
+
+@code {
+    private const string RowsPerPageText = "تعداد در صفحه:";
+    private const string InfoFormat = "{first_item} تا {last_item} از {all_items}";
+}

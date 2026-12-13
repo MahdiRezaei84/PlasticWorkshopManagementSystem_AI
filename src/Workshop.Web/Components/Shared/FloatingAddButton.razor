@@ -1,0 +1,15 @@
+@* Floating "+" button (PRD §11.7): phones only, above the bottom navigation; replaces the header's "Add" button. *@
+<MudFab Color="Color.Primary"
+        StartIcon="@Icons.Material.Rounded.Add"
+        Class="ws-fab"
+        aria-label="@Label"
+        title="@Label"
+        OnClick="OnClick" />
+
+@code {
+    [Parameter]
+    public string Label { get; set; }
+
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+}

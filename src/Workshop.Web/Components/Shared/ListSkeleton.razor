@@ -1,0 +1,33 @@
+@* Loading skeleton (PRD §11.8): faint rows (table) or cards (phones), never a blank page. *@
+<div class="ws-list-skeleton" aria-busy="true" aria-label="@LoadingText">
+    @if (IsCards)
+    {
+        @for (var index = 0; index < ListDefaults.SkeletonCardCount; index++)
+        {
+            <div class="ws-list-skeleton__card">
+                <MudSkeleton SkeletonType="SkeletonType.Text" Width="60%" />
+                <MudSkeleton SkeletonType="SkeletonType.Text" Width="40%" />
+                <MudSkeleton SkeletonType="SkeletonType.Text" Width="80%" />
+            </div>
+        }
+    }
+    else
+    {
+        @for (var index = 0; index < ListDefaults.SkeletonRowCount; index++)
+        {
+            <div class="ws-list-skeleton__row">
+                <MudSkeleton SkeletonType="SkeletonType.Text" Width="20%" />
+                <MudSkeleton SkeletonType="SkeletonType.Text" Width="30%" />
+                <MudSkeleton SkeletonType="SkeletonType.Text" Width="15%" />
+                <MudSkeleton SkeletonType="SkeletonType.Text" Width="15%" />
+            </div>
+        }
+    }
+</div>
+
+@code {
+    private const string LoadingText = "در حال بارگذاری";
+
+    [Parameter]
+    public bool IsCards { get; set; }
+}

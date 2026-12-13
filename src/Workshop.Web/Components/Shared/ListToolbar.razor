@@ -1,0 +1,128 @@
+@* List toolbar (PRD §11.4, §11.7), at the top of the table card.
+   Desktop: search, the page's filters and "Clear filters" in one row.
+   Phones: search, a "Filter" button with the active filter count (opens a bottom sheet) and the "Sort" dropdown. *@
+<div class="ws-list-toolbar">
+    <MudTextField T="string"
+                  Value="SearchText"
+                  ValueChanged="SearchTextChanged"
+                  Placeholder="@SearchPlaceholder"
+                  Adornment="Adornment.Start"
+                  AdornmentIcon="@Icons.Material.Rounded.Search"
+                  Variant="Variant.Outlined"
+                  Margin="Margin.Dense"
+                  Clearable="true"
+                  Immediate="true"
+                  DebounceInterval="ListDefaults.SearchDebounceMilliseconds"
+                  aria-label="@SearchPlaceholder"
+                  Class="ws-list-toolbar__search" />
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown">
+        <div class="ws-list-toolbar__filters">
+            @Filters
+        </div>
+        @if (ActiveFilterCount > 0)
+        {
+            <MudButton Variant="Variant.Text"
+                       Color="Color.Secondary"
+                       StartIcon="@Icons.Material.Rounded.FilterAltOff"
+                       OnClick="OnClearFilters">
+                @ClearFiltersText
+            </MudButton>
+        }
+    </MudHidden>
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
+        <div class="ws-list-toolbar__mobile">
+            @if (Filters is not null)
+            {
+                <MudBadge Content="PersianNumber.Format(ActiveFilterCount)" Visible="ActiveFilterCount > 0" Color="Color.Primary" Overlap="true">
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Default"
+                               StartIcon="@Icons.Material.Rounded.FilterList"
+                               Class="ws-list-toolbar__mobile-button"
+                               OnClick="OpenFilterSheet">
+                        @FilterText
+                    </MudButton>
+                </MudBadge>
+            }
+            @if (SortOptions is not null && SortOptions.Count > 0)
+            {
+                <MudSelect T="string"
+                           Value="SelectedSort"
+                           ValueChanged="SelectedSortChanged"
+                           Label="@SortText"
+                           AdornmentIcon="@Icons.Material.Rounded.Sort"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense"
+                           Class="ws-list-toolbar__sort">
+                    @foreach (var option in SortOptions)
+                    {
+                        <MudSelectItem Value="option.Value">@option.Label</MudSelectItem>
+                    }
+                </MudSelect>
+            }
+        </div>
+
+        <MudDrawer @bind-Open="_filterSheetOpen"
+                   Anchor="Anchor.Bottom"
+                   Variant="DrawerVariant.Temporary"
+                   Elevation="0"
+                   Overlay="true"
+                   Height="@ListDefaults.BottomSheetHeight"
+                   Class="ws-filter-sheet">
+            <div class="ws-filter-sheet__handle" aria-hidden="true"></div>
+            <MudText Typo="Typo.subtitle1" Class="ws-filter-sheet__title">@FilterText</MudText>
+            <div class="ws-filter-sheet__body">
+                @Filters
+            </div>
+            <div class="ws-filter-sheet__footer">
+                <MudButton Variant="Variant.Text" Color="Color.Secondary" Disabled="ActiveFilterCount == 0" OnClick="OnClearFilters">
+                    @ClearFiltersText
+                </MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="CloseFilterSheet">
+                    @ShowResultsText
+                </MudButton>
+            </div>
+        </MudDrawer>
+    </MudHidden>
+</div>
+
+@code {
+    private const string ClearFiltersText = "پاک کردن فیلترها";
+    private const string FilterText = "فیلتر";
+    private const string SortText = "مرتب‌سازی";
+    private const string ShowResultsText = "نمایش نتایج";
+
+    [Parameter]
+    public string SearchText { get; set; }
+
+    [Parameter]
+    public EventCallback<string> SearchTextChanged { get; set; }
+
+    [Parameter]
+    public string SearchPlaceholder { get; set; } = "جستجو";
+
+    [Parameter]
+    public RenderFragment Filters { get; set; }
+
+    [Parameter]
+    public int ActiveFilterCount { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+
+    [Parameter]
+    public List<SortOption> SortOptions { get; set; }
+
+    [Parameter]
+    public string SelectedSort { get; set; }
+
+    [Parameter]
+    public EventCallback<string> SelectedSortChanged { get; set; }
+
+    private bool _filterSheetOpen;
+
+    private void OpenFilterSheet() => _filterSheetOpen = true;
+
+    private void CloseFilterSheet() => _filterSheetOpen = false;
+}

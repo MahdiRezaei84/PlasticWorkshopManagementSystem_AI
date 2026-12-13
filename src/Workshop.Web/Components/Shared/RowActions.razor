@@ -1,0 +1,97 @@
+@* Row actions (PRD §11.4): icon buttons with Tooltip and aria-label, in the sticky "Actions" column.
+   An action is shown only when the page gives its callback. With more than three actions,
+   the first three stay visible and the rest go into a "⋮" menu.
+   InMenu = true puts every action (except Details) into the "⋮" menu, for mobile cards. *@
+<div class="ws-row-actions" @onclick:stopPropagation="true">
+    @if (!InMenu)
+    {
+        @foreach (var action in VisibleActions)
+        {
+            <MudTooltip Text="@action.Label">
+                <MudIconButton Icon="@action.Icon"
+                               Color="action.Color"
+                               Size="Size.Small"
+                               aria-label="@action.Label"
+                               OnClick="action.OnClick" />
+            </MudTooltip>
+        }
+    }
+    @if (MenuActions.Count > 0 || MoreActions is not null)
+    {
+        <MudMenu Icon="@Icons.Material.Rounded.MoreVert"
+                 Size="Size.Small"
+                 AnchorOrigin="Origin.BottomRight"
+                 TransformOrigin="Origin.TopRight"
+                 aria-label="@MoreText"
+                 Class="ws-row-actions__menu">
+            @foreach (var action in MenuActions)
+            {
+                <MudMenuItem Icon="@action.Icon" IconColor="action.Color" OnClick="action.OnClick">@action.Label</MudMenuItem>
+            }
+            @MoreActions
+        </MudMenu>
+    }
+</div>
+
+@code {
+    private const string MoreText = "عملیات بیشتر";
+
+    private sealed record RowAction(string Label, string Icon, Color Color, EventCallback OnClick);
+
+    [Parameter]
+    public EventCallback OnDetails { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnSetPrice { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    [Parameter]
+    public EventCallback OnDeactivate { get; set; }
+
+    [Parameter]
+    public bool InMenu { get; set; }
+
+    [Parameter]
+    public RenderFragment MoreActions { get; set; }
+
+    private List<RowAction> _actions = new List<RowAction>();
+
+    private IEnumerable<RowAction> VisibleActions => _actions.Take(ListDefaults.MaxVisibleRowActions);
+
+    private List<RowAction> MenuActions => InMenu ? _actions : _actions.Skip(ListDefaults.MaxVisibleRowActions).ToList();
+
+    protected override void OnParametersSet()
+    {
+        _actions = new List<RowAction>();
+
+        if (OnSetPrice.HasDelegate)
+            _actions.Add(new RowAction("ثبت قیمت", Icons.Material.Rounded.Sell, Color.Warning, OnSetPrice));
+        if (OnEdit.HasDelegate)
+            _actions.Add(new RowAction("ویرایش", Icons.Material.Rounded.Edit, Color.Default, OnEdit));
+        if (OnDelete.HasDelegate)
+            _actions.Add(new RowAction("حذف", Icons.Material.Rounded.DeleteOutline, Color.Error, OnDelete));
+        if (OnDeactivate.HasDelegate)
+            _actions.Add(new RowAction("غیرفعال کردن", Icons.Material.Rounded.Block, Color.Error, OnDeactivate));
+
+        AddDetailsAction();
+    }
+
+    // Details comes first, but when there are already three main actions it moves into the "⋮" menu.
+    // On a mobile card it is left out, because tapping the card itself opens the details.
+    private void AddDetailsAction()
+    {
+        if (!OnDetails.HasDelegate || InMenu)
+            return;
+
+        var details = new RowAction("جزئیات", Icons.Material.Rounded.Visibility, Color.Default, OnDetails);
+        if (_actions.Count < ListDefaults.MaxVisibleRowActions)
+            _actions.Insert(0, details);
+        else
+            _actions.Add(details);
+    }
+}

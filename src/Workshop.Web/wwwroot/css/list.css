@@ -1,0 +1,370 @@
+/* List page pattern (PRD §11.4, §11.7, §11.8): page header, toolbar, chips, table, cards, empty state, skeleton.
+   Colors come only from MudBlazor theme variables. */
+
+/* ---------- Page header ---------- */
+
+.ws-page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: calc(var(--ws-space) * 2);
+    margin-bottom: calc(var(--ws-space) * 3);
+}
+
+.ws-page-header__title {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ws-space);
+    min-width: 0;
+}
+
+.ws-page-header__heading {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--mud-palette-text-primary);
+}
+
+.ws-page-header__count {
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.ws-page-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ws-space);
+}
+
+/* ---------- Surface holding toolbar, chips and table ---------- */
+
+.ws-list-surface {
+    background: var(--mud-palette-surface);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    box-shadow: var(--mud-elevation-1);
+    overflow: hidden;
+}
+
+/* ---------- Toolbar ---------- */
+
+.ws-list-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--ws-space) * 1.5);
+    padding: calc(var(--ws-space) * 2);
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+    .ws-list-toolbar .mud-input-control {
+        margin: 0;
+    }
+
+.ws-list-toolbar__search {
+    flex: 0 1 320px;
+    min-width: 220px;
+}
+
+.ws-list-toolbar__filters {
+    display: flex;
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--ws-space) * 1.5);
+}
+
+    .ws-list-toolbar__filters > * {
+        flex: 0 1 200px;
+    }
+
+.ws-list-toolbar__mobile {
+    display: flex;
+    align-items: center;
+    gap: var(--ws-space);
+    width: 100%;
+}
+
+.ws-list-toolbar__mobile-button {
+    min-height: var(--ws-touch-target);
+}
+
+.ws-list-toolbar__sort {
+    flex: 1 1 auto;
+}
+
+/* ---------- Filter chips ---------- */
+
+.ws-filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ws-space);
+    padding: var(--ws-space) calc(var(--ws-space) * 2);
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+    .ws-filter-chips .mud-chip {
+        margin: 0;
+    }
+
+/* ---------- Filter bottom sheet (phones) ---------- */
+
+.ws-filter-sheet {
+    display: flex;
+    flex-direction: column;
+    border-radius: var(--ws-radius-surface) var(--ws-radius-surface) 0 0;
+    background: var(--mud-palette-surface) !important;
+    color: var(--mud-palette-text-primary) !important;
+    padding-bottom: env(safe-area-inset-bottom);
+}
+
+.ws-filter-sheet__handle {
+    width: 40px;
+    height: 4px;
+    margin: var(--ws-space) auto;
+    border-radius: calc(var(--ws-space) / 4);
+    background: var(--mud-palette-lines-inputs);
+}
+
+.ws-filter-sheet__title {
+    padding: 0 calc(var(--ws-space) * 2) var(--ws-space);
+}
+
+.ws-filter-sheet__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: calc(var(--ws-space) * 2);
+    padding: var(--ws-space) calc(var(--ws-space) * 2);
+    overflow-y: auto;
+}
+
+.ws-filter-sheet__footer {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--ws-space);
+    padding: var(--ws-space) calc(var(--ws-space) * 2) calc(var(--ws-space) * 2);
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+    .ws-filter-sheet__footer .mud-button-root {
+        min-height: var(--ws-touch-target);
+    }
+
+/* ---------- Table (MudDataGrid with Class="ws-grid") ---------- */
+
+.ws-grid.mud-table {
+    background: transparent;
+    box-shadow: none;
+    border-radius: 0;
+}
+
+.ws-grid .mud-table-head .mud-table-cell {
+    background: var(--mud-palette-background-gray);
+    color: var(--mud-palette-text-secondary);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ws-grid .mud-table-cell {
+    font-variant-numeric: tabular-nums;
+}
+
+.ws-grid .mud-table-row {
+    transition: background-color var(--ws-transition);
+}
+
+/* The "Actions" column: last (left in RTL), sticky, never wraps. */
+.ws-grid .ws-grid__actions {
+    width: 1%;
+    white-space: nowrap;
+    background: var(--mud-palette-surface);
+    box-shadow: inset -1px 0 0 var(--mud-palette-lines-default);
+}
+
+.ws-grid .mud-table-head .ws-grid__actions {
+    background: var(--mud-palette-background-gray);
+}
+
+.ws-grid .mud-table-row:hover .ws-grid__actions {
+    background: var(--mud-palette-table-hover);
+}
+
+/* Unfinalized rows: amber bar along the row's start (PRD §11.8). */
+.ws-grid .ws-row--unfinalized > .mud-table-cell:first-child {
+    box-shadow: inset -4px 0 0 var(--ws-unfinalized);
+}
+
+.ws-grid-pager {
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+.ws-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 4);
+}
+
+/* ---------- Empty state ---------- */
+
+.ws-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--ws-space);
+    padding: calc(var(--ws-space) * 6) calc(var(--ws-space) * 2);
+    text-align: center;
+}
+
+.ws-empty-state__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    margin-bottom: var(--ws-space);
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--mud-palette-primary) 10%, transparent);
+    color: var(--mud-palette-primary);
+}
+
+.ws-empty-state__title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--mud-palette-text-primary);
+}
+
+.ws-empty-state__text {
+    max-width: 420px;
+    margin: 0 0 var(--ws-space);
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+/* ---------- Loading skeleton ---------- */
+
+.ws-list-skeleton__row {
+    display: flex;
+    gap: calc(var(--ws-space) * 3);
+    padding: calc(var(--ws-space) * 1.5) calc(var(--ws-space) * 2);
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+.ws-list-skeleton__card {
+    padding: calc(var(--ws-space) * 2);
+    margin-bottom: calc(var(--ws-space) * 1.5);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    background: var(--mud-palette-surface);
+}
+
+/* ---------- Mobile card list ---------- */
+
+.ws-card-list {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) * 1.5);
+}
+
+.ws-list-card {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ws-space);
+    padding: calc(var(--ws-space) * 2);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    background: var(--mud-palette-surface);
+    cursor: pointer;
+    overflow: hidden;
+    transition: background-color var(--ws-transition);
+}
+
+    .ws-list-card:active {
+        background: var(--mud-palette-table-hover);
+    }
+
+.ws-list-card--unfinalized::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 4px;
+    background: var(--ws-unfinalized);
+}
+
+.ws-list-card__body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ws-list-card__actions .mud-icon-button {
+    min-width: var(--ws-touch-target);
+    min-height: var(--ws-touch-target);
+}
+
+.ws-card-list__more {
+    min-height: var(--ws-touch-target);
+}
+
+/* ---------- Floating "+" button (phones only) ---------- */
+
+.ws-fab {
+    display: none !important;
+}
+
+@media (max-width: 959.98px) {
+    .ws-page-header {
+        margin-bottom: calc(var(--ws-space) * 2);
+    }
+
+    .ws-page-header__heading {
+        font-size: 1.25rem;
+    }
+
+    /* The floating button replaces the header's "Add" button. */
+    .ws-page-header__add {
+        display: none !important;
+    }
+
+    .ws-fab {
+        display: inline-flex !important;
+        position: fixed !important;
+        inset-inline-start: calc(var(--ws-space) * 2);
+        bottom: calc(var(--ws-bottom-nav-height) + env(safe-area-inset-bottom) + var(--ws-space) * 2);
+        z-index: var(--mud-zindex-appbar);
+    }
+
+    /* On phones the toolbar and chips sit on the page background, above the cards. */
+    .ws-list-surface {
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        overflow: visible;
+    }
+
+    .ws-list-toolbar {
+        padding: 0 0 calc(var(--ws-space) * 1.5);
+        border-bottom: 0;
+    }
+
+    .ws-list-toolbar__search {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    .ws-filter-chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 0 0 calc(var(--ws-space) * 1.5);
+        border-bottom: 0;
+        scrollbar-width: none;
+    }
+
+        .ws-filter-chips .mud-chip {
+            flex: 0 0 auto;
+        }
+}

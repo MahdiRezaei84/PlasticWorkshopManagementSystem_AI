@@ -1,0 +1,41 @@
+@* One card of a mobile list (PRD §11.7). Tapping it opens the details; the "⋮" menu (Actions) holds edit, delete, set price.
+   IsUnfinalized draws the amber bar along the card's side. *@
+<article class="@CssClass"
+         tabindex="0"
+         role="button"
+         @onclick="OnClick"
+         @onkeydown="OnKeyDown">
+    <div class="ws-list-card__body">
+        @ChildContent
+    </div>
+    @if (Actions is not null)
+    {
+        <div class="ws-list-card__actions">
+            @Actions
+        </div>
+    }
+</article>
+
+@code {
+    private const string EnterKey = "Enter";
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    [Parameter]
+    public RenderFragment Actions { get; set; }
+
+    [Parameter]
+    public bool IsUnfinalized { get; set; }
+
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+
+    private string CssClass => IsUnfinalized ? "ws-list-card ws-list-card--unfinalized" : "ws-list-card";
+
+    private void OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == EnterKey)
+            OnClick.InvokeAsync();
+    }
+}
