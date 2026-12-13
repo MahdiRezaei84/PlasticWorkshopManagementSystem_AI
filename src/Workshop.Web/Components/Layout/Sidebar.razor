@@ -34,6 +34,13 @@
             }
         }
     </MudNavMenu>
+
+    @* Logout stays visible at the bottom of the sidebar. *@
+    <div class="ws-sidebar__footer">
+        <MudTooltip Text="خروج" Placement="Placement.Left" Disabled="!Collapsed" RootClass="d-block">
+            <LogoutButton ShowLabel="!Collapsed" />
+        </MudTooltip>
+    </div>
 </MudDrawer>
 
 @code {

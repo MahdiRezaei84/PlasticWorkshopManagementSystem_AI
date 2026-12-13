@@ -37,7 +37,7 @@ Only two people log in: the workshop owner and the accountant. Suppliers, buyers
 - Authentication with ASP.NET Core Identity and Roles.
 - Access to each section is defined by a Policy (e.g. `CanViewReports`, `CanManageSettings`), not by role names on pages. If a workshop wants the accountant not to access a section, only the Policy definition in `Program.cs` changes.
 - All pages except the login page require login.
-- There is no sign-up page. The two accounts are created by the seeder from configuration (T03); a Users page for adding users, resetting passwords and deactivating users comes later (T19).
+- Sign-up is only for the first user: while the database has no user, the login page sends the visitor to the sign-up page (full name, user name, password, repeat password), and that account gets the Manager role. Once a user exists, the sign-up page is closed (it redirects to login and the service refuses a second sign-up). There is no seeding of users. Other users (e.g. the accountant) are added on the Users page later (T19).
 
 ## 3. Scope of Version 1
 
@@ -121,7 +121,7 @@ src/
     WorkshopContext
     Mapping/             PersonMapping, IncomingLoadMapping, ...
     Repository/          PersonRepository, IncomingLoadRepository, ...
-    Identity/            ApplicationUser, IdentitySeeder
+    Identity/            ApplicationUser
     Migrations/
 
   Workshop.Infrastructure.Configuration/
@@ -711,7 +711,7 @@ These tasks only build infrastructure shared by all features, and **no feature e
 | --- | --- | --- |
 | T01 | Create the solution | Four src projects and the test project, references following the onion architecture, `.editorconfig`, `CLAUDE.md`, Git |
 | T02 | Shared core | `_0_Framework` project (`EntityBase`, `ISoftDeletable`, `IRepository<TKey, T>`, `RepositoryBase<TKey, T>`, `OperationResult`, `ApplicationMessages`, `ICurrentUserService`/`CurrentUserService`, `PagedResult`, `PagingDefaults`, `MoneyRounding`, `TextNormalizer`, `PersianDate`), `Workshop.Application.Contracts` and `Workshop.Infrastructure.Configuration` projects, `WorkshopContext` (audit and soft-delete fields in `SaveChanges`), `WorkshopBootstrapper`, tests for the utilities |
-| T03 | Identity and login | Two roles, Policies, seeding two users, Persian login page, protection of all pages, first migration |
+| T03 | Identity and login | Two roles, Policies, first-user sign-up (becomes Manager), Persian login page, protection of all pages, first migration |
 | T04 | Theme, layout and shared components | MudBlazor with RTL, `WorkshopTheme` with the palette and tokens of section 11.2 in light and dark themes plus the switch, Vazirmatn, collapsible sidebar, top bar, mobile bottom navigation, Persian reconnect message, `UiNotifier`, `PageHeader` (title and add button), `ListToolbar` (search and filters) and `FilterChips`, the MudDataGrid pattern with ServerData and the actions column (`RowActions`), the mobile card-list pattern with floating button and bottom-sheet filters, `FormDialogBase` (sizes, fixed footer, unsaved-changes confirmation, full-screen on phones, URL and back-button sync), `DetailsPanel`, empty state, loading skeleton, confirmation dialog, restore Snackbar, Persian date picker, a sample page for reviewing every element in both themes |
 
 ### 15.3 Phase 1: Features

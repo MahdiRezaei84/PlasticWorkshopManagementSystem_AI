@@ -4,15 +4,15 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Workshop.Application;
 using Workshop.Application.Contracts.Account;
+using Workshop.Domain.UserAgg;
 using Workshop.Infrastructure;
 using Workshop.Infrastructure.Identity;
+using Workshop.Infrastructure.Repository;
 
 namespace Workshop.Infrastructure.Configuration
 {
     public class WorkshopBootstrapper
     {
-        private const int MinimumPasswordLength = 8;
-
         public static void Configure(IServiceCollection services, string connectionString)
         {
             #region currentUser
@@ -26,7 +26,7 @@ namespace Workshop.Infrastructure.Configuration
             // Passwords: at least 8 characters, nothing else forced (PRD §12); Identity stores only the hash.
             services.AddIdentity<ApplicationUser, IdentityRole<long>>(options =>
                 {
-                    options.Password.RequiredLength = MinimumPasswordLength;
+                    options.Password.RequiredLength = AccountValidator.MinimumPasswordLength;
                     options.Password.RequireDigit = false;
                     options.Password.RequireLowercase = false;
                     options.Password.RequireUppercase = false;
@@ -34,11 +34,10 @@ namespace Workshop.Infrastructure.Configuration
                     options.User.RequireUniqueEmail = false;
                 })
                 .AddEntityFrameworkStores<WorkshopContext>();
-
-            services.AddTransient<IdentitySeeder>();
             #endregion
 
             #region account
+            services.AddTransient<IUserRepository, UserRepository>();
             services.AddTransient<IAccountApplication, AccountApplication>();
             #endregion
         }

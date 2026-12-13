@@ -1,0 +1,136 @@
+@page "/account/signup"
+@using Microsoft.AspNetCore.Identity
+@using Workshop.Application.Contracts.Account
+@using Workshop.Infrastructure.Identity
+@attribute [AllowAnonymous]
+@layout AuthLayout
+@inject SignInManager<ApplicationUser> SignInManager
+@inject IAccountApplication AccountApplication
+@inject NavigationManager Navigation
+
+<PageTitle>ساخت حساب مدیر | کارگاه بازیافت</PageTitle>
+
+@* Sign-up page for the first user only: it is open while there is no user, and that user becomes the Manager.
+   After that, opening this page goes to the login page. Like the login page, it is a normal (static) page with a
+   form post, because only a normal request can write the login cookie. Messages come from AccountMessages. *@
+<main class="ws-login">
+    <section class="ws-login__card" aria-labelledby="signup-title">
+        <div class="ws-login__brand">
+            <span class="ws-logo ws-login__logo">
+                <MudIcon Icon="@Icons.Material.Rounded.Recycling" />
+            </span>
+            <span class="ws-login__brand-text">
+                <span class="ws-login__brand-name">کارگاه بازیافت</span>
+                <span class="ws-login__brand-caption">مدیریت حساب‌ها</span>
+            </span>
+        </div>
+
+        <h1 id="signup-title" class="ws-login__title">ساخت حساب مدیر</h1>
+        <p class="ws-login__lead">هنوز هیچ حسابی ساخته نشده است. حساب مدیر کارگاه را بسازید.</p>
+
+        @if (!string.IsNullOrEmpty(_message))
+        {
+            <div class="ws-login__alert" role="alert">
+                <MudIcon Icon="@Icons.Material.Rounded.Warning" Size="Size.Small" />
+                <span>@_message</span>
+            </div>
+        }
+
+        <EditForm Model="Model" FormName="signup" OnSubmit="Register" method="post" class="ws-login__form" novalidate>
+            <div class="@FieldClass(nameof(SignUpModel.FullName))">
+                <label for="signup-full-name" class="ws-login__label">نام و نام خانوادگی</label>
+                <InputText id="signup-full-name"
+                           @bind-Value="Model.FullName"
+                           class="ws-login__input"
+                           autocomplete="name"
+                           autofocus
+                           aria-invalid="@IsInvalid(nameof(SignUpModel.FullName))" />
+                <span class="ws-login__error">@ErrorFor(nameof(SignUpModel.FullName))</span>
+            </div>
+
+            <div class="@FieldClass(nameof(SignUpModel.UserName))">
+                <label for="signup-user-name" class="ws-login__label">نام کاربری</label>
+                <InputText id="signup-user-name"
+                           @bind-Value="Model.UserName"
+                           class="ws-login__input"
+                           autocomplete="username"
+                           autocapitalize="none"
+                           spellcheck="false"
+                           dir="ltr"
+                           aria-invalid="@IsInvalid(nameof(SignUpModel.UserName))" />
+                <span class="ws-login__error">@ErrorFor(nameof(SignUpModel.UserName))</span>
+            </div>
+
+            <div class="@FieldClass(nameof(SignUpModel.Password))">
+                <label for="signup-password" class="ws-login__label">رمز عبور</label>
+                <InputText id="signup-password"
+                           type="password"
+                           @bind-Value="Model.Password"
+                           class="ws-login__input"
+                           autocomplete="new-password"
+                           dir="ltr"
+                           aria-invalid="@IsInvalid(nameof(SignUpModel.Password))" />
+                <span class="ws-login__error">@ErrorFor(nameof(SignUpModel.Password))</span>
+            </div>
+
+            <div class="@FieldClass(nameof(SignUpModel.ConfirmPassword))">
+                <label for="signup-confirm-password" class="ws-login__label">تکرار رمز عبور</label>
+                <InputText id="signup-confirm-password"
+                           type="password"
+                           @bind-Value="Model.ConfirmPassword"
+                           class="ws-login__input"
+                           autocomplete="new-password"
+                           dir="ltr"
+                           aria-invalid="@IsInvalid(nameof(SignUpModel.ConfirmPassword))" />
+                <span class="ws-login__error">@ErrorFor(nameof(SignUpModel.ConfirmPassword))</span>
+            </div>
+
+            <button type="submit" class="ws-login__submit">
+                <MudIcon Icon="@Icons.Material.Rounded.PersonAdd" Size="Size.Small" />
+                <span>ساخت حساب و ورود</span>
+            </button>
+        </EditForm>
+    </section>
+</main>
+
+@code {
+    private const string HomeUrl = "/";
+    private const string FieldCssClass = "ws-login__field";
+    private const string InvalidFieldCssClass = "ws-login__field ws-login__field--invalid";
+
+    [SupplyParameterFromForm]
+    private SignUpModel Model { get; set; }
+
+    private string _message;
+    private Dictionary<string, string> _fieldErrors = new Dictionary<string, string>();
+
+    protected override void OnInitialized()
+    {
+        Model ??= new SignUpModel();
+
+        if (!AccountApplication.IsSignUpOpen())
+            Navigation.NavigateTo(AccountRoutes.Login);
+    }
+
+    // Creating the user is synchronous (IAccountApplication); only signing in afterwards is async (allowed exception).
+    private async Task Register()
+    {
+        var result = AccountApplication.SignUp(Model);
+        if (!result.IsSucceeded)
+        {
+            _message = result.Message;
+            _fieldErrors = result.FieldErrors;
+            return;
+        }
+
+        var signIn = await SignInManager.PasswordSignInAsync(Model.UserName, Model.Password, isPersistent: false, lockoutOnFailure: false);
+        var nextPage = signIn.Succeeded ? HomeUrl : AccountRoutes.Login;
+        Navigation.NavigateTo(nextPage, forceLoad: true);
+    }
+
+    private string ErrorFor(string fieldName) => _fieldErrors.TryGetValue(fieldName, out var error) ? error : null;
+
+    private string IsInvalid(string fieldName) => _fieldErrors.ContainsKey(fieldName) ? "true" : "false";
+
+    private string FieldClass(string fieldName) => _fieldErrors.ContainsKey(fieldName) ? InvalidFieldCssClass : FieldCssClass;
+}

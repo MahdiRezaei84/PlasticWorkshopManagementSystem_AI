@@ -56,24 +56,10 @@
     text-overflow: ellipsis;
 }
 
-.ws-user-menu__activator {
-    padding-inline: var(--ws-space);
-}
-
-    .ws-user-menu__activator .mud-button-label {
-        gap: var(--ws-space);
-    }
-
-.ws-user-menu__name {
+/* The user name button in the top bar. */
+.ws-user-menu .mud-button-root {
     font-weight: 600;
-    max-width: 160px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.ws-user-menu__header {
-    padding: var(--ws-space) calc(var(--ws-space) * 2);
+    text-transform: none;
 }
 
 .ws-notifications__empty {

@@ -1,24 +1,17 @@
 @using _0_Framework.Application
 @inject ICurrentUserService CurrentUser
 
-@* User menu in the desktop top bar: name and logout (PRD §11.3). Logout is a form post (LogoutButton). *@
-<MudMenu AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Class="ws-user-menu">
-    <ActivatorContent>
-        <MudButton Variant="Variant.Text" Color="Color.Inherit" Class="ws-user-menu__activator" aria-label="منوی کاربر">
-            <MudAvatar Size="Size.Small" Color="Color.Primary" Variant="Variant.Filled">@Initial</MudAvatar>
-            <span class="ws-user-menu__name">@CurrentUser.UserName</span>
-            <MudIcon Icon="@Icons.Material.Rounded.ExpandMore" Size="Size.Small" />
-        </MudButton>
-    </ActivatorContent>
-    <ChildContent>
-        <div class="ws-user-menu__header">
-            <MudText Typo="Typo.subtitle2">@CurrentUser.UserName</MudText>
-        </div>
-        <MudDivider />
-        <LogoutButton />
-    </ChildContent>
+@* User menu in the desktop top bar (PRD §11.3): the user name is the menu button; clicking it opens the logout.
+   MudMenu's own button (Label and icons) opens the menu on click. Logout is a form post (LogoutButton). *@
+<MudMenu Label="@CurrentUser.UserName"
+         StartIcon="@Icons.Material.Rounded.AccountCircle"
+         EndIcon="@Icons.Material.Rounded.ExpandMore"
+         Variant="Variant.Text"
+         Color="Color.Inherit"
+         AnchorOrigin="Origin.BottomLeft"
+         TransformOrigin="Origin.TopLeft"
+         Class="ws-user-menu"
+         ListClass="ws-user-menu__list"
+         aria-label="منوی کاربر">
+    <LogoutButton />
 </MudMenu>
-
-@code {
-    private string Initial => string.IsNullOrEmpty(CurrentUser.UserName) ? string.Empty : CurrentUser.UserName[..1].ToUpperInvariant();
-}

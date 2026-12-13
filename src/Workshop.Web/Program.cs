@@ -1,5 +1,6 @@
 using _0_Framework.Infrastructure;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using MudBlazor;
 using MudBlazor.Services;
@@ -39,19 +40,14 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 builder.Services.AddCascadingAuthenticationState();
 
+// The keys that sign the login cookie live only in memory, so they are new every time the app starts.
+// Old login cookies stop working after a restart and everybody must log in again.
+builder.Services.AddDataProtection().UseEphemeralDataProtectionProvider();
+
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 var app = builder.Build();
-
-// Create the Manager and Accountant accounts if they do not exist yet (passwords from User Secrets or environment variables).
-using (var scope = app.Services.CreateScope())
-{
-    var seeder = scope.ServiceProvider.GetRequiredService<IdentitySeeder>();
-    var manager = builder.Configuration.GetSection("SeedUsers:Manager").Get<SeedUser>();
-    var accountant = builder.Configuration.GetSection("SeedUsers:Accountant").Get<SeedUser>();
-    seeder.Seed(manager, accountant);
-}
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())

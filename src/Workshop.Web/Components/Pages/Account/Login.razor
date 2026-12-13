@@ -89,9 +89,13 @@
     private string _message;
     private Dictionary<string, string> _fieldErrors = new Dictionary<string, string>();
 
+    // While there is no user yet, nobody can log in: send the visitor to the sign-up page to create the Manager account.
     protected override void OnInitialized()
     {
         Model ??= new LoginModel();
+
+        if (AccountApplication.IsSignUpOpen())
+             Navigation.NavigateTo(AccountRoutes.SignUp);
     }
 
     // Signing in is one of the allowed async exceptions: only SignInManager and the synchronous IAccountApplication.

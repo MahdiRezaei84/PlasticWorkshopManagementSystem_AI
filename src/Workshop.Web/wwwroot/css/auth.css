@@ -201,7 +201,7 @@
     }
 }
 
-/* ---------- Logout button (user menu and "More" sheet) ---------- */
+/* ---------- Logout button (sidebar, user menu and "More" sheet) ---------- */
 
 .ws-logout {
     margin: 0;
@@ -217,7 +217,7 @@
     border: none;
     border-radius: var(--ws-radius-control);
     background: transparent;
-    color: var(--mud-palette-text-primary);
+    color: var(--mud-palette-error);
     font: inherit;
     font-size: 0.9375rem;
     font-weight: 500;
@@ -227,11 +227,31 @@
 }
 
     .ws-logout__button:hover {
-        background: var(--mud-palette-action-default-hover);
+        background: var(--mud-palette-error-hover);
     }
 
+.ws-logout__button--icon-only {
+    justify-content: center;
+    padding: 0;
+}
+
+/* Logout text and icon are red (the theme's error color) everywhere. */
 .ws-logout__icon {
-    color: var(--mud-palette-text-secondary);
+    color: var(--mud-palette-error);
+}
+
+/* Bottom of the desktop sidebar: pushed down below the menu, separated by a line. */
+.ws-sidebar__footer {
+    flex-shrink: 0;
+    margin-top: auto;
+    padding: var(--ws-space) calc(var(--ws-space) * 1.5);
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+/* Top-bar user menu: room for the logout button. */
+.ws-user-menu__list {
+    min-width: 160px;
+    padding: calc(var(--ws-space) / 2);
 }
 
 .ws-more-sheet__divider {
