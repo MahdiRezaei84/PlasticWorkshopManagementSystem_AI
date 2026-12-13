@@ -37,6 +37,7 @@ Only two people log in: the workshop owner and the accountant. Suppliers, buyers
 - Authentication with ASP.NET Core Identity and Roles.
 - Access to each section is defined by a Policy (e.g. `CanViewReports`, `CanManageSettings`), not by role names on pages. If a workshop wants the accountant not to access a section, only the Policy definition in `Program.cs` changes.
 - All pages except the login page require login.
+- There is no sign-up page. The two accounts are created by the seeder from configuration (T03); a Users page for adding users, resetting passwords and deactivating users comes later (T19).
 
 ## 3. Scope of Version 1
 
@@ -513,6 +514,7 @@ Main menu, 8 sections: Home, Incoming loads, Sales, Payments and receipts, Perso
 | `/workers/{id}` | Wage ledger | Activities and advances; recording an activity or an advance from this page via modals |
 | `/expenses` | Expenses | List and current month total; small add/edit modal |
 | `/settings/...` | Settings | Four identical pages for types and rates; small add/edit modal |
+| `/settings/users` | Users | (T19, after the core features) List of users; small modal to add a user, reset a password and activate/deactivate |
 | `/account/login` | Login | The only page that does not require login |
 
 **Modals and the page URL:** opening any modal adds a parameter to the current page's URL: `?create=1` for adding and `?edit={id}` for editing (e.g. `/incoming-loads?edit=12`). This solves two problems of modals:
@@ -648,7 +650,7 @@ The "Details" icon opens a read-only panel: a side drawer from the left on deskt
 ## 12. Non-Functional Requirements
 
 - **Access:** domain, hosting with WebSocket support (required for Blazor Server), HTTPS.
-- **Security:** every page behind login; strong passwords; database connection details in User Secrets or environment variables, never in code.
+- **Security:** every page behind login; passwords at least 8 characters and stored only as a hash (ASP.NET Core Identity); database connection details in User Secrets or environment variables, never in code.
 - **Backups:** automatic daily backups, stored separately from the main server, one restore test before launch.
 - **Financial correctness:** all amounts are recalculated in the service and the number sent from the form is never trusted; multi-record operations saved with one `SaveChanges`.
 - **Traceability:** for every transaction it is known when and by whom it was recorded, edited and deleted.
@@ -729,6 +731,7 @@ Features are ordered by dependency: each feature only needs the features before 
 | T13 | Person statement | — | Statement with date filter, "brought forward", running balance per row, paging, unfinalized load warning | Statement page |
 | T14 | Expenses | `ExpenseAgg` | Add, edit, delete and restore, month total | List and small modal |
 | T15 | Home page | — | Today's summary, open accounts, count of unfinalized loads | Home page with quick entry (opening modals) |
+| T19 | Users | — (Identity `ApplicationUser`) | List users, add a user with a role, reset password, activate/deactivate; the last active Manager cannot be deactivated | Users page under Settings with a small modal (built after T15) |
 
 The Infrastructure column is omitted because it is the same for every feature with an entity: `XxxMapping`, `XxxRepository`, adding the `DbSet` to `WorkshopContext`, registering in `WorkshopBootstrapper`, and a migration.
 
