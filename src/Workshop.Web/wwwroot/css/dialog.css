@@ -1,0 +1,258 @@
+/* Form modals and the details panel (PRD §11.5, §11.6). Colors come only from MudBlazor theme variables. */
+
+/* ---------- Form modal ---------- */
+
+/* The dialog itself does not scroll: only the body does, so the header and footer stay in place. */
+.mud-dialog.ws-form-dialog {
+    overflow: hidden;
+    border-radius: var(--ws-radius-surface);
+    border: 1px solid var(--mud-palette-lines-default);
+}
+
+.mud-dialog .ws-form-dialog__header {
+    display: flex;
+    align-items: center;
+    gap: var(--ws-space);
+    padding: calc(var(--ws-space) * 1.5);
+    padding-inline-start: calc(var(--ws-space) * 3);
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+.ws-form-dialog__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 700 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ws-form-dialog__back {
+    display: none !important;
+}
+
+.mud-dialog .ws-form-dialog__content {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+}
+
+.ws-form-dialog__frame {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.ws-form-dialog__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: calc(var(--ws-space) * 3);
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Group of fields inside a large form, e.g. "Truck scale" or "Waste and price". */
+.ws-form-group + .ws-form-group {
+    margin-top: calc(var(--ws-space) * 3);
+}
+
+.ws-form-group__title {
+    margin-bottom: var(--ws-space) !important;
+    font-weight: 700 !important;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ws-form-dialog__footer {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ws-space);
+    padding: calc(var(--ws-space) * 1.5) calc(var(--ws-space) * 3);
+    border-top: 1px solid var(--mud-palette-lines-default);
+    background-color: var(--mud-palette-surface);
+}
+
+    .ws-form-dialog__footer .mud-button-root {
+        min-height: var(--ws-touch-target);
+        border-radius: var(--ws-radius-control);
+    }
+
+.ws-form-dialog__save {
+    min-width: 120px;
+}
+
+/* ---------- Details panel ---------- */
+
+.ws-details-panel {
+    display: flex;
+    flex-direction: column;
+    background-color: var(--mud-palette-surface) !important;
+    border-inline-start: 1px solid var(--mud-palette-lines-default);
+}
+
+    .ws-details-panel .mud-drawer-content {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+    }
+
+.ws-details-panel__header {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: var(--ws-space);
+    padding: calc(var(--ws-space) * 1.5);
+    padding-inline-start: calc(var(--ws-space) * 3);
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+.ws-details-panel__title {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-weight: 700 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ws-details-panel__back {
+    display: none !important;
+}
+
+.ws-details-panel__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: calc(var(--ws-space) * 2) calc(var(--ws-space) * 3);
+    -webkit-overflow-scrolling: touch;
+}
+
+.ws-details-panel__fields {
+    margin: 0;
+}
+
+.ws-details-panel__section {
+    margin-top: calc(var(--ws-space) * 3);
+    padding-top: calc(var(--ws-space) * 2);
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+.ws-details-panel__section-title {
+    margin-bottom: var(--ws-space) !important;
+    font-weight: 700 !important;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ws-details-panel__audit .ws-details-field__value {
+    font-weight: 400;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ws-details-field {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: calc(var(--ws-space) * 2);
+    padding: var(--ws-space) 0;
+}
+
+    .ws-details-field + .ws-details-field {
+        border-top: 1px dashed var(--mud-palette-lines-default);
+    }
+
+.ws-details-field__label {
+    flex: 0 0 auto;
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ws-details-field__value {
+    margin: 0;
+    min-width: 0;
+    font-weight: 500;
+    text-align: end;
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+    color: var(--mud-palette-text-primary);
+}
+
+.ws-details-panel__footer {
+    display: flex;
+    flex: 0 0 auto;
+    gap: var(--ws-space);
+    padding: calc(var(--ws-space) * 1.5) calc(var(--ws-space) * 3) calc(var(--ws-space) * 1.5 + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+    .ws-details-panel__footer .mud-button-root {
+        flex: 1 1 0;
+        min-height: var(--ws-touch-target);
+        border-radius: var(--ws-radius-control);
+    }
+
+/* ---------- Phones and small tablets: full-screen ---------- */
+
+@media (max-width: 959.98px) {
+    .mud-dialog.ws-form-dialog {
+        width: 100%;
+        max-width: 100%;
+        height: 100%;
+        height: 100dvh;
+        max-height: none;
+        margin: 0;
+        border: none;
+        border-radius: 0;
+    }
+
+    .mud-dialog .ws-form-dialog__header {
+        padding: var(--ws-space);
+        padding-top: calc(var(--ws-space) + env(safe-area-inset-top));
+    }
+
+    .ws-form-dialog__back,
+    .ws-details-panel__back {
+        display: inline-flex !important;
+        min-width: var(--ws-touch-target);
+        min-height: var(--ws-touch-target);
+    }
+
+    .ws-form-dialog__close,
+    .ws-form-dialog__cancel,
+    .ws-details-panel__close {
+        display: none !important;
+    }
+
+    .ws-form-dialog__body {
+        padding: calc(var(--ws-space) * 2);
+    }
+
+    /* Save fixed at the bottom of the screen, as wide as the screen. */
+    .ws-form-dialog__footer {
+        padding: calc(var(--ws-space) * 1.5) calc(var(--ws-space) * 2) calc(var(--ws-space) * 1.5 + env(safe-area-inset-bottom));
+    }
+
+        .ws-form-dialog__footer .mud-button-root {
+            flex: 1 1 0;
+        }
+
+    .ws-details-panel {
+        border: none;
+    }
+
+    .ws-details-panel__header {
+        padding: var(--ws-space);
+        padding-top: calc(var(--ws-space) + env(safe-area-inset-top));
+    }
+
+    .ws-details-panel__body {
+        padding: calc(var(--ws-space) * 2);
+    }
+
+    .ws-details-panel__footer {
+        padding-inline: calc(var(--ws-space) * 2);
+    }
+}

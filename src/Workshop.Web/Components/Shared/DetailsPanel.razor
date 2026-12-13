@@ -1,0 +1,183 @@
+@* Details panel (PRD §11.6): a read-only drawer from the left on desktop, full-screen on phones.
+   Usage on a list page:
+   <DetailsPanel @bind-Open="_detailsOpen" Title="جزئیات بار ورودی" IsLoading="_details is null"
+                 CreatedBy="@_details.CreatedBy" CreatedAt="@_details.CreatedAt" UpdatedBy="..." UpdatedAt="..."
+                 OnEdit="() => _launcher.OpenEdit(_details.Id)" OnDelete="Delete">
+       <ChildContent><DetailsField Label="...">...</DetailsField></ChildContent>
+       <RelatedContent>...</RelatedContent>
+   </DetailsPanel>
+   Fields go in ChildContent, related records (e.g. the worker activity of a load) in RelatedContent.
+   Without RelatedContent the <ChildContent> tag can be left out.
+   Audit values come as display text from the ViewModel; UpdatedBy is empty when the record was never edited.
+   Edit / Delete / Deactivate buttons appear only when the page gives their callback; clicking one closes the panel. *@
+<MudDrawer Open="Open"
+           OpenChanged="OpenChanged"
+           Anchor="Anchor.Left"
+           Variant="DrawerVariant.Temporary"
+           Elevation="0"
+           Overlay="true"
+           Width="@PanelWidth"
+           Class="ws-details-panel">
+    <div class="ws-details-panel__header">
+        <MudIconButton Icon="@Icons.Material.Rounded.ArrowForward"
+                       Class="ws-details-panel__back"
+                       aria-label="@BackText"
+                       OnClick="Close" />
+        <MudText Typo="Typo.h6" Class="ws-details-panel__title">@Title</MudText>
+        <MudTooltip Text="@CloseText">
+            <MudIconButton Icon="@Icons.Material.Rounded.Close"
+                           Class="ws-details-panel__close"
+                           aria-label="@CloseText"
+                           OnClick="Close" />
+        </MudTooltip>
+    </div>
+
+    <div class="ws-details-panel__body">
+        @if (IsLoading)
+        {
+            @for (var index = 0; index < SkeletonFieldCount; index++)
+            {
+                <div class="ws-details-field">
+                    <MudSkeleton Width="40%" />
+                    <MudSkeleton Width="60%" />
+                </div>
+            }
+        }
+        else
+        {
+            <dl class="ws-details-panel__fields">
+                @ChildContent
+            </dl>
+
+            @if (RelatedContent is not null)
+            {
+                <section class="ws-details-panel__section">
+                    <MudText Typo="Typo.subtitle2" Class="ws-details-panel__section-title">@RelatedTitle</MudText>
+                    @RelatedContent
+                </section>
+            }
+
+            <section class="ws-details-panel__section">
+                <MudText Typo="Typo.subtitle2" Class="ws-details-panel__section-title">@AuditTitle</MudText>
+                <dl class="ws-details-panel__fields ws-details-panel__audit">
+                    <DetailsField Label="@CreatedByText">@CreatedBy</DetailsField>
+                    <DetailsField Label="@CreatedAtText">@CreatedAt</DetailsField>
+                    @if (!string.IsNullOrWhiteSpace(UpdatedBy))
+                    {
+                        <DetailsField Label="@UpdatedByText">@UpdatedBy</DetailsField>
+                        <DetailsField Label="@UpdatedAtText">@UpdatedAt</DetailsField>
+                    }
+                </dl>
+            </section>
+        }
+    </div>
+
+    @if (HasActions)
+    {
+        <div class="ws-details-panel__footer">
+            @if (OnEdit.HasDelegate)
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Rounded.Edit"
+                           Disabled="IsLoading"
+                           OnClick="Edit">
+                    @EditText
+                </MudButton>
+            }
+            @if (OnDelete.HasDelegate)
+            {
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Error"
+                           StartIcon="@Icons.Material.Rounded.DeleteOutline"
+                           Disabled="IsLoading"
+                           OnClick="Delete">
+                    @DeleteText
+                </MudButton>
+            }
+            @if (OnDeactivate.HasDelegate)
+            {
+                <MudButton Variant="Variant.Outlined"
+                           Color="Color.Error"
+                           StartIcon="@Icons.Material.Rounded.Block"
+                           Disabled="IsLoading"
+                           OnClick="Deactivate">
+                    @DeactivateText
+                </MudButton>
+            }
+        </div>
+    }
+</MudDrawer>
+
+@code {
+    private const string CloseText = "بستن";
+    private const string BackText = "بازگشت";
+    private const string EditText = "ویرایش";
+    private const string DeleteText = "حذف";
+    private const string DeactivateText = "غیرفعال کردن";
+    private const string RelatedTitle = "سوابق مرتبط";
+    private const string AuditTitle = "ثبت و ویرایش";
+    private const string CreatedByText = "ثبت‌کننده";
+    private const string CreatedAtText = "زمان ثبت";
+    private const string UpdatedByText = "آخرین ویرایش‌کننده";
+    private const string UpdatedAtText = "زمان آخرین ویرایش";
+    private const int SkeletonFieldCount = 6;
+
+    // On screens narrower than the panel it takes the whole width (full-screen on phones).
+    private const string PanelWidth = "min(440px, 100vw)";
+
+    [Parameter]
+    public bool Open { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OpenChanged { get; set; }
+
+    [Parameter]
+    public string Title { get; set; }
+
+    [Parameter]
+    public bool IsLoading { get; set; }
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    [Parameter]
+    public RenderFragment RelatedContent { get; set; }
+
+    [Parameter]
+    public string CreatedBy { get; set; }
+
+    [Parameter]
+    public string CreatedAt { get; set; }
+
+    [Parameter]
+    public string UpdatedBy { get; set; }
+
+    [Parameter]
+    public string UpdatedAt { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    [Parameter]
+    public EventCallback OnDeactivate { get; set; }
+
+    private bool HasActions => OnEdit.HasDelegate || OnDelete.HasDelegate || OnDeactivate.HasDelegate;
+
+    private void Close() => OpenChanged.InvokeAsync(false);
+
+    private void Edit() => CloseAndRun(OnEdit);
+
+    private void Delete() => CloseAndRun(OnDelete);
+
+    private void Deactivate() => CloseAndRun(OnDeactivate);
+
+    private void CloseAndRun(EventCallback action)
+    {
+        Close();
+        action.InvokeAsync();
+    }
+}

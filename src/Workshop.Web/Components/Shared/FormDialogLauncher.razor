@@ -1,0 +1,136 @@
+@typeparam TDialog where TDialog : FormDialogBase
+@implements IDisposable
+@using System.Globalization
+@using _0_Framework.Application
+@using Microsoft.AspNetCore.WebUtilities
+@inject NavigationManager Navigation
+@inject IDialogService DialogService
+
+@* Opens a form modal from the page URL (PRD §10): ?create=1 opens "add", ?edit={id} opens "edit".
+   Put it once on a list page: <FormDialogLauncher TDialog="PersonFormDialog" Size="FormDialogSize.Small" OnSaved="Reload" @ref="_launcher" />
+   and call _launcher.OpenCreate() / _launcher.OpenEdit(id). Direct links with the parameter open the modal too.
+   The back button removes the parameter, which closes the modal (with the unsaved-changes question). *@
+
+@code {
+    public const string CreateParameter = "create";
+    public const string EditParameter = "edit";
+    private const string CreateValue = "1";
+    private const long NoDialog = -1;
+    private const long CreateId = 0;
+
+    [Parameter]
+    public FormDialogSize Size { get; set; }
+
+    [Parameter]
+    public EventCallback<OperationResult> OnSaved { get; set; }
+
+    private IDialogReference _dialog;
+    private string _dialogUri;
+
+    protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
+
+    public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
+
+    #region open from buttons
+    public void OpenCreate() => Navigation.NavigateTo(UriWith(CreateValue, null));
+
+    public void OpenEdit(long id) => Navigation.NavigateTo(UriWith(null, id.ToString(CultureInfo.InvariantCulture)));
+    #endregion
+
+    #region follow the url
+    // Opening a MudDialog is one of the allowed async exceptions (CLAUDE.md).
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+            await FollowUrl();
+    }
+
+    private void OnLocationChanged(object sender, LocationChangedEventArgs e) => InvokeAsync(FollowUrl);
+
+    private async Task FollowUrl()
+    {
+        var requestedId = ReadRequestedId();
+
+        if (_dialog is null && requestedId != NoDialog)
+            await Open(requestedId);
+        else if (_dialog is not null && requestedId == NoDialog)
+            await CloseFromBackButton();
+    }
+
+    private async Task Open(long id)
+    {
+        var parameters = new DialogParameters
+        {
+            { nameof(FormDialogBase.Id), id },
+            { nameof(FormDialogBase.OnSaved), OnSaved },
+        };
+
+        _dialogUri = Navigation.Uri;
+        _dialog = await DialogService.ShowAsync<TDialog>(null, parameters, CreateOptions());
+        await _dialog.Result;
+        _dialog = null;
+
+        // Closed with Save, Cancel, × or Esc: take the parameter out of the URL without a new history entry.
+        if (ReadRequestedId() != NoDialog)
+            Navigation.NavigateTo(UriWith(null, null), replace: true);
+    }
+
+    // The back button already removed the parameter. If the user keeps editing, put it back.
+    private async Task CloseFromBackButton()
+    {
+        if (_dialog.Dialog is not FormDialogBase form)
+            return;
+
+        var closed = await form.RequestClose();
+        if (!closed)
+            Navigation.NavigateTo(_dialogUri);
+    }
+    #endregion
+
+    #region url helpers
+    private long ReadRequestedId()
+    {
+        var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
+
+        if (query.TryGetValue(CreateParameter, out var create) && create == CreateValue)
+            return CreateId;
+
+        if (query.TryGetValue(EditParameter, out var edit) && long.TryParse(edit, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0)
+            return id;
+
+        return NoDialog;
+    }
+
+    private string UriWith(string create, string edit)
+    {
+        return Navigation.GetUriWithQueryParameters(new Dictionary<string, object>
+        {
+            [CreateParameter] = create,
+            [EditParameter] = edit,
+        });
+    }
+
+    private DialogOptions CreateOptions()
+    {
+        return new DialogOptions
+        {
+            MaxWidth = ToMaxWidth(Size),
+            FullWidth = true,
+            BackdropClick = false,
+            CloseOnEscapeKey = false,
+            CloseButton = false,
+            CloseOnNavigation = false,
+        };
+    }
+
+    private static MaxWidth ToMaxWidth(FormDialogSize size)
+    {
+        return size switch
+        {
+            FormDialogSize.Large => MaxWidth.Large,
+            FormDialogSize.Medium => MaxWidth.Medium,
+            _ => MaxWidth.Small,
+        };
+    }
+    #endregion
+}

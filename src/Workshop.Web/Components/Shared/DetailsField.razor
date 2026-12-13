@@ -1,0 +1,13 @@
+@* One read-only field of the details panel: label and value, e.g. <DetailsField Label="وزن خالص">۶۹۵ کیلوگرم</DetailsField>. *@
+<div class="ws-details-field">
+    <dt class="ws-details-field__label">@Label</dt>
+    <dd class="ws-details-field__value">@ChildContent</dd>
+</div>
+
+@code {
+    [Parameter]
+    public string Label { get; set; }
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+}

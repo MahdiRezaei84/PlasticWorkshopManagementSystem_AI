@@ -1,0 +1,85 @@
+@* Frame of every form modal (PRD §11.5): header with title and ×, scrolling body, fixed footer
+   (Cancel, optional "Save and add another", Save). Esc closes, Ctrl+Enter saves.
+   On phones (CSS) it is full-screen, with a back arrow in the header and Save fixed at the bottom. *@
+<MudDialog Class="ws-form-dialog" TitleClass="ws-form-dialog__header" ContentClass="ws-form-dialog__content" Gutters="false">
+    <TitleContent>
+        <MudIconButton Icon="@Icons.Material.Rounded.ArrowForward"
+                       Class="ws-form-dialog__back"
+                       aria-label="@BackText"
+                       OnClick="Close" />
+        <MudText Typo="Typo.h6" Class="ws-form-dialog__title">@Form.Title</MudText>
+        <MudTooltip Text="@CloseText">
+            <MudIconButton Icon="@Icons.Material.Rounded.Close"
+                           Class="ws-form-dialog__close"
+                           aria-label="@CloseText"
+                           OnClick="Close" />
+        </MudTooltip>
+    </TitleContent>
+    <DialogContent>
+        <div class="ws-form-dialog__frame" @onkeydown="OnKeyDown">
+            <div class="ws-form-dialog__body">
+                @ChildContent
+            </div>
+            <div class="ws-form-dialog__footer">
+                <MudButton Variant="Variant.Text"
+                           Color="Color.Default"
+                           Class="ws-form-dialog__cancel"
+                           OnClick="Close">
+                    @CancelText
+                </MudButton>
+                @if (Form.CanSaveAndAddAnother && !Form.IsEdit)
+                {
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Primary"
+                               Disabled="Form.IsSaving"
+                               Class="ws-form-dialog__save-another"
+                               OnClick="Form.SaveAndAddAnother">
+                        @SaveAndAddAnotherText
+                    </MudButton>
+                }
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           Disabled="Form.IsSaving"
+                           StartIcon="@Icons.Material.Rounded.Check"
+                           Class="ws-form-dialog__save"
+                           OnClick="Form.Save">
+                    @if (Form.IsSaving)
+                    {
+                        <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+                    }
+                    else
+                    {
+                        @SaveText
+                    }
+                </MudButton>
+            </div>
+        </div>
+    </DialogContent>
+</MudDialog>
+
+@code {
+    private const string SaveText = "ذخیره";
+    private const string SaveAndAddAnotherText = "ذخیره و افزودن بعدی";
+    private const string CancelText = "انصراف";
+    private const string CloseText = "بستن";
+    private const string BackText = "بازگشت";
+    private const string EscapeKey = "Escape";
+    private const string EnterKey = "Enter";
+
+    [Parameter]
+    public FormDialogBase Form { get; set; }
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    // Closing may show the "discard changes?" dialog, a MudDialog call (allowed async exception).
+    private async Task Close() => await Form.RequestClose();
+
+    private async Task OnKeyDown(KeyboardEventArgs e)
+    {
+        if (e.Key == EscapeKey)
+            await Form.RequestClose();
+        else if (e.Key == EnterKey && e.CtrlKey)
+            Form.Save();
+    }
+}
