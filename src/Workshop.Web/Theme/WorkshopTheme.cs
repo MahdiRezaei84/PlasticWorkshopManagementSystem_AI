@@ -45,7 +45,7 @@ namespace Workshop.Web.Theme
             Background = "#F4F6F8",
             BackgroundGray = "#EEF1F4",
             Surface = "#FFFFFF",
-            DrawerBackground = "#0F172A",
+            DrawerBackground = "#1E293B",
             DrawerText = "#CBD5E1",
             DrawerIcon = "#94A3B8",
             AppbarBackground = "#FFFFFF",
