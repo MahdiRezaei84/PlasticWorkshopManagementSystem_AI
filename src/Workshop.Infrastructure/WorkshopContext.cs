@@ -1,10 +1,15 @@
 using _0_Framework.Application;
 using _0_Framework.Domain;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Workshop.Infrastructure.Identity;
 
 namespace Workshop.Infrastructure
 {
-    public class WorkshopContext : DbContext
+    // IdentityDbContext adds the Identity tables (AspNetUsers, AspNetRoles, AspNetUserRoles, ...) to the same database,
+    // with long keys like every other table.
+    public class WorkshopContext : IdentityDbContext<ApplicationUser, IdentityRole<long>, long>
     {
         #region dbsets
         #endregion
@@ -16,11 +21,13 @@ namespace Workshop.Infrastructure
             _currentUserService = currentUserService;
         }
 
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        protected override void OnModelCreating(ModelBuilder builder)
         {
+            // Identity configures its tables first; our mappings come after, so they can add to them (e.g. role seed).
+            base.OnModelCreating(builder);
+
             var assembly = typeof(WorkshopContext).Assembly;
-            modelBuilder.ApplyConfigurationsFromAssembly(assembly);
-            base.OnModelCreating(modelBuilder);
+            builder.ApplyConfigurationsFromAssembly(assembly);
         }
 
         public override int SaveChanges()
