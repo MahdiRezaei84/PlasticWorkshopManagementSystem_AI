@@ -1,6 +1,6 @@
 # CLAUDE.md — Plastic Recycling Workshop Management System
 
-This file guides Claude Code in this repository. The full specification is in `docs/PRD.md` (PRD v5). **Before every task, read the PRD sections relevant to that task** — at minimum §5 Architecture, §9 Messages, §11 UI and §13 Coding Standards. If this file and the PRD disagree, the PRD wins; point out the conflict.
+This file guides Claude Code in this repository. The full specification is in `docs/PRD.md` (PRD v5). **Before every task, read the PRD sections relevant to that task** — at minimum §5 Architecture, §9 Messages, §11 UI and §13 Coding Standards. **For how project code is written (structure, layers, classes, style), `docs/coding-style.md` and the `reference/` folder win over this file and the PRD.** For everything else (features, accounting, messages, UI), if this file and the PRD disagree, the PRD wins; point out the conflict.
 
 ## Project in one paragraph
 
@@ -24,39 +24,38 @@ dotnet ef migrations add <Name> --project src/Workshop.Infrastructure --startup-
 dotnet ef database update --project src/Workshop.Infrastructure --startup-project src/Workshop.Web
 ```
 
-`global.json` pins the .NET 9 SDK; every project targets `net8.0` (set once in `Directory.Build.props`, together with nullable, warnings-as-errors and code-style enforcement). Do not repeat those settings in `.csproj` files.
+`global.json` pins the .NET 9 SDK; every project targets `net8.0` (set once in `Directory.Build.props`, together with nullable **disabled**, warnings-as-errors and code-style enforcement). Do not repeat those settings in `.csproj` files.
 
-Connection strings live in User Secrets or environment variables, never in code or `appsettings.json`.
+The connection string `WorkshopSystem` is in `src/Workshop.Web/appsettings.json` (the user's choice; User Secrets or environment variables override it).
 
-## Architecture (onion, 4 layers)
+## Architecture (onion, like the reference course project)
 
-Dependencies point inward only: `Web → Infrastructure → Application → Domain`.
+Projects and references (dependencies point inward):
 
-| Layer | Contains | Depends on |
+| Project | Contains | References |
 | --- | --- | --- |
-| `Workshop.Domain` | Entities, enums, base classes, repository and UoW interfaces | nothing |
-| `Workshop.Application` | All business logic: `AddXxx`, `EditXxx`, `XxxSearchModel`, `XxxViewModel`, `IXxxApplication`, `XxxApplication`, `XxxValidator`, `XxxMessages` | Domain |
-| `Workshop.Infrastructure` | `AppDbContext`, `XxxMapping`, repositories, `UnitOfWork`, migrations, seed, Identity | Domain, Application |
-| `Workshop.Web` | Blazor pages/components, layout, theme; calls Application services only | Application (Infrastructure only for DI in `Program.cs`) |
+| `_0_Framework` | `Domain/` `EntityBase`, `ISoftDeletable`, `IRepository<TKey, T>`; `Application/` `OperationResult`, `ApplicationMessages`, `ICurrentUserService` + `CurrentUserService`, `MoneyRounding`, `TextNormalizer`, `PersianDate`, `PagedResult<T>`, `PagingDefaults`; `Infrastructure/` `RepositoryBase<TKey, T>` | nothing (EF Core, ASP.NET Core) |
+| `Workshop.Domain` | `XxxAgg/` → entity, `IXxxRepository`, entity-specific enums/constants | `_0_Framework` |
+| `Workshop.Application.Contracts` | `Xxx/` → `CreateXxx`, `EditXxx`, `XxxSearchModel`, `XxxViewModel`, `IXxxApplication` | `_0_Framework` |
+| `Workshop.Application` | `XxxApplication` (business logic), `XxxValidator`, `XxxMessages` | `_0_Framework`, Contracts, Domain |
+| `Workshop.Infrastructure` | `WorkshopContext`, `Mapping/XxxMapping`, `Repository/XxxRepository`, `Migrations/`, seed, Identity | `_0_Framework`, Contracts, Domain |
+| `Workshop.Infrastructure.Configuration` | `WorkshopBootstrapper.Configure(services, connectionString)` — all DI registrations | Application, Infrastructure |
+| `Workshop.Web` | Blazor pages/components, layout, theme; calls `IXxxApplication` only | Contracts, Configuration |
 
-### Folders: by feature, never by class type
-
-- Domain: `XxxAgg/` → entity, `IXxxRepository`, entity-specific enums/constants
-- Application: `Xxx/` → the 8 classes listed above
-- Infrastructure: `Xxx/` → `XxxMapping`, `XxxRepository`
-- Web: `Components/Pages/Xxx/` → `XxxList`, `XxxFormDialog`, optional `XxxDetails`
-- Tests: `Xxx/`
-- Shared code only in each layer's `Common/`.
-- **Forbidden:** folders like `Entities/`, `Repositories/`, `Services/`, `Models/` that mix features.
+- Follow `docs/coding-style.md` and `reference/` for every class. Do not reference or change `reference/`.
+- Shared code goes in `_0_Framework` (not in `Common/` folders of the Workshop projects).
+- **Forbidden:** Unit of Work, factories (`IDbContextFactory` etc.), DI extension methods, `TimeProvider` (use `DateTime.Now`), building Expression Trees, returning `IQueryable` from repositories, `///` comments, `T?` nullable reference types.
 
 ### Data access rules
 
-- `IRepository<T>`: `GetById`, `Query()`, `Exists`, `Add`, `Update`, `Remove`. Specific repositories inherit from it.
-- **Repositories never call `SaveChanges`.** Only `IUnitOfWork.SaveChanges()` does.
-- **Each operation = one Unit of Work = one DbContext.** In every service method: `using var uow = _uowFactory.Create();` (built on `IDbContextFactory<AppDbContext>`). Never inject `AppDbContext` as Scoped into Blazor components or services.
-- Multi-record operations (load + worker activity, the two direct-transfer rows, payment + discount) are saved together with a single `SaveChanges`.
-- Audit fields (`CreatedAt/By`, `UpdatedAt/By`) and soft-delete fields are filled **only** in `AppDbContext.SaveChanges`.
-- No raw SQL. EF Core + LINQ only. Cascade delete off for every FK. Global query filter on `IsDeleted` for transaction tables.
+- Repository interfaces inherit `IRepository<long, T>` (`GetById`, `GetAll`, `Create`, `Exists`, `SaveChanges`); implementations inherit `RepositoryBase<long, T>`.
+- Entity-specific repository methods return ViewModels / Edit models directly (`GetDetails(long id)`, `Search(searchModel)`).
+- Saving is done with the repository's own `SaveChanges()`, called by the Application service.
+- **Lifetimes (Blazor Server):** `WorkshopContext`, repositories and applications are registered **Transient** (a scope lives as long as the browser tab, so Scoped would keep one DbContext for the whole session). Choose Scoped/Singleton only when a service really needs it.
+- Multi-record operations must be saved with **one** `SaveChanges` of **one** repository: add child records through the parent entity (e.g. load → its worker activity) or create both rows in the same repository (the two direct-transfer rows) before calling `SaveChanges` once.
+- Audit fields (`CreatedAt/By`, `UpdatedAt/By`) and soft-delete fields (`IsDeleted`, `DeletedAt`, `DeletedBy`) are filled **only** in `WorkshopContext.SaveChanges`, using `ICurrentUserService` for the user name.
+- Hide deleted rows with `builder.HasQueryFilter(x => !x.IsDeleted)` in each transaction entity's Mapping. Turn off cascade with `.OnDelete(DeleteBehavior.Restrict)` on each relation in the Mapping.
+- No raw SQL. EF Core + LINQ only.
 
 ### Synchronous code (no async/await)
 
@@ -66,8 +65,8 @@ Dependencies point inward only: `Web → Infrastructure → Application → Doma
 
 ### Services and results
 
-- Standard methods: `Add`, `Edit`, `GetForEdit(long id)`, `Search(XxxSearchModel)` → `PagedResult<XxxViewModel>`, `Delete` + `Restore` (transactions) or `Deactivate` (persons and types), plus feature-specific methods.
-- Mutating methods return `OperationResult` (`IsSucceeded`, `Message`, `FieldErrors`).
+- Standard methods (named like the reference): `Create`, `Edit`, `GetDetails(long id)`, `Search(XxxSearchModel)` → `PagedResult<XxxViewModel>`, `Delete` + `Restore` (transactions) or `Deactivate` (persons and types), plus feature-specific methods.
+- Mutating methods return `OperationResult` (`IsSucceeded`, `Message`, `FieldErrors`): `var operation = new OperationResult();` then `return operation.Failed(...)` / `operation.Succeeded(...)`.
 - Live form calculations (e.g. total amount) come from a service method such as `IncomingLoadApplication.Calculate`, never from a formula in a component.
 - Never trust amounts sent from a form; recalculate in the service.
 
@@ -95,11 +94,11 @@ Dependencies point inward only: `Web → Infrastructure → Application → Doma
 - Single responsibility; methods preferably under 30 lines; no duplicated logic.
 - No magic numbers: system Ids, page size, Snackbar durations in constants/settings.
 - **Logic-free UI:** no calculations, business validation or queries in components.
-- **Rich entities:** no public setters; state changes through methods (`SetPrice`, `ApplyWaste`, `MarkDeleted`, factory `Create`).
-- Entities never reach the UI; use Add/Edit/SearchModel/ViewModel.
+- **Entities:** inherit `EntityBase`; all properties `private set`; values set in the constructor; an `Edit(...)` method with the same parameters; other state changes through methods (`SetPrice`, `ApplyWaste`).
+- Entities never reach the UI; use Create/Edit/SearchModel/ViewModel.
 - Validation in `XxxValidator`, returning `OperationResult` with `FieldErrors`.
-- Nullable reference types on; zero warnings; follow `.editorconfig`.
-- **Build only the current feature.** Do not create entities, services, pages or `IUnitOfWork` members for future tasks.
+- Nullable reference types off; zero warnings; follow `.editorconfig` (block-scoped namespaces).
+- **Build only the current feature.** Do not create entities, services, pages or `DbSet`s for future tasks.
 - No CQRS, MediatR, microservices, event sourcing or multi-tenancy.
 
 ## Messages (PRD §9)
@@ -125,12 +124,13 @@ Dependencies point inward only: `Web → Infrastructure → Application → Doma
 
 Work **feature by feature (vertical slice)**, one task Id at a time from PRD §15 (T01…T18). Do not start the next task until the current one is done. Inside a feature task:
 
-1. **Domain** — `XxxAgg`: entity with behavior methods, `IXxxRepository`, enums/constants.
-2. **Application** — `Xxx`: models, interface, service, validator, messages; register in DI.
-3. **Tests** — calculations and validation (in-memory SQLite or fake repositories).
-4. **Infrastructure** — `XxxMapping` (+ seed), `XxxRepository`, add `DbSet` and repository to `AppDbContext` / `IUnitOfWork`, DI, migration.
-5. **Web** — `Pages/Xxx`: list page, `XxxFormDialog`, details panel if needed, menu entry.
-6. **Review and commit** — message includes the task Id, e.g. `T09: Incoming loads`.
+1. **Domain** — `XxxAgg`: entity, `IXxxRepository`, enums/constants.
+2. **Application.Contracts** — `Xxx`: `CreateXxx`, `EditXxx`, `XxxSearchModel`, `XxxViewModel`, `IXxxApplication`.
+3. **Application** — `XxxApplication`, validator, messages.
+4. **Tests** — calculations and validation (in-memory SQLite or fake repositories).
+5. **Infrastructure** — `Mapping/XxxMapping` (+ seed), `Repository/XxxRepository`, add the `DbSet` to `WorkshopContext`, register in `WorkshopBootstrapper` (`#region xxx`), migration.
+6. **Web** — `Pages/Xxx`: list page, `XxxFormDialog`, details panel if needed, menu entry.
+7. **Review and commit** — message includes the task Id, e.g. `T09: Incoming loads`.
 
 Before writing code, briefly state the plan and the files you will create. When a requirement is ambiguous or touches an open question (PRD §17), ask instead of guessing.
 
@@ -158,3 +158,6 @@ Default five-label vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, 
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+
+@docs/coding-style.md

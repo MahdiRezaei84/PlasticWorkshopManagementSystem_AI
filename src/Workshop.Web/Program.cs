@@ -1,13 +1,12 @@
 using MudBlazor.Services;
-using Workshop.Application;
-using Workshop.Infrastructure;
+using Workshop.Infrastructure.Configuration;
 using Workshop.Web.Components;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddApplication();
-builder.Services.AddInfrastructure(builder.Configuration);
+var connectionString = builder.Configuration.GetConnectionString("WorkshopSystem");
+WorkshopBootstrapper.Configure(builder.Services, connectionString);
 
 builder.Services.AddMudServices();
 

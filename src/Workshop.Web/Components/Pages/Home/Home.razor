@@ -1,6 +1,5 @@
 @page "/"
-@using Workshop.Application.Common
-@inject TimeProvider Clock
+@using _0_Framework.Application
 
 <PageTitle>خانه</PageTitle>
 
@@ -75,6 +74,6 @@
 
     protected override void OnInitialized()
     {
-        _today = PersianDate.ToLongPersianString(Clock.GetLocalNow().DateTime);
+        _today = PersianDate.ToLongPersianString(DateTime.Now);
     }
 }

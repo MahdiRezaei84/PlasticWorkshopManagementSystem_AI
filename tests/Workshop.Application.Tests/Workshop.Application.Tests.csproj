@@ -19,6 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\_0_Framework\_0_Framework.csproj" />
     <ProjectReference Include="..\..\src\Workshop.Application\Workshop.Application.csproj" />
     <ProjectReference Include="..\..\src\Workshop.Domain\Workshop.Domain.csproj" />
     <ProjectReference Include="..\..\src\Workshop.Infrastructure\Workshop.Infrastructure.csproj" />

@@ -67,87 +67,64 @@ The current workshop's workers are individuals. In workshops with crews, only th
 
 ### 5.1 Onion Architecture
 
-The project uses an onion architecture with four layers. Dependencies point only from outside to inside; an inner layer never knows an outer layer.
+> **Code style:** how the code is written (projects, base classes, repositories, DI, formatting) follows `docs/coding-style.md` and the `reference/` folder (the user's course project). Where this PRD showed a different structure before, the coding style wins.
 
-```
-        ┌─────────────────────────────────────┐
-        │ Workshop.Web (Blazor, UI)           │
-        │  ┌───────────────────────────────┐  │
-        │  │ Workshop.Infrastructure       │  │
-        │  │  (EF Core, Repository, UoW)   │  │
-        │  │  ┌─────────────────────────┐  │  │
-        │  │  │ Workshop.Application    │  │  │
-        │  │  │  (services, business)   │  │  │
-        │  │  │  ┌───────────────────┐  │  │  │
-        │  │  │  │ Workshop.Domain   │  │  │  │
-        │  │  │  └───────────────────┘  │  │  │
-        │  │  └─────────────────────────┘  │  │
-        │  └───────────────────────────────┘  │
-        └─────────────────────────────────────┘
-```
+The project uses an onion architecture in the style of the reference course project. Dependencies point only from outside to inside; an inner layer never knows an outer layer.
 
-| Layer | Responsibility | Depends on |
+| Project | Responsibility | References |
 | --- | --- | --- |
-| Domain | Entities, enums, base classes, Repository and Unit of Work interfaces | Nothing |
-| Application | All business logic: Application classes, Add/Edit models, SearchModels and ViewModels, validation, financial calculations, messages | Domain |
-| Infrastructure | Repository and Unit of Work implementations, `AppDbContext`, configurations, migrations, seed, Identity | Domain, Application |
-| Web | Blazor pages and components, layout, theme; only calls Application services | Application, Infrastructure (only for DI registration in `Program.cs`) |
+| `_0_Framework` | Shared base code: `EntityBase`, `ISoftDeletable`, `IRepository<TKey, T>`, `RepositoryBase<TKey, T>`, `OperationResult`, `ApplicationMessages`, `ICurrentUserService`, `MoneyRounding`, `TextNormalizer`, `PersianDate`, `PagedResult<T>`, `PagingDefaults` | Nothing (EF Core, ASP.NET Core) |
+| `Workshop.Domain` | Entities, enums, repository interfaces | `_0_Framework` |
+| `Workshop.Application.Contracts` | `CreateXxx`, `EditXxx`, `XxxSearchModel`, `XxxViewModel`, `IXxxApplication` | `_0_Framework` |
+| `Workshop.Application` | All business logic: `XxxApplication`, validation, financial calculations, messages | `_0_Framework`, Contracts, Domain |
+| `Workshop.Infrastructure` | `WorkshopContext`, mappings, repositories, migrations, seed, Identity | `_0_Framework`, Contracts, Domain |
+| `Workshop.Infrastructure.Configuration` | `WorkshopBootstrapper`: all DI registrations | Application, Infrastructure |
+| `Workshop.Web` | Blazor pages and components, layout, theme; only calls `IXxxApplication` | Contracts, Configuration |
 
 ### 5.2 Solution Structure and Folders
 
 **Folder rule:** in every layer, folders are organized by **entity or feature**, not by technical class type. Each entity has its own folder and all classes related to it live in that folder. Folders such as `Entities/`, `Repositories/` or `Services/` that hold classes of several features side by side are forbidden. Only classes shared by all features go into the `Common/` folder of each layer.
 
 - **Domain:** folder `XxxAgg` containing the entity, its Repository interface, and the enums and constants specific to that entity.
-- **Application:** folder `Xxx` containing `AddXxx`, `EditXxx`, `XxxSearchModel`, `XxxViewModel`, `IXxxApplication`, `XxxApplication`, `XxxValidator` and `XxxMessages`.
-- **Infrastructure:** folder `Xxx` containing `XxxMapping` (EF Core configuration and seed) and `XxxRepository`.
+- **Application.Contracts:** folder `Xxx` containing `CreateXxx`, `EditXxx`, `XxxSearchModel`, `XxxViewModel` and `IXxxApplication`.
+- **Application:** `XxxApplication`, plus `XxxValidator` and `XxxMessages`.
+- **Infrastructure:** `Mapping/XxxMapping` (EF Core configuration and seed) and `Repository/XxxRepository`, like the reference.
 - **Web:** folder `Pages/Xxx` containing the feature's list page, its add/edit form modal (`XxxFormDialog`) and, where needed, its details panel.
 - **Tests:** folder `Xxx` containing the feature's tests.
 
 ```
 src/
+  _0_Framework/
+    Domain/              EntityBase, ISoftDeletable, IRepository<TKey, T>
+    Application/         OperationResult, ApplicationMessages, ICurrentUserService,
+                         CurrentUserService, MoneyRounding, TextNormalizer,
+                         PersianDate, PagedResult<T>, PagingDefaults
+    Infrastructure/      RepositoryBase<TKey, T>
+
   Workshop.Domain/
-    Common/              BaseEntity, AuditableEntity, ISoftDeletable,
-                         IRepository<T>, IUnitOfWork, IUnitOfWorkFactory
     PersonAgg/           Person, IPersonRepository
     ActivityTypeAgg/     ActivityType, IActivityTypeRepository, ActivityTypeIds
-    ProductTypeAgg/      ProductType, IProductTypeRepository
-    AdvanceTypeAgg/      AdvanceType, IAdvanceTypeRepository
-    ExpenseTypeAgg/      ExpenseType, IExpenseTypeRepository
-    WorkerActivityAgg/   WorkerActivity, IWorkerActivityRepository
-    WorkerAdvanceAgg/    WorkerAdvance, IWorkerAdvanceRepository
     IncomingLoadAgg/     IncomingLoad, IIncomingLoadRepository, WasteMode
-    OutgoingLoadAgg/     OutgoingLoad, IOutgoingLoadRepository
-    PaymentAgg/          Payment, IPaymentRepository,
-                         PaymentDirection, PaymentMethod
-    ExpenseAgg/          Expense, IExpenseRepository
+    PaymentAgg/          Payment, IPaymentRepository, PaymentDirection, PaymentMethod
+    ...                  (one XxxAgg folder per entity)
+
+  Workshop.Application.Contracts/
+    Person/              CreatePerson, EditPerson, PersonSearchModel,
+                         PersonViewModel, IPersonApplication
+    ...                  (one folder per feature)
 
   Workshop.Application/
-    Common/              OperationResult, PagedResult<T>, SearchModelBase,
-                         ICurrentUserService, TextNormalizer,
-                         MoneyRounding, PersianDate
-    Person/              AddPerson, EditPerson, PersonSearchModel,
-                         PersonViewModel, IPersonApplication,
-                         PersonApplication, PersonValidator, PersonMessages
-    IncomingLoad/        AddIncomingLoad, EditIncomingLoad,
-                         IncomingLoadSearchModel, IncomingLoadViewModel,
-                         IIncomingLoadApplication, IncomingLoadApplication,
-                         IncomingLoadValidator, IncomingLoadMessages
-    ActivityType/ ProductType/ AdvanceType/ ExpenseType/
-    WorkerActivity/ WorkerAdvance/ OutgoingLoad/ Payment/ Expense/
-                         (same pattern as above)
-    LoadFinalization/ PersonStatement/ WorkerLedger/ Dashboard/
-                         (features without their own entity, same pattern)
-    DependencyInjection.cs
+    PersonApplication, PersonValidator, PersonMessages, ...
 
   Workshop.Infrastructure/
-    Common/              AppDbContext, Repository<T>, UnitOfWork,
-                         UnitOfWorkFactory, CurrentUserService
-    Person/              PersonMapping, PersonRepository
-    IncomingLoad/        IncomingLoadMapping, IncomingLoadRepository
-    ActivityType/ ... Expense/   (one folder per entity, same pattern)
+    WorkshopContext
+    Mapping/             PersonMapping, IncomingLoadMapping, ...
+    Repository/          PersonRepository, IncomingLoadRepository, ...
     Identity/            ApplicationUser, IdentitySeeder
     Migrations/
-    DependencyInjection.cs
+
+  Workshop.Infrastructure.Configuration/
+    WorkshopBootstrapper
 
   Workshop.Web/
     Components/Layout/           MainLayout, NavMenu, BottomNav
@@ -155,8 +132,6 @@ src/
                                  FormDialogBase, DetailsPanel, EmptyState,
                                  ConfirmDialog, ...
     Components/Pages/Person/     PersonList, PersonFormDialog, PersonStatement
-    Components/Pages/IncomingLoad/  IncomingLoadList, IncomingLoadFormDialog,
-                                    IncomingLoadDetails
     Components/Pages/...         (one folder per feature)
     Services/                    UiNotifier
     Theme/                       WorkshopTheme
@@ -167,93 +142,78 @@ tests/
     Common/ Person/ IncomingLoad/ ...   (one folder per feature)
 ```
 
-### 5.3 Repository, Generic Repository and Unit of Work
+### 5.3 Repository and DbContext
 
-The **Generic Repository** holds the operations shared by all entities:
+The **generic repository** (from the reference `_0_Framework`) holds the operations shared by all entities:
 
 ```csharp
-public interface IRepository<T> where T : BaseEntity
+public interface IRepository<TKey, T> where T : class
 {
-    T? GetById(long id);
-    IQueryable<T> Query();            // for filtering, sorting and paging in Application
-    bool Exists(Expression<Func<T, bool>> predicate);
-    void Add(T entity);
-    void Update(T entity);
-    void Remove(T entity);            // soft delete for transactions
+    T GetById(TKey id);
+    List<T> GetAll();
+    void Create(T entity);
+    bool Exists(Expression<Func<T, bool>> expression);
+    void SaveChanges();
 }
 ```
 
-**Specific repositories** are defined in the entity's aggregate folder in Domain, implemented in the folder of the same name in Infrastructure, and inherit from the generic one:
+**Specific repositories** are defined in the entity's aggregate folder in Domain and implemented in `Infrastructure/Repository`, inheriting `RepositoryBase<long, T>`. Their own methods return ViewModels or Edit models directly; repositories never return `IQueryable`:
 
 ```csharp
-public interface IIncomingLoadRepository : IRepository<IncomingLoad>
+public interface IIncomingLoadRepository : IRepository<long, IncomingLoad>
 {
-    IncomingLoad? GetWithWorkerActivity(long id);
-    List<IncomingLoad> GetUnfinalizedByPerson(long personId);
+    EditIncomingLoad GetDetails(long id);
+    PagedResult<IncomingLoadViewModel> Search(IncomingLoadSearchModel searchModel);
 }
 ```
 
-**Unit of Work** guarantees that multi-record operations (such as "incoming load + worker activity" or "the two direct-transfer rows") are saved with one `SaveChanges` in one transaction. Repositories never call `SaveChanges` themselves.
+**Saving:** the Application service calls the repository's `SaveChanges()`. Multi-record operations (such as "incoming load + worker activity" or "the two direct-transfer rows") are saved with **one** `SaveChanges` of **one** repository: the child record is added through the parent entity, or both rows are created in the same repository before saving once.
 
-```csharp
-public interface IUnitOfWork : IDisposable
-{
-    IIncomingLoadRepository IncomingLoads { get; }
-    IOutgoingLoadRepository OutgoingLoads { get; }
-    IPaymentRepository Payments { get; }
-    // ...
-    IRepository<T> Repository<T>() where T : BaseEntity;
-    int SaveChanges();
-}
+**WorkshopContext:** only `DbSet`s (in `#region dbsets`) and `ApplyConfigurationsFromAssembly`, plus a `SaveChanges` override that fills the audit fields (`CreatedAt/By`, `UpdatedAt/By`) and turns a delete of an `ISoftDeletable` entity into a soft delete (`IsDeleted`, `DeletedAt`, `DeletedBy`). The user name comes from `ICurrentUserService`. Each transaction entity's Mapping hides deleted rows with `HasQueryFilter(x => !x.IsDeleted)` and turns off cascade with `OnDelete(DeleteBehavior.Restrict)`.
 
-public interface IUnitOfWorkFactory
-{
-    IUnitOfWork Create();
-}
-```
-
-Each feature task adds that feature's repository to `IUnitOfWork`; in the base task only `Repository<T>()` and `SaveChanges` exist.
-
-**DbContext lifetime in Blazor Server:** because a scope in Blazor Server lives for as long as the page is open, the DbContext must not be injected as Scoped. Each service method creates a fresh Unit of Work with `IUnitOfWorkFactory.Create()`, which gets a fresh DbContext from `IDbContextFactory<AppDbContext>` and is disposed at the end with `using`. In other words, **each operation = one Unit of Work = one DbContext**.
+**Lifetimes in Blazor Server:** a scope in Blazor Server lives for as long as the browser tab is open, so `WorkshopContext`, repositories and applications are registered as **Transient** in `WorkshopBootstrapper`. No Unit of Work and no DbContext factory are used.
 
 ### 5.4 Application Services and OperationResult
 
 - All business logic (validation, waste calculation, amounts, balances, creating worker activities, discount, direct transfer) lives only in Application layer services.
 - The UI has no business logic: it fills the form, calls the service and shows the result. Live calculations in forms (such as the total amount) also come from a service method (e.g. `IncomingLoadApplication.Calculate`), not from a formula inside the component.
-- Each feature has an `IXxxApplication` interface with standard methods: `Add(AddXxx)`, `Edit(EditXxx)`, `GetForEdit(long id)`, `Search(XxxSearchModel)` returning `PagedResult<XxxViewModel>`, `Delete(long id)` and `Restore(long id)` (for soft-deletable entities) or `Deactivate(long id)` (for persons and types), plus feature-specific methods.
+- Each feature has an `IXxxApplication` interface with standard methods: `Create(CreateXxx)`, `Edit(EditXxx)`, `GetDetails(long id)`, `Search(XxxSearchModel)` returning `PagedResult<XxxViewModel>`, `Delete(long id)` and `Restore(long id)` (for soft-deletable entities) or `Deactivate(long id)` (for persons and types), plus feature-specific methods.
 - Mutating methods return an `OperationResult` carrying the message to display:
 
 ```csharp
 public class OperationResult
 {
-    public bool IsSucceeded { get; private set; }
-    public string Message { get; private set; } = "";
-    public Dictionary<string, string> FieldErrors { get; } = new();
+    public bool IsSucceeded { get; set; }
+    public string Message { get; set; }
+    public Dictionary<string, string> FieldErrors { get; set; }
 
-    public static OperationResult Success(string message) => ...;
-    public static OperationResult Failed(string message) => ...;
+    public OperationResult Succeeded(string message) { ... }
+    public OperationResult Failed(string message) { ... }
+    public OperationResult AddFieldError(string fieldName, string error) { ... }
 }
 ```
 
 Sample service method:
 
 ```csharp
-public OperationResult Add(AddIncomingLoad command)
+#region create incoming load
+public OperationResult Create(CreateIncomingLoad command)
 {
-    var validation = _validator.Validate(command);
-    if (!validation.IsSucceeded) return validation;
+    var operation = _validator.Validate(command);
+    if (!operation.IsSucceeded)
+        return operation;
 
-    using var uow = _uowFactory.Create();
-    var load = IncomingLoad.Create(/* ... */);
-    uow.IncomingLoads.Add(load);
+    var load = new IncomingLoad(/* ... */);
 
-    if (command.UnloadingWorkerId.HasValue)
-        uow.Repository<WorkerActivity>().Add(
-            WorkerActivity.ForSorting(load, command.UnloadingWorkerId.Value, sortingRate));
+    if (command.UnloadingWorkerId != 0)
+        load.AddSortingActivity(command.UnloadingWorkerId, sortingRate);
 
-    uow.SaveChanges();
-    return OperationResult.Success(IncomingLoadMessages.Created);
+    _incomingLoadRepository.Create(load);
+    _incomingLoadRepository.SaveChanges();
+
+    return operation.Succeeded(IncomingLoadMessages.Created);
 }
+#endregion
 ```
 
 ### 5.5 Synchronous Programming Policy (no async/await)
@@ -265,7 +225,7 @@ public OperationResult Add(AddIncomingLoad command)
 
 ### 5.6 Other Architecture Decisions
 
-- One database and one `AppDbContext` for all tables.
+- One database and one `WorkshopContext` for all tables.
 - No microservices, CQRS, MediatR or event sourcing.
 - No multi-tenancy in v1; if needed, a `TenantId` with default value 1 and a global query filter are added.
 - Entities own their behavior (e.g. `IncomingLoad.ApplyWaste(...)`, `IncomingLoad.SetPrice(...)`) and have no public setters; state changes only happen through entity methods.
@@ -310,11 +270,10 @@ WorkerBalance = OpeningBalance + Sum(WorkerActivity.Amount) - Sum(WorkerAdvance.
 
 | Class | Fields | Used by |
 | --- | --- | --- |
-| BaseEntity | `Id` (long) | All entities |
-| AuditableEntity | `CreatedAt`, `CreatedBy`, `UpdatedAt?`, `UpdatedBy?` | Persons and all transaction tables |
-| ISoftDeletable | `IsDeleted`, `DeletedAt?`, `DeletedBy?` | All transaction tables |
+| EntityBase (`_0_Framework`) | `Id` (long), `CreatedAt`, `CreatedBy`, `UpdatedAt`, `UpdatedBy` | All entities |
+| ISoftDeletable (`_0_Framework`) | `IsDeleted`, `DeletedAt`, `DeletedBy` | All transaction tables |
 
-Audit and soft-delete fields are filled automatically in `AppDbContext.SaveChanges`, not in forms or services. Persons and type tables are deactivated with `IsActive` instead of being deleted.
+Audit and soft-delete fields are filled automatically in `WorkshopContext.SaveChanges`, not in forms or services. Persons and type tables are deactivated with `IsActive` instead of being deleted.
 
 ### Persons
 
@@ -445,7 +404,7 @@ All lists (incoming loads, sales, payments and receipts, expenses, activities an
 - Waste deduction: none, manual (kg), percentage. "No deduction" is different from "not determined".
 - Price and waste are set at recording time or later. A load is final when both are set.
 - `TotalAmount` is calculated automatically but can be corrected manually.
-- "Unloading worker" dropdown: selecting a worker creates a WorkerActivity of type "Sorting" with the net weight and the default rate; both are saved in one Unit of Work.
+- "Unloading worker" dropdown: selecting a worker creates a WorkerActivity of type "Sorting" with the net weight and the default rate; both are saved with one `SaveChanges`.
 
 ### Sale
 
@@ -691,7 +650,7 @@ The "Details" icon opens a read-only panel: a side drawer from the left on deskt
 - **Access:** domain, hosting with WebSocket support (required for Blazor Server), HTTPS.
 - **Security:** every page behind login; strong passwords; database connection details in User Secrets or environment variables, never in code.
 - **Backups:** automatic daily backups, stored separately from the main server, one restore test before launch.
-- **Financial correctness:** all amounts are recalculated in the service and the number sent from the form is never trusted; multi-record operations in one Unit of Work.
+- **Financial correctness:** all amounts are recalculated in the service and the number sent from the form is never trusted; multi-record operations saved with one `SaveChanges`.
 - **Traceability:** for every transaction it is known when and by whom it was recorded, edited and deleted.
 - **Performance:** a person statement with a few hundred rows opens in under one second.
 - **Logging:** unexpected errors are logged with `ILogger`.
@@ -702,16 +661,16 @@ The "Details" icon opens a read-only panel: a side drawer from the left on deskt
 2. **Single responsibility:** each class does one thing; each method is short (preferably under 30 lines). Repeated logic goes into a shared method or class.
 3. **No magic numbers:** system Ids through constants; page size and Snackbar duration in settings or constants.
 4. **Logic-free UI:** no calculations, business validation or queries in components; only calling services and displaying results.
-5. **Rich entities:** state changes only through entity methods (`SetPrice`, `ApplyWaste`, `MarkDeleted`); no public setters.
-6. **Separate models:** entities are never passed directly to the UI; form inputs are `AddXxx` and `EditXxx`, list filters are `XxxSearchModel`, and list output is `XxxViewModel`.
+5. **Entities:** inherit `EntityBase`; all properties `private set`; values set through the constructor; an `Edit(...)` method for editing; other state changes through methods (`SetPrice`, `ApplyWaste`).
+6. **Separate models:** entities are never passed directly to the UI; form inputs are `CreateXxx` and `EditXxx`, list filters are `XxxSearchModel`, and list output is `XxxViewModel`.
 7. **Validation in Application:** each feature has an `XxxValidator` for the Add and Edit models that returns an `OperationResult` with `FieldErrors`.
-8. **Repositories without SaveChanges:** only the Unit of Work saves.
+8. **Saving:** the Application service calls the repository's `SaveChanges()`; one `SaveChanges` per operation.
 9. **Synchronous:** as in section 5.5.
 10. **No raw SQL:** only EF Core and LINQ.
 11. **Rounding:** only through the shared `MoneyRounding` class with `MidpointRounding.AwayFromZero`.
 12. **Text normalization:** only through the shared `TextNormalizer` class.
-13. **Nullable reference types** enabled; compiles without warnings.
-14. **Consistent formatting** with an `.editorconfig` file.
+13. **Nullable reference types** disabled (no `T?`); compiles without warnings.
+14. **Consistent formatting** with an `.editorconfig` file; block-scoped namespaces; no `///` comments; code style as in `docs/coding-style.md`.
 15. **Commits:** one (or more) commit per task, with a clear message including the task Id (e.g. `T09: Incoming loads`).
 16. **Folders:** as in section 5.2; every entity or feature has its own folder in each layer.
 17. **Current feature only:** each task builds only that feature's classes; no entity, service or page is built in advance for future features.
@@ -734,9 +693,9 @@ The project is built **feature by feature**, not layer by layer. It is never the
 **Order of work inside each feature task:**
 
 1. **Domain:** create the `XxxAgg` folder with the entity (with behavior methods and no public setters), the `IXxxRepository` interface, and its specific enums and constants.
-2. **Application:** create the `Xxx` folder with `AddXxx`, `EditXxx`, `XxxSearchModel`, `XxxViewModel`, `IXxxApplication`, then implement `XxxApplication`, `XxxValidator` and `XxxMessages`, and register in DI.
+2. **Application:** in Application.Contracts create the `Xxx` folder with `CreateXxx`, `EditXxx`, `XxxSearchModel`, `XxxViewModel`, `IXxxApplication`; in Application implement `XxxApplication`, `XxxValidator` and `XxxMessages`.
 3. **Tests:** unit tests for that feature's calculations and validation.
-4. **Infrastructure:** create the `Xxx` folder with `XxxMapping` (including seed if needed) and `XxxRepository`, add the `DbSet` and repository to `AppDbContext` and `IUnitOfWork`, register in DI, and create the migration.
+4. **Infrastructure:** create `Mapping/XxxMapping` (including seed if needed) and `Repository/XxxRepository`, add the `DbSet` to `WorkshopContext`, register the application and repository in `WorkshopBootstrapper`, and create the migration.
 5. **Web:** create the `Pages/Xxx` folder with the list page (following the anatomy in section 11.4), the form modal (`XxxFormDialog`) and, where needed, the details panel, and add it to the menu.
 6. **Review and commit:** according to the definition of "done".
 
@@ -749,7 +708,7 @@ These tasks only build infrastructure shared by all features, and **no feature e
 | Id | Task | Output |
 | --- | --- | --- |
 | T01 | Create the solution | Four src projects and the test project, references following the onion architecture, `.editorconfig`, `CLAUDE.md`, Git |
-| T02 | Shared core | Domain/Common: `BaseEntity`, `AuditableEntity`, `ISoftDeletable`, `IRepository<T>`, `IUnitOfWork`, `IUnitOfWorkFactory`. Application/Common: `OperationResult`, `PagedResult`, `SearchModelBase`, `MoneyRounding`, `TextNormalizer`, `PersianDate`, `ICurrentUserService`. Infrastructure/Common: `AppDbContext` (filling audit fields, soft delete, text normalization, the general global query filter rule and turning off cascade), `Repository<T>`, `UnitOfWork` with `IDbContextFactory`, `CurrentUserService`. DI and tests for the utilities |
+| T02 | Shared core | `_0_Framework` project (`EntityBase`, `ISoftDeletable`, `IRepository<TKey, T>`, `RepositoryBase<TKey, T>`, `OperationResult`, `ApplicationMessages`, `ICurrentUserService`/`CurrentUserService`, `PagedResult`, `PagingDefaults`, `MoneyRounding`, `TextNormalizer`, `PersianDate`), `Workshop.Application.Contracts` and `Workshop.Infrastructure.Configuration` projects, `WorkshopContext` (audit and soft-delete fields in `SaveChanges`), `WorkshopBootstrapper`, tests for the utilities |
 | T03 | Identity and login | Two roles, Policies, seeding two users, Persian login page, protection of all pages, first migration |
 | T04 | Theme, layout and shared components | MudBlazor with RTL, `WorkshopTheme` with the palette and tokens of section 11.2 in light and dark themes plus the switch, Vazirmatn, collapsible sidebar, top bar, mobile bottom navigation, Persian reconnect message, `UiNotifier`, `PageHeader` (title and add button), `ListToolbar` (search and filters) and `FilterChips`, the MudDataGrid pattern with ServerData and the actions column (`RowActions`), the mobile card-list pattern with floating button and bottom-sheet filters, `FormDialogBase` (sizes, fixed footer, unsaved-changes confirmation, full-screen on phones, URL and back-button sync), `DetailsPanel`, empty state, loading skeleton, confirmation dialog, restore Snackbar, Persian date picker, a sample page for reviewing every element in both themes |
 
@@ -771,7 +730,7 @@ Features are ordered by dependency: each feature only needs the features before 
 | T14 | Expenses | `ExpenseAgg` | Add, edit, delete and restore, month total | List and small modal |
 | T15 | Home page | — | Today's summary, open accounts, count of unfinalized loads | Home page with quick entry (opening modals) |
 
-The Infrastructure column is omitted because it is the same for every feature with an entity: `XxxMapping`, `XxxRepository`, adding to `AppDbContext` and `IUnitOfWork`, and a migration.
+The Infrastructure column is omitted because it is the same for every feature with an entity: `XxxMapping`, `XxxRepository`, adding the `DbSet` to `WorkshopContext`, registering in `WorkshopBootstrapper`, and a migration.
 
 ### 15.4 Phase 2: Completion and Launch
 

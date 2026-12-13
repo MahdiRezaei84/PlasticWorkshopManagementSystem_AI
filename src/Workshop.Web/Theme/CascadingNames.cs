@@ -1,6 +1,7 @@
-namespace Workshop.Web.Theme;
-
-public static class CascadingNames
+namespace Workshop.Web.Theme
 {
-    public const string InitialDarkMode = nameof(InitialDarkMode);
+    public static class CascadingNames
+    {
+        public const string InitialDarkMode = nameof(InitialDarkMode);
+    }
 }
