@@ -1,0 +1,60 @@
+/* Settings home. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+
+.settings-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: calc(var(--ws-space) * 2);
+}
+
+.settings-tile {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--ws-space) * 2);
+    min-height: 88px;
+    padding: calc(var(--ws-space) * 2);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    text-decoration: none;
+    transition: border-color var(--ws-transition);
+}
+
+    .settings-tile:hover,
+    .settings-tile:focus-visible {
+        border-color: var(--mud-palette-primary);
+    }
+
+.settings-tile__icon {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--ws-radius-surface);
+    background: color-mix(in srgb, var(--mud-palette-primary) 12%, transparent);
+    color: var(--mud-palette-primary);
+}
+
+.settings-tile__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: calc(var(--ws-space) / 2);
+    min-width: 0;
+}
+
+.settings-tile__title {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.settings-tile__hint {
+    font-size: 0.8125rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.settings-tile ::deep .settings-tile__arrow {
+    color: var(--mud-palette-text-secondary);
+}

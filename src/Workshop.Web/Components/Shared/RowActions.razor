@@ -53,6 +53,10 @@
     [Parameter]
     public EventCallback OnDeactivate { get; set; }
 
+    // For a deactivated person or type: brings it back.
+    [Parameter]
+    public EventCallback OnActivate { get; set; }
+
     [Parameter]
     public bool InMenu { get; set; }
 
@@ -77,6 +81,8 @@
             _actions.Add(new RowAction("حذف", Icons.Material.Rounded.DeleteOutline, Color.Error, OnDelete));
         if (OnDeactivate.HasDelegate)
             _actions.Add(new RowAction("غیرفعال کردن", Icons.Material.Rounded.Block, Color.Error, OnDeactivate));
+        if (OnActivate.HasDelegate)
+            _actions.Add(new RowAction("فعال کردن", Icons.Material.Rounded.SettingsBackupRestore, Color.Primary, OnActivate));
 
         AddDetailsAction();
     }

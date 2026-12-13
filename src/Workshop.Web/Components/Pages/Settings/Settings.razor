@@ -1,0 +1,29 @@
+@page "/settings"
+
+<PageTitle>تنظیمات</PageTitle>
+
+@* Settings home (PRD §10): one tile per settings page. Each type table adds its tile when it is built (T05.2–T05.4). *@
+<PageHeader Title="تنظیمات" ShowCount="false" />
+
+<div class="settings-tiles">
+    @foreach (var tile in Sections)
+    {
+        <a href="@tile.Href" class="settings-tile">
+            <span class="settings-tile__icon"><MudIcon Icon="@tile.Icon" /></span>
+            <span class="settings-tile__text">
+                <span class="settings-tile__title">@tile.Title</span>
+                <span class="settings-tile__hint">@tile.Hint</span>
+            </span>
+            <MudIcon Icon="@Icons.Material.Rounded.ChevronLeft" Class="settings-tile__arrow" />
+        </a>
+    }
+</div>
+
+@code {
+    private sealed record SettingsSection(string Title, string Hint, string Href, string Icon);
+
+    private static readonly SettingsSection[] Sections =
+    [
+        new("انواع فعالیت و نرخ‌ها", "کارهای کارگران و مزد هر کیلوگرم", "settings/activity-types", Icons.Material.Rounded.Engineering),
+    ];
+}

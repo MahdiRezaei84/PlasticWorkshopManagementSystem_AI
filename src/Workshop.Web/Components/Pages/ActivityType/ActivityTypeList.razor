@@ -1,0 +1,335 @@
+@page "/settings/activity-types"
+@using Workshop.Application.Contracts.ActivityType
+@inject IActivityTypeApplication ActivityTypeApplication
+@inject IDialogService DialogService
+@inject UiNotifier Notifier
+
+<PageTitle>انواع فعالیت و نرخ‌ها</PageTitle>
+
+@* Settings: activity types and their default wage per kilogram (PRD §8 Settings, §11.4).
+   Desktop: table with server-side search, filter, sort and paging. Phones: cards with "Show more".
+   The system row "Sorting" can be edited but has no Deactivate button. *@
+<MudLink Href="@SettingsHref" Class="ws-back-link" Typo="Typo.body2">
+    <MudIcon Icon="@Icons.Material.Rounded.ArrowForward" Size="Size.Small" />
+    تنظیمات
+</MudLink>
+
+<PageHeader Title="انواع فعالیت و نرخ‌ها"
+            TotalCount="_totalCount"
+            AddText="افزودن نوع فعالیت"
+            OnAdd="() => _launcher.OpenCreate()" />
+
+<FormDialogLauncher TDialog="ActivityTypeFormDialog" Size="FormDialogSize.Small" OnSaved="Reload" @ref="_launcher" />
+
+<div class="ws-list-surface">
+    <ListToolbar SearchText="@_searchText"
+                 SearchTextChanged="OnSearchTextChanged"
+                 SearchPlaceholder="جستجوی نام"
+                 ActiveFilterCount="_chips.Count"
+                 OnClearFilters="ClearFilters"
+                 SortOptions="SortOptions"
+                 SelectedSort="@_mobileSort"
+                 SelectedSortChanged="OnMobileSortChanged">
+        <Filters>
+            <MudSelect T="string"
+                       Value="@_status"
+                       ValueChanged="OnStatusChanged"
+                       Label="وضعیت"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                <MudSelectItem Value="@StatusAll">همه</MudSelectItem>
+                <MudSelectItem Value="@StatusActive">فعال</MudSelectItem>
+                <MudSelectItem Value="@StatusInactive">غیرفعال</MudSelectItem>
+            </MudSelect>
+        </Filters>
+    </ListToolbar>
+    <FilterChips Chips="_chips" OnRemove="RemoveChip" />
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown">
+        <MudDataGrid T="ActivityTypeViewModel"
+                     @ref="_grid"
+                     ServerData="LoadGridData"
+                     SortMode="SortMode.Single"
+                     Class="ws-grid"
+                     RowClassFunc="RowClass"
+                     Hover="true"
+                     Elevation="0">
+            <Columns>
+                <PropertyColumn Property="x => x.Name" Title="نام">
+                    <CellTemplate>
+                        <span class="activity-type__name">
+                            @context.Item.Name
+                            @if (context.Item.IsSystem)
+                            {
+                                <MudTooltip Text="@SystemTooltip">
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.Lock">سیستمی</MudChip>
+                                </MudTooltip>
+                            }
+                        </span>
+                    </CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.DefaultRatePerKg" Title="نرخ پیش‌فرض هر کیلوگرم">
+                    <CellTemplate>
+                        <span class="@RateClass(context.Item)">@FormatRate(context.Item)</span>
+                    </CellTemplate>
+                </PropertyColumn>
+                <TemplateColumn Title="وضعیت" Sortable="false">
+                    <CellTemplate>
+                        <StatusChip IsActive="context.Item.IsActive" />
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@ListDefaults.ActionsColumnTitle"
+                                Sortable="false"
+                                StickyRight="true"
+                                HeaderClass="@ListDefaults.ActionsColumnClass"
+                                CellClass="@ListDefaults.ActionsColumnClass">
+                    <CellTemplate>
+                        <ActivityTypeRowActions Item="context.Item"
+                                                OnEdit="() => _launcher.OpenEdit(context.Item.Id)"
+                                                OnDeactivate="() => ConfirmDeactivate(context.Item)"
+                                                OnActivate="() => Activate(context.Item)" />
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <LoadingContent>
+                <ListSkeleton />
+            </LoadingContent>
+            <NoRecordsContent>
+                <ActivityTypeEmptyState IsFiltered="_chips.Count > 0" OnAdd="() => _launcher.OpenCreate()" OnClearFilters="ClearFilters" />
+            </NoRecordsContent>
+            <PagerContent>
+                <ListPager TItem="ActivityTypeViewModel" />
+            </PagerContent>
+        </MudDataGrid>
+    </MudHidden>
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
+        <CardList TItem="ActivityTypeViewModel"
+                  Items="_cards"
+                  IsLoading="_isLoadingCards"
+                  HasMore="_hasMoreCards"
+                  OnShowMore="ShowMoreCards">
+            <ItemTemplate>
+                <ListCard OnClick="() => _launcher.OpenEdit(context.Id)">
+                    <ChildContent>
+                        <div class="activity-type__card-title">
+                            <MudText Typo="Typo.subtitle1">@context.Name</MudText>
+                            @if (context.IsSystem)
+                            {
+                                <MudIcon Icon="@Icons.Material.Rounded.Lock" Size="Size.Small" aria-label="@SystemTooltip" title="@SystemTooltip" />
+                            }
+                        </div>
+                        <div class="activity-type__card-meta">
+                            <span class="@RateClass(context)">@FormatRate(context)</span>
+                            <StatusChip IsActive="context.IsActive" />
+                        </div>
+                    </ChildContent>
+                    <Actions>
+                        <ActivityTypeRowActions Item="context"
+                                                InMenu="true"
+                                                OnEdit="() => _launcher.OpenEdit(context.Id)"
+                                                OnDeactivate="() => ConfirmDeactivate(context)"
+                                                OnActivate="() => Activate(context)" />
+                    </Actions>
+                </ListCard>
+            </ItemTemplate>
+            <EmptyContent>
+                <ActivityTypeEmptyState IsFiltered="_chips.Count > 0" OnAdd="() => _launcher.OpenCreate()" OnClearFilters="ClearFilters" />
+            </EmptyContent>
+        </CardList>
+    </MudHidden>
+</div>
+
+<FloatingAddButton Label="افزودن نوع فعالیت" OnClick="() => _launcher.OpenCreate()" />
+
+@code {
+    private const string SettingsHref = "settings";
+    private const string StatusAll = "all";
+    private const string StatusActive = "active";
+    private const string StatusInactive = "inactive";
+    private const string SearchChipKey = "Search";
+    private const string StatusChipKey = "Status";
+    private const string DefaultSort = "";
+    private const char SortSeparator = '-';
+    private const string DescendingSuffix = "desc";
+    private const string NoRateText = "بدون نرخ کیلویی";
+    private const string TomanText = "تومان";
+    private const string SystemTooltip = "این نوع فعالیت در فرم بار ورودی به کار می‌رود و غیرفعال نمی‌شود.";
+    private const string DeactivateTitle = "غیرفعال کردن نوع فعالیت";
+    private const string DeactivateMessageFormat = "«{0}» غیرفعال شود؟ دیگر در فهرست‌های انتخاب نمی‌آید، ولی فعالیت‌های ثبت‌شده با آن می‌مانند. هر وقت بخواهید می‌توانید دوباره فعالش کنید.";
+    private const string DeactivateButtonText = "غیرفعال کردن";
+
+    private static readonly List<SortOption> SortOptions = new List<SortOption>
+    {
+        new SortOption(DefaultSort, "پیش‌فرض (فعال‌ها اول)"),
+        new SortOption(ActivityTypeSearchModel.SortByName, "نام (الف تا ی)"),
+        new SortOption(ActivityTypeSearchModel.SortByName + "-desc", "نام (ی تا الف)"),
+        new SortOption(ActivityTypeSearchModel.SortByDefaultRate + "-desc", "بیشترین نرخ"),
+        new SortOption(ActivityTypeSearchModel.SortByDefaultRate, "کمترین نرخ"),
+    };
+
+    private FormDialogLauncher<ActivityTypeFormDialog> _launcher;
+    private MudDataGrid<ActivityTypeViewModel> _grid;
+
+    private string _searchText;
+    private string _status = StatusAll;
+    private string _mobileSort = DefaultSort;
+    private List<FilterChip> _chips = new List<FilterChip>();
+    private int _totalCount;
+
+    private List<ActivityTypeViewModel> _cards = new List<ActivityTypeViewModel>();
+    private int _cardPage = PagingDefaults.FirstPage;
+    private bool _hasMoreCards;
+    private bool _isLoadingCards;
+
+    protected override void OnInitialized()
+    {
+        LoadCards(PagingDefaults.FirstPage);
+    }
+
+    #region load
+    // ServerData is one of the allowed async exceptions; inside it only the synchronous service is called.
+    private Task<GridData<ActivityTypeViewModel>> LoadGridData(GridState<ActivityTypeViewModel> state, CancellationToken cancellationToken)
+    {
+        var searchModel = CreateSearchModel();
+        searchModel.Page = GridDataHelper.GetPage(state);
+        searchModel.PageSize = state.PageSize;
+        searchModel.SortBy = GridDataHelper.GetSortBy(state);
+        searchModel.IsSortDescending = GridDataHelper.IsSortDescending(state);
+
+        var result = ActivityTypeApplication.Search(searchModel);
+        _totalCount = result.TotalCount;
+        return Task.FromResult(GridDataHelper.ToGridData(result));
+    }
+
+    private void LoadCards(int page)
+    {
+        _isLoadingCards = true;
+        var searchModel = CreateSearchModel();
+        searchModel.Page = page;
+        searchModel.SortBy = _mobileSort.Split(SortSeparator)[0];
+        searchModel.IsSortDescending = _mobileSort.EndsWith(DescendingSuffix, StringComparison.Ordinal);
+
+        var result = ActivityTypeApplication.Search(searchModel);
+        if (page == PagingDefaults.FirstPage)
+            _cards = result.Items;
+        else
+            _cards.AddRange(result.Items);
+
+        _cardPage = page;
+        _hasMoreCards = result.HasNextPage;
+        _totalCount = result.TotalCount;
+        _isLoadingCards = false;
+    }
+
+    private void ShowMoreCards() => LoadCards(_cardPage + 1);
+
+    private ActivityTypeSearchModel CreateSearchModel()
+    {
+        return new ActivityTypeSearchModel
+        {
+            Name = _searchText,
+            IsActive = _status == StatusAll ? null : _status == StatusActive,
+        };
+    }
+
+    // After a save, a filter change or (de)activation: back to the first page of both lists.
+    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    private async Task Reload()
+    {
+        LoadCards(PagingDefaults.FirstPage);
+        if (_grid is null)
+            return;
+
+        if (_grid.CurrentPage != 0)
+            _grid.NavigateTo(Page.First);
+
+        await _grid.ReloadServerData();
+    }
+    #endregion
+
+    #region filters
+    private Task OnSearchTextChanged(string text)
+    {
+        _searchText = text;
+        UpdateChips();
+        return Reload();
+    }
+
+    private Task OnStatusChanged(string status)
+    {
+        _status = status;
+        UpdateChips();
+        return Reload();
+    }
+
+    private void OnMobileSortChanged(string sort)
+    {
+        _mobileSort = sort;
+        LoadCards(PagingDefaults.FirstPage);
+    }
+
+    private Task RemoveChip(FilterChip chip)
+    {
+        if (chip.Key == SearchChipKey)
+            _searchText = null;
+        else
+            _status = StatusAll;
+
+        UpdateChips();
+        return Reload();
+    }
+
+    private Task ClearFilters()
+    {
+        _searchText = null;
+        _status = StatusAll;
+        UpdateChips();
+        return Reload();
+    }
+
+    private void UpdateChips()
+    {
+        _chips = new List<FilterChip>();
+        if (!string.IsNullOrWhiteSpace(_searchText))
+            _chips.Add(new FilterChip(SearchChipKey, "جستجو: " + _searchText));
+        if (_status == StatusActive)
+            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: فعال"));
+        if (_status == StatusInactive)
+            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: غیرفعال"));
+    }
+    #endregion
+
+    #region actions
+    // The confirmation is a MudDialog call, one of the allowed async exceptions.
+    private async Task ConfirmDeactivate(ActivityTypeViewModel item)
+    {
+        var message = string.Format(System.Globalization.CultureInfo.InvariantCulture, DeactivateMessageFormat, item.Name);
+        if (!await ConfirmDialog.Show(DialogService, DeactivateTitle, message, DeactivateButtonText, Color.Error, Icons.Material.Rounded.Block))
+            return;
+
+        Notifier.ShowResult(ActivityTypeApplication.Deactivate(item.Id));
+        await Reload();
+    }
+
+    private Task Activate(ActivityTypeViewModel item)
+    {
+        Notifier.ShowResult(ActivityTypeApplication.Activate(item.Id));
+        return Reload();
+    }
+    #endregion
+
+    #region display
+    private static string FormatRate(ActivityTypeViewModel item)
+    {
+        if (!item.DefaultRatePerKg.HasValue)
+            return NoRateText;
+
+        return PersianNumber.Format(decimal.ToInt64(item.DefaultRatePerKg.Value)) + " " + TomanText;
+    }
+
+    private static string RateClass(ActivityTypeViewModel item) => item.DefaultRatePerKg.HasValue ? "ws-tabular" : "activity-type__no-rate";
+
+    private string RowClass(ActivityTypeViewModel item, int index) => item.IsActive ? string.Empty : "activity-type__row--inactive";
+    #endregion
+}

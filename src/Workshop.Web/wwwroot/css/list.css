@@ -1,6 +1,21 @@
 /* List page pattern (PRD §11.4, §11.7, §11.8): page header, toolbar, chips, table, cards, empty state, skeleton.
    Colors come only from MudBlazor theme variables. */
 
+/* ---------- Back link above a sub-page header (e.g. Settings > Activity types) ---------- */
+
+.ws-back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 2);
+    min-height: var(--ws-touch-target);
+    margin-bottom: var(--ws-space);
+    color: var(--mud-palette-text-secondary);
+}
+
+    .ws-back-link:hover {
+        color: var(--mud-palette-primary);
+    }
+
 /* ---------- Page header ---------- */
 
 .ws-page-header {

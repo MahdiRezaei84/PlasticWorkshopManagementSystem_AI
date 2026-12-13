@@ -362,12 +362,14 @@ Type tables are tables, not enums, because they carry data (rates) and the user 
 
 | Table | Extra field | Seed values |
 | --- | --- | --- |
-| ActivityType | DefaultRatePerKg (decimal(18,0)?) | Sorting 4,300; Grinding 5,000; Crystal loading 2,000; Ampak loading 1,800; Bonus (no rate) |
-| ProductType | — | Crystal, Ampak, Polycarbonate, Four-color body, Injection |
-| AdvanceType | — | Food purchase, Phone top-up card, Cash, Card transfer |
-| ExpenseType | — | Workshop rent, Electricity bill, Water bill, Repairs |
+| ActivityType | DefaultRatePerKg (decimal(18,0)?) | Only the system row Sorting (4,300) |
+| ProductType | — | None |
+| AdvanceType | — | None |
+| ExpenseType | — | None |
 
-**System row:** "Sorting" («تفکیک») is seeded with `HasData` and a fixed Id and is referenced in code only through the constant `ActivityTypeIds.Sorting`. Its name and rate are editable but it cannot be deactivated. All other seed values are ordinary rows. AdvanceType has no system row.
+**No seed values (decided in T05.1):** the user adds every type from the settings pages; the migration creates no ordinary rows. Examples of what the workshop will add: activity types Grinding 5,000, Crystal loading 2,000, Ampak loading 1,800, Bonus (no rate); product types Crystal, Ampak, Polycarbonate, Four-color body, Injection; advance types Food purchase, Phone top-up card, Cash, Card transfer; expense types Workshop rent, Electricity bill, Water bill, Repairs.
+
+**System row:** the only exception is "Sorting" («تفکیک»), seeded with `HasData` and a fixed Id because the incoming load form needs it; it is referenced in code only through the constant `ActivityTypeIds.Sorting`. Its name and rate are editable but it cannot be deactivated. The other type tables have no system row.
 
 **Database constraints:**
 
@@ -720,7 +722,7 @@ Features are ordered by dependency: each feature only needs the features before 
 
 | Id | Feature | Domain | Application | Web |
 | --- | --- | --- | --- | --- |
-| T05 | Types and rates (settings) | `ActivityTypeAgg`, `ProductTypeAgg`, `AdvanceTypeAgg`, `ExpenseTypeAgg` with seed and system Ids | Add, edit, deactivate; protection of system rows | Four settings pages with a small modal |
+| T05 | Types and rates (settings) | `ActivityTypeAgg`, `ProductTypeAgg`, `AdvanceTypeAgg`, `ExpenseTypeAgg`; only the Sorting system row is seeded | Add, edit, deactivate/activate; protection of system rows | Four settings pages with a small modal |
 | T06 | Persons | `PersonAgg` | Add, edit, deactivate, search; role validation | List with filtering and sorting, small modal |
 | T07 | Worker activity | `WorkerActivityAgg` | Manual activity recording (weight × rate or direct amount), edit, delete and restore, search | Medium activity modal (from the wage ledger) |
 | T08 | Worker advances and wage ledger | `WorkerAdvanceAgg` | Advances, worker balance, wage ledger with "brought forward" | Worker list, wage ledger, small advance modal |

@@ -1,0 +1,19 @@
+@* Empty state of the activity types list, shared by the table (desktop) and the cards (phones). *@
+<EmptyState Icon="@Icons.Material.Rounded.Engineering"
+            Title="هنوز نوع فعالیتی اضافه نکرده‌اید."
+            Text="کارهایی مثل آسیاب یا بارگیری را با نرخ هر کیلوگرمشان اضافه کنید تا هنگام ثبت مزد کارگر انتخاب شوند."
+            AddText="افزودن نوع فعالیت"
+            OnAdd="OnAdd"
+            IsFiltered="IsFiltered"
+            OnClearFilters="OnClearFilters" />
+
+@code {
+    [Parameter]
+    public bool IsFiltered { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+}

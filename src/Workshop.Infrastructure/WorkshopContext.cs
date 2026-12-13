@@ -3,6 +3,7 @@ using _0_Framework.Domain;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Workshop.Domain.ActivityTypeAgg;
 using Workshop.Infrastructure.Identity;
 
 namespace Workshop.Infrastructure
@@ -12,6 +13,7 @@ namespace Workshop.Infrastructure
     public class WorkshopContext : IdentityDbContext<ApplicationUser, IdentityRole<long>, long>
     {
         #region dbsets
+        public DbSet<ActivityType> ActivityTypes { get; set; }
         #endregion
 
         private readonly ICurrentUserService _currentUserService;

@@ -1,0 +1,17 @@
+@* Active/inactive badge for persons and types. Green only for "active"; "inactive" stays neutral. *@
+@if (IsActive)
+{
+    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Success" Icon="@Icons.Material.Rounded.CheckCircle">@ActiveText</MudChip>
+}
+else
+{
+    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Default" Icon="@Icons.Material.Rounded.Block">@InactiveText</MudChip>
+}
+
+@code {
+    private const string ActiveText = "فعال";
+    private const string InactiveText = "غیرفعال";
+
+    [Parameter]
+    public bool IsActive { get; set; }
+}

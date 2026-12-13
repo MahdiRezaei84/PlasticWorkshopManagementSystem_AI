@@ -4,6 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Workshop.Application;
 using Workshop.Application.Contracts.Account;
+using Workshop.Application.Contracts.ActivityType;
+using Workshop.Domain.ActivityTypeAgg;
 using Workshop.Domain.UserAgg;
 using Workshop.Infrastructure;
 using Workshop.Infrastructure.Identity;
@@ -39,6 +41,11 @@ namespace Workshop.Infrastructure.Configuration
             #region account
             services.AddTransient<IUserRepository, UserRepository>();
             services.AddTransient<IAccountApplication, AccountApplication>();
+            #endregion
+
+            #region activityType
+            services.AddTransient<IActivityTypeRepository, ActivityTypeRepository>();
+            services.AddTransient<IActivityTypeApplication, ActivityTypeApplication>();
             #endregion
         }
     }

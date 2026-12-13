@@ -2,6 +2,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\_0_Framework\_0_Framework.csproj" />
+    <ProjectReference Include="..\Workshop.Application.Contracts\Workshop.Application.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

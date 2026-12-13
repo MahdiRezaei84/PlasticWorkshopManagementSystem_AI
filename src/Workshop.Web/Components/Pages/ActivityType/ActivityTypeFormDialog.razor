@@ -1,0 +1,61 @@
+@inherits FormDialogBase
+@using Workshop.Application.Contracts.ActivityType
+@inject IActivityTypeApplication ActivityTypeApplication
+
+@* Small add/edit modal of an activity type (PRD §11.5). The rate is per kilogram and may stay empty (e.g. bonus). *@
+<FormDialogFrame Form="this">
+    <MudGrid Spacing="2">
+        <MudItem xs="12">
+            <MudTextField @bind-Value="_model.Name"
+                          Label="نام نوع فعالیت"
+                          Placeholder="مثلاً آسیاب"
+                          Variant="Variant.Outlined"
+                          AutoFocus="true"
+                          Immediate="true"
+                          Error="HasError(nameof(CreateActivityType.Name))"
+                          ErrorText="@ErrorFor(nameof(CreateActivityType.Name))" />
+        </MudItem>
+        <MudItem xs="12">
+            <MudNumericField T="decimal?"
+                             @bind-Value="_model.DefaultRatePerKg"
+                             Label="نرخ پیش‌فرض هر کیلوگرم"
+                             Variant="Variant.Outlined"
+                             Adornment="Adornment.End"
+                             AdornmentText="تومان"
+                             HideSpinButtons="true"
+                             InputMode="InputMode.numeric"
+                             Immediate="true"
+                             Clearable="true"
+                             HelperText="برای کاری که نرخ کیلویی ندارد (مثل پاداش) خالی بگذارید."
+                             Error="HasError(nameof(CreateActivityType.DefaultRatePerKg))"
+                             ErrorText="@ErrorFor(nameof(CreateActivityType.DefaultRatePerKg))" />
+        </MudItem>
+    </MudGrid>
+</FormDialogFrame>
+
+@code {
+    private const string AddTitle = "افزودن نوع فعالیت";
+    private const string EditTitle = "ویرایش نوع فعالیت";
+
+    private EditActivityType _model = new EditActivityType();
+
+    public override string Title => IsEdit ? EditTitle : AddTitle;
+
+    protected override object FormModel => _model;
+
+    protected override void OnInitialized()
+    {
+        if (IsEdit)
+            _model = ActivityTypeApplication.GetDetails(Id) ?? new EditActivityType { Id = Id };
+
+        MarkAsUnchanged();
+    }
+
+    protected override OperationResult SaveForm()
+    {
+        if (IsEdit)
+            return ActivityTypeApplication.Edit(_model);
+
+        return ActivityTypeApplication.Create(_model);
+    }
+}
