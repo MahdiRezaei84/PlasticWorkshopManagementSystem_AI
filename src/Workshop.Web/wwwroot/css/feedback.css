@@ -1,0 +1,68 @@
+/* Snackbars and the confirmation dialog (PRD §9, §11.1). Colors come only from MudBlazor theme variables. */
+
+/* ---------- Snackbar ---------- */
+
+.mud-snackbar {
+    border-radius: var(--ws-radius-surface);
+    box-shadow: var(--mud-elevation-4);
+    font-weight: 500;
+    padding: var(--ws-space) calc(var(--ws-space) * 2);
+}
+
+    .mud-snackbar .mud-snackbar-icon {
+        margin-inline-end: calc(var(--ws-space) * 1.5);
+    }
+
+    .mud-snackbar .mud-snackbar-content-action .mud-icon-button {
+        min-width: var(--ws-touch-target);
+        min-height: var(--ws-touch-target);
+    }
+
+/* Delete Snackbar: inverse colors, so it stands out in both themes without looking like an error. */
+.mud-snackbar.mud-alert-filled-normal {
+    background-color: var(--mud-palette-text-primary);
+    color: var(--mud-palette-surface);
+}
+
+    .mud-snackbar.mud-alert-filled-normal .mud-snackbar-content-action .mud-button-root {
+        min-height: var(--ws-touch-target);
+        font-weight: 700;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+
+/* ---------- Confirmation dialog ---------- */
+
+.ws-confirm-dialog__title {
+    display: flex;
+    align-items: center;
+    gap: var(--ws-space);
+}
+
+.ws-confirm-dialog__message {
+    color: var(--mud-palette-text-secondary);
+}
+
+.ws-confirm-dialog .mud-dialog-actions {
+    gap: var(--ws-space);
+    padding: var(--ws-space) calc(var(--ws-space) * 3) calc(var(--ws-space) * 2);
+}
+
+    .ws-confirm-dialog .mud-dialog-actions .mud-button-root {
+        min-height: var(--ws-touch-target);
+    }
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 959.98px) {
+    /* Keep Snackbars above the bottom navigation and inside the screen. */
+    .mud-snackbar-location-bottom-center {
+        bottom: calc(var(--ws-bottom-nav-height) + env(safe-area-inset-bottom) + var(--ws-space) * 2);
+        width: calc(100% - var(--ws-space) * 4);
+    }
+
+    .mud-snackbar-location-bottom-center .mud-snackbar {
+        min-width: 0;
+        max-width: none;
+    }
+}

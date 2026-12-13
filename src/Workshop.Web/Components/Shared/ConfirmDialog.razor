@@ -1,0 +1,77 @@
+@* Confirmation dialog (PRD §11.4): asks before delete, deactivate or discarding changes.
+   Open it with ConfirmDialog.Show(...); the result is true when the user confirms. *@
+<MudDialog Class="ws-confirm-dialog">
+    <TitleContent>
+        <div class="ws-confirm-dialog__title">
+            <MudIcon Icon="@Icon" Color="ConfirmColor" />
+            <MudText Typo="Typo.h6">@Title</MudText>
+        </div>
+    </TitleContent>
+    <DialogContent>
+        <MudText Typo="Typo.body1" Class="ws-confirm-dialog__message">@Message</MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="Cancel">@CancelText</MudButton>
+        <MudButton Variant="Variant.Filled" Color="ConfirmColor" OnClick="Confirm">@ConfirmText</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const string CancelText = "انصراف";
+    private const string DeleteText = "حذف";
+
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; }
+
+    [Parameter]
+    public string Title { get; set; }
+
+    [Parameter]
+    public string Message { get; set; }
+
+    [Parameter]
+    public string ConfirmText { get; set; }
+
+    [Parameter]
+    public Color ConfirmColor { get; set; } = Color.Primary;
+
+    [Parameter]
+    public string Icon { get; set; } = Icons.Material.Rounded.HelpOutline;
+
+    private void Confirm() => Dialog.Close(DialogResult.Ok(true));
+
+    private void Cancel() => Dialog.Cancel();
+
+    #region show
+    // Opening a MudDialog is one of the allowed async exceptions (CLAUDE.md); there is no logic here.
+    public static async Task<bool> Show(IDialogService dialogService, string title, string message, string confirmText, Color confirmColor, string icon)
+    {
+        var parameters = new DialogParameters<ConfirmDialog>
+        {
+            { x => x.Title, title },
+            { x => x.Message, message },
+            { x => x.ConfirmText, confirmText },
+            { x => x.ConfirmColor, confirmColor },
+            { x => x.Icon, icon },
+        };
+        var options = new DialogOptions
+        {
+            MaxWidth = MaxWidth.ExtraSmall,
+            FullWidth = true,
+            BackdropClick = false,
+            CloseOnEscapeKey = true,
+        };
+
+        var dialog = await dialogService.ShowAsync<ConfirmDialog>(title, parameters, options);
+        var result = await dialog.Result;
+        return !result.Canceled;
+    }
+    #endregion
+
+    #region show delete
+    public static Task<bool> ShowDelete(IDialogService dialogService, string title, string message)
+    {
+        return Show(dialogService, title, message, DeleteText, Color.Error, Icons.Material.Rounded.DeleteOutline);
+    }
+    #endregion
+}

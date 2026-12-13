@@ -1,6 +1,8 @@
+using MudBlazor;
 using MudBlazor.Services;
 using Workshop.Infrastructure.Configuration;
 using Workshop.Web.Components;
+using Workshop.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -8,7 +10,13 @@ var builder = WebApplication.CreateBuilder(args);
 var connectionString = builder.Configuration.GetConnectionString("WorkshopSystem");
 WorkshopBootstrapper.Configure(builder.Services, connectionString);
 
-builder.Services.AddMudServices();
+builder.Services.AddMudServices(config =>
+{
+    config.SnackbarConfiguration.PositionClass = Defaults.Classes.Position.BottomCenter;
+    config.SnackbarConfiguration.PreventDuplicates = false;
+    config.SnackbarConfiguration.NewestOnTop = true;
+});
+builder.Services.AddTransient<UiNotifier>();
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
