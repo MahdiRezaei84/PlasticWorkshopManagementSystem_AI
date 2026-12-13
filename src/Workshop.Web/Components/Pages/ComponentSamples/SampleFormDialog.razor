@@ -1,0 +1,95 @@
+@inherits FormDialogBase
+@using _0_Framework.Application
+
+@* Sample form modal for the component sample page. It saves nothing: an empty name shows a field error,
+   anything else shows the success message. Real form modals call their IXxxApplication in SaveForm. *@
+<FormDialogFrame Form="this">
+    <div class="ws-form-group">
+        <MudText Typo="Typo.subtitle2" Class="ws-form-group__title">اطلاعات اصلی</MudText>
+        <MudGrid Spacing="2">
+            <MudItem xs="12" sm="6">
+                <MudTextField @bind-Value="_model.Name"
+                              Label="نام"
+                              Variant="Variant.Outlined"
+                              AutoFocus="true"
+                              Immediate="true"
+                              Error="HasError(nameof(SampleForm.Name))"
+                              ErrorText="@ErrorFor(nameof(SampleForm.Name))" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <PersianDatePicker Label="تاریخ" @bind-Date="_model.Date" />
+            </MudItem>
+        </MudGrid>
+    </div>
+    <div class="ws-form-group">
+        <MudText Typo="Typo.subtitle2" Class="ws-form-group__title">وزن و مبلغ</MudText>
+        <MudGrid Spacing="2">
+            <MudItem xs="12" sm="6">
+                <MudNumericField @bind-Value="_model.Weight"
+                                 Label="وزن"
+                                 Variant="Variant.Outlined"
+                                 Adornment="Adornment.End"
+                                 AdornmentText="کیلوگرم"
+                                 HideSpinButtons="true"
+                                 InputMode="InputMode.numeric" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect @bind-Value="_model.Method" Label="روش پرداخت" Variant="Variant.Outlined">
+                    <MudSelectItem Value="@("نقد")">نقد</MudSelectItem>
+                    <MudSelectItem Value="@("کارت به کارت")">کارت به کارت</MudSelectItem>
+                    <MudSelectItem Value="@("چک")">چک</MudSelectItem>
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_model.Description"
+                              Label="توضیحات"
+                              Variant="Variant.Outlined"
+                              Lines="3"
+                              Immediate="true" />
+            </MudItem>
+        </MudGrid>
+    </div>
+</FormDialogFrame>
+
+@code {
+    private const string AddTitle = "افزودن نمونه";
+    private const string EditTitle = "ویرایش نمونه";
+    private const string SavedMessage = "ثبت نمونه با موفقیت انجام شد.";
+    private const string FailedMessage = "ثبت نمونه انجام نشد: نام وارد نشده است.";
+    private const string NameRequiredError = "نام را وارد کنید.";
+    private const string EditSampleName = "نمونهٔ ویرایشی";
+
+    public class SampleForm
+    {
+        public string Name { get; set; }
+        public DateTime? Date { get; set; }
+        public int Weight { get; set; }
+        public string Method { get; set; }
+        public string Description { get; set; }
+    }
+
+    private SampleForm _model = new SampleForm();
+
+    public override string Title => IsEdit ? EditTitle : AddTitle;
+
+    public override bool CanSaveAndAddAnother => true;
+
+    protected override object FormModel => _model;
+
+    protected override void OnInitialized()
+    {
+        _model = IsEdit ? new SampleForm { Name = EditSampleName, Date = DateTime.Today } : new SampleForm();
+        MarkAsUnchanged();
+    }
+
+    protected override OperationResult SaveForm()
+    {
+        var operation = new OperationResult();
+        if (string.IsNullOrWhiteSpace(_model.Name))
+            return operation.AddFieldError(nameof(SampleForm.Name), NameRequiredError).Failed(FailedMessage);
+
+        return operation.Succeeded(SavedMessage);
+    }
+
+    protected override void ResetForm() => _model = new SampleForm();
+}

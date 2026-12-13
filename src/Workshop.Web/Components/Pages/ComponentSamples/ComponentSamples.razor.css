@@ -1,0 +1,46 @@
+/* Layout of the component sample page only; colors come from MudBlazor theme variables. */
+
+.samples-section {
+    margin-bottom: calc(var(--ws-space) * 4);
+}
+
+.samples-section__title {
+    margin: 0 0 calc(var(--ws-space) * 2);
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--mud-palette-text-secondary);
+}
+
+.samples-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ws-space);
+    margin-bottom: calc(var(--ws-space) * 2);
+}
+
+.samples-balance {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.samples-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: calc(var(--ws-space) * 2);
+}
+
+.samples-padded {
+    padding: calc(var(--ws-space) * 2);
+}
+
+::deep .samples-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ws-space);
+}
+
+::deep .samples-card-meta {
+    color: var(--mud-palette-text-secondary);
+}

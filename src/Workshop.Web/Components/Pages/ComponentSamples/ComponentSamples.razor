@@ -1,0 +1,290 @@
+@page "/component-samples"
+@using _0_Framework.Application
+@inject IDialogService DialogService
+@inject UiNotifier Notifier
+
+<PageTitle>نمونهٔ اجزای مشترک</PageTitle>
+
+@* Component sample page (T04.6): every shared element with made-up data, to check the look on phone and desktop
+   and in both themes (switch the theme from the top bar). It is not in the menu and calls no service. *@
+<PageHeader Title="نمونهٔ اجزای مشترک"
+            TotalCount="_rows.Count"
+            AddText="افزودن نمونه"
+            OnAdd="() => _launcher.OpenCreate()">
+    <SecondaryActions>
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Rounded.SwapHoriz">
+            دکمهٔ فرعی
+        </MudButton>
+    </SecondaryActions>
+</PageHeader>
+
+<FormDialogLauncher TDialog="SampleFormDialog" Size="FormDialogSize.Medium" @ref="_launcher" />
+
+@* ---------- Buttons, colors and badges ---------- *@
+<section class="samples-section">
+    <h2 class="samples-section__title">دکمه‌ها، رنگ‌ها و نشان‌ها</h2>
+    <div class="samples-row">
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Add">اصلی</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary">دوم</MudButton>
+        <MudButton Variant="Variant.Text" Color="Color.Primary">متنی</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="true">غیرفعال</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Rounded.DeleteOutline">حذف</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Warning" StartIcon="@Icons.Material.Rounded.Sell">ثبت قیمت</MudButton>
+    </div>
+    <div class="samples-row">
+        <MudChip T="string" Color="Color.Warning" Variant="Variant.Outlined" Size="Size.Small" Icon="@Icons.Material.Rounded.PendingActions">نهایی‌نشده: بدون قیمت</MudChip>
+        <MudChip T="string" Color="Color.Success" Variant="Variant.Outlined" Size="Size.Small" Icon="@Icons.Material.Rounded.TaskAlt">نهایی</MudChip>
+        <span class="ws-they-owed samples-balance">طلب او: @PersianNumber.Format(12500000) تومان</span>
+        <span class="ws-we-owed samples-balance">طلب ما: @PersianNumber.Format(3400000) تومان</span>
+    </div>
+</section>
+
+@* ---------- Form fields ---------- *@
+<section class="samples-section">
+    <h2 class="samples-section__title">فیلدهای فرم</h2>
+    <MudGrid Spacing="2">
+        <MudItem xs="12" sm="6" md="3">
+            <MudTextField @bind-Value="_name" Label="متن" Variant="Variant.Outlined" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudNumericField @bind-Value="_weight" Label="وزن" Variant="Variant.Outlined" Adornment="Adornment.End" AdornmentText="کیلوگرم" HideSpinButtons="true" InputMode="InputMode.numeric" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <PersianDatePicker Label="تاریخ" @bind-Date="_date" Clearable="true" />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudTextField Value="@string.Empty" Label="فیلد با خطا" Variant="Variant.Outlined" Error="true" ErrorText="این فیلد را پر کنید." />
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3">
+            <MudSelect @bind-Value="_status" Label="انتخاب" Variant="Variant.Outlined">
+                <MudSelectItem Value="@("همه")">همه</MudSelectItem>
+                <MudSelectItem Value="@("نهایی")">نهایی</MudSelectItem>
+                <MudSelectItem Value="@("نهایی‌نشده")">نهایی‌نشده</MudSelectItem>
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="6" md="3" Class="samples-inline">
+            <MudSwitch @bind-Value="_isActive" Color="Color.Primary" Label="فعال" />
+            <MudCheckBox @bind-Value="_isChecked" Color="Color.Primary" Label="تیک" />
+        </MudItem>
+    </MudGrid>
+</section>
+
+@* ---------- Messages, confirmation, modal and details panel ---------- *@
+<section class="samples-section">
+    <h2 class="samples-section__title">پیام‌ها، تأیید، فرم و جزئیات</h2>
+    <div class="samples-row">
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="ShowSuccess">پیام موفقیت</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="ShowFailure">پیام خطا</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Default" OnClick="() => ConfirmDelete(_rows[0])">حذف با تأیید و برگرداندن</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => _launcher.OpenCreate()">فرم افزودن</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => _launcher.OpenEdit(_rows[0].Id)">فرم ویرایش</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="() => OpenDetails(_rows[0])">پنل جزئیات</MudButton>
+    </div>
+</section>
+
+@* ---------- List: toolbar, chips, table (desktop) and cards (phones) ---------- *@
+<section class="samples-section">
+    <h2 class="samples-section__title">فهرست</h2>
+    <div class="ws-list-surface">
+        <ListToolbar @bind-SearchText="_searchText"
+                     ActiveFilterCount="_chips.Count"
+                     OnClearFilters="ClearFilters"
+                     SortOptions="_sortOptions"
+                     @bind-SelectedSort="_selectedSort">
+            <Filters>
+                <PersianDatePicker Label="از تاریخ" @bind-Date="_fromDate" Margin="Margin.Dense" Clearable="true" />
+                <MudSelect @bind-Value="_status" Label="وضعیت" Variant="Variant.Outlined" Margin="Margin.Dense">
+                    <MudSelectItem Value="@("همه")">همه</MudSelectItem>
+                    <MudSelectItem Value="@("نهایی‌نشده")">نهایی‌نشده</MudSelectItem>
+                </MudSelect>
+            </Filters>
+        </ListToolbar>
+        <FilterChips Chips="_chips" OnRemove="RemoveChip" />
+
+        <MudHidden Breakpoint="Breakpoint.SmAndDown">
+            <MudDataGrid T="SampleRow"
+                         Items="_rows"
+                         Class="ws-grid"
+                         RowClassFunc="RowClass"
+                         FixedHeader="true"
+                         Hover="true"
+                         Elevation="0">
+                <Columns>
+                    <PropertyColumn Property="x => x.PersonName" Title="شخص" />
+                    <PropertyColumn Property="x => x.Date" Title="تاریخ" />
+                    <PropertyColumn Property="x => x.NetWeight" Title="وزن خالص" />
+                    <PropertyColumn Property="x => x.Amount" Title="مبلغ" />
+                    <TemplateColumn Title="@ListDefaults.ActionsColumnTitle"
+                                    Sortable="false"
+                                    StickyRight="true"
+                                    HeaderClass="@ListDefaults.ActionsColumnClass"
+                                    CellClass="@ListDefaults.ActionsColumnClass">
+                        <CellTemplate>
+                            @if (context.Item.IsUnfinalized)
+                            {
+                                <RowActions OnDetails="() => OpenDetails(context.Item)"
+                                            OnSetPrice="() => _launcher.OpenEdit(context.Item.Id)"
+                                            OnEdit="() => _launcher.OpenEdit(context.Item.Id)"
+                                            OnDelete="() => ConfirmDelete(context.Item)" />
+                            }
+                            else
+                            {
+                                <RowActions OnDetails="() => OpenDetails(context.Item)"
+                                            OnEdit="() => _launcher.OpenEdit(context.Item.Id)"
+                                            OnDelete="() => ConfirmDelete(context.Item)" />
+                            }
+                        </CellTemplate>
+                    </TemplateColumn>
+                </Columns>
+                <PagerContent>
+                    <ListPager TItem="SampleRow" />
+                </PagerContent>
+            </MudDataGrid>
+        </MudHidden>
+
+        <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
+            <CardList TItem="SampleRow" Items="_rows" HasMore="true">
+                <ItemTemplate>
+                    <ListCard IsUnfinalized="context.IsUnfinalized" OnClick="() => OpenDetails(context)">
+                        <ChildContent>
+                            <MudText Typo="Typo.subtitle1">@context.PersonName</MudText>
+                            <MudText Typo="Typo.body2" Class="samples-card-meta">@context.Date · @context.NetWeight</MudText>
+                            <MudText Typo="Typo.body1" Class="ws-tabular">@context.Amount</MudText>
+                        </ChildContent>
+                        <Actions>
+                            <RowActions InMenu="true"
+                                        OnEdit="() => _launcher.OpenEdit(context.Id)"
+                                        OnDelete="() => ConfirmDelete(context)" />
+                        </Actions>
+                    </ListCard>
+                </ItemTemplate>
+            </CardList>
+        </MudHidden>
+    </div>
+</section>
+
+@* ---------- Empty states and loading ---------- *@
+<section class="samples-section">
+    <h2 class="samples-section__title">حالت خالی و بارگذاری</h2>
+    <div class="samples-grid">
+        <div class="ws-list-surface">
+            <EmptyState Title="هنوز باری ثبت نشده است."
+                        Text="اولین بار ورودی را ثبت کنید تا این‌جا نشان داده شود."
+                        AddText="افزودن نمونه"
+                        OnAdd="() => _launcher.OpenCreate()" />
+        </div>
+        <div class="ws-list-surface">
+            <EmptyState IsFiltered="true" OnClearFilters="ClearFilters" />
+        </div>
+        <div class="ws-list-surface">
+            <ListSkeleton />
+        </div>
+        <div class="ws-list-surface samples-padded">
+            <ListSkeleton IsCards="true" />
+        </div>
+    </div>
+</section>
+
+<DetailsPanel @bind-Open="_detailsOpen"
+              Title="جزئیات نمونه"
+              CreatedBy="حسابدار"
+              CreatedAt="@_createdAt"
+              UpdatedBy="مدیر"
+              UpdatedAt="@_createdAt"
+              OnEdit="() => _launcher.OpenEdit(_selected.Id)"
+              OnDelete="() => ConfirmDelete(_selected)">
+    <ChildContent>
+        @if (_selected is not null)
+        {
+            <DetailsField Label="شخص">@_selected.PersonName</DetailsField>
+            <DetailsField Label="تاریخ">@_selected.Date</DetailsField>
+            <DetailsField Label="وزن خالص">@_selected.NetWeight</DetailsField>
+            <DetailsField Label="مبلغ">@_selected.Amount</DetailsField>
+        }
+    </ChildContent>
+    <RelatedContent>
+        <DetailsField Label="فعالیت کارگر">تخلیه · @PersianNumber.Format(150000) تومان</DetailsField>
+    </RelatedContent>
+</DetailsPanel>
+
+<FloatingAddButton Label="افزودن نمونه" OnClick="() => _launcher.OpenCreate()" />
+
+@code {
+    private const string SuccessMessage = "ثبت نمونه با موفقیت انجام شد.";
+    private const string FailureMessage = "ثبت نمونه انجام نشد: این یک خطای نمونه است.";
+    private const string DeleteTitle = "حذف نمونه";
+    private const string DeleteMessage = "این ردیف حذف شود؟ بعداً می‌توانید آن را برگردانید.";
+    private const string DeletedMessage = "حذف نمونه با موفقیت انجام شد.";
+    private const string RestoredMessage = "برگرداندن نمونه با موفقیت انجام شد.";
+
+    private FormDialogLauncher<SampleFormDialog> _launcher;
+
+    private readonly List<SampleRow> _rows = new List<SampleRow>
+    {
+        new SampleRow(1, "حسن رضایی", "۱۴۰۵/۰۹/۲۲", "۶۶۰ کیلوگرم", "۱۲٬۵۴۰٬۰۰۰ تومان", false),
+        new SampleRow(2, "علی محمدی", "۱۴۰۵/۰۹/۲۱", "۱٬۲۰۰ کیلوگرم", "قیمت ثبت نشده", true),
+        new SampleRow(3, "کارخانهٔ نوین پلاست", "۱۴۰۵/۰۹/۲۰", "۳٬۴۵۰ کیلوگرم", "۶۹٬۰۰۰٬۰۰۰ تومان", false),
+    };
+
+    private readonly List<SortOption> _sortOptions = new List<SortOption>
+    {
+        new SortOption("Date-desc", "جدیدترین"),
+        new SortOption("Date-asc", "قدیمی‌ترین"),
+        new SortOption("Amount-desc", "بیشترین مبلغ"),
+    };
+
+    private List<FilterChip> _chips = CreateChips();
+    private string _searchText;
+    private string _selectedSort = "Date-desc";
+    private string _status = "همه";
+    private string _name;
+    private int _weight = 695;
+    private DateTime? _date = DateTime.Today;
+    private DateTime? _fromDate;
+    private bool _isActive = true;
+    private bool _isChecked;
+    private bool _detailsOpen;
+    private SampleRow _selected;
+    private string _createdAt = string.Empty;
+
+    protected override void OnInitialized()
+    {
+        _createdAt = PersianDate.ToPersianString(DateTime.Now);
+    }
+
+    private static List<FilterChip> CreateChips()
+    {
+        return new List<FilterChip>
+        {
+            new FilterChip("Status", "وضعیت: نهایی‌نشده"),
+            new FilterChip("Person", "شخص: حسن رضایی"),
+        };
+    }
+
+    private string RowClass(SampleRow row, int index) => row.IsUnfinalized ? "ws-row--unfinalized" : string.Empty;
+
+    private void RemoveChip(FilterChip chip) => _chips.Remove(chip);
+
+    private void ClearFilters() => _chips = new List<FilterChip>();
+
+    private void OpenDetails(SampleRow row)
+    {
+        _selected = row;
+        _detailsOpen = true;
+    }
+
+    private void ShowSuccess() => Notifier.ShowResult(new OperationResult().Succeeded(SuccessMessage));
+
+    private void ShowFailure() => Notifier.ShowResult(new OperationResult().Failed(FailureMessage));
+
+    // The confirmation is a MudDialog call, one of the allowed async exceptions.
+    private async Task ConfirmDelete(SampleRow row)
+    {
+        if (!await ConfirmDialog.ShowDelete(DialogService, DeleteTitle, DeleteMessage))
+            return;
+
+        Notifier.ShowDeleted(new OperationResult().Succeeded(DeletedMessage), () => Notifier.ShowSuccess(RestoredMessage));
+    }
+}

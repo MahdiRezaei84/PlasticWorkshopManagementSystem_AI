@@ -758,6 +758,7 @@ The Infrastructure column is omitted because it is the same for every feature wi
 
 - [ ] Should the balance label be "they are owed / we are owed" or "creditor / debtor"? (by showing both to the accountant)
 - [ ] What should the reports page show? (e.g. monthly profit: sales − purchases − wages − expenses)
-- [ ] Does the MudBlazor date picker fully support the Persian calendar, or is a separate component needed? (to be checked in T04)
+- [x] Does the MudBlazor date picker fully support the Persian calendar, or is a separate component needed? (to be checked in T04)
+  **Answer (T04.6):** yes, no separate component is needed. MudBlazor 9's `MudDatePicker` shows the Solar Hijri calendar (Persian month names, year, week starting on Saturday) when it gets a `fa-IR` culture whose calendar is `PersianCalendar`; the bound value stays a Gregorian `DateTime`. The shared `PersianDatePicker` wraps it with `PersianCulture` (one-letter weekday headers, `yyyy/MM/dd`). Limitation: day numbers, year and the text box use Latin digits; Persian digits there would need a Persian-digit font variant (e.g. Vazirmatn FD).
 - [ ] Which host and domain? (must support WebSocket)
 - [ ] Is a global list of all workers' activities and advances needed?
