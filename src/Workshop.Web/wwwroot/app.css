@@ -1,9 +1,42 @@
 /* Global styles. Colors come only from MudBlazor theme variables (Theme/WorkshopTheme.cs). */
 
+/* Vazirmatn FD (Farsi digits): the digits 0-9 are drawn as Persian digits, in inputs and pickers too (PRD §11.8). */
 @font-face {
     font-family: "Vazirmatn";
-    src: url("fonts/Vazirmatn-wght.woff2") format("woff2-variations"), url("fonts/Vazirmatn-wght.woff2") format("woff2");
-    font-weight: 100 900;
+    src: url("fonts/Vazirmatn-FD-Regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Vazirmatn";
+    src: url("fonts/Vazirmatn-FD-Medium.woff2") format("woff2");
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Vazirmatn";
+    src: url("fonts/Vazirmatn-FD-SemiBold.woff2") format("woff2");
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Vazirmatn";
+    src: url("fonts/Vazirmatn-FD-Bold.woff2") format("woff2");
+    font-weight: 700;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: "Vazirmatn";
+    src: url("fonts/Vazirmatn-FD-ExtraBold.woff2") format("woff2");
+    font-weight: 800;
     font-style: normal;
     font-display: swap;
 }
