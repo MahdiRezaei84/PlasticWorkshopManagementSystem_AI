@@ -1,0 +1,129 @@
+@page "/account/login"
+@using Microsoft.AspNetCore.Identity
+@using Workshop.Application.Contracts.Account
+@using Workshop.Infrastructure.Identity
+@attribute [AllowAnonymous]
+@layout AuthLayout
+@inject SignInManager<ApplicationUser> SignInManager
+@inject IAccountApplication AccountApplication
+@inject NavigationManager Navigation
+
+<PageTitle>ورود | کارگاه بازیافت</PageTitle>
+
+@* Login page (PRD §2, §11.8). It is a normal (static) page with a form post, not an interactive one,
+   because only a normal request can write the login cookie. So the failure message is shown on the card
+   instead of in a Snackbar. Messages come from AccountMessages through OperationResult. *@
+<main class="ws-login">
+    <section class="ws-login__card" aria-labelledby="login-title">
+        <div class="ws-login__brand">
+            <span class="ws-logo ws-login__logo">
+                <MudIcon Icon="@Icons.Material.Rounded.Recycling" />
+            </span>
+            <span class="ws-login__brand-text">
+                <span class="ws-login__brand-name">کارگاه بازیافت</span>
+                <span class="ws-login__brand-caption">مدیریت حساب‌ها</span>
+            </span>
+        </div>
+
+        <h1 id="login-title" class="ws-login__title">ورود به سامانه</h1>
+        <p class="ws-login__lead">نام کاربری و رمز عبور خود را وارد کنید.</p>
+
+        @if (!string.IsNullOrEmpty(_message))
+        {
+            <div class="ws-login__alert" role="alert">
+                <MudIcon Icon="@Icons.Material.Rounded.Warning" Size="Size.Small" />
+                <span>@_message</span>
+            </div>
+        }
+
+        <EditForm Model="Model" FormName="login" OnSubmit="SignIn" method="post" class="ws-login__form" novalidate>
+            <div class="@FieldClass(nameof(LoginModel.UserName))">
+                <label for="login-user-name" class="ws-login__label">نام کاربری</label>
+                <InputText id="login-user-name"
+                           @bind-Value="Model.UserName"
+                           class="ws-login__input"
+                           autocomplete="username"
+                           autocapitalize="none"
+                           spellcheck="false"
+                           dir="ltr"
+                           autofocus
+                           aria-invalid="@IsInvalid(nameof(LoginModel.UserName))" />
+                <span class="ws-login__error">@ErrorFor(nameof(LoginModel.UserName))</span>
+            </div>
+
+            <div class="@FieldClass(nameof(LoginModel.Password))">
+                <label for="login-password" class="ws-login__label">رمز عبور</label>
+                <InputText id="login-password"
+                           type="password"
+                           @bind-Value="Model.Password"
+                           class="ws-login__input"
+                           autocomplete="current-password"
+                           dir="ltr"
+                           aria-invalid="@IsInvalid(nameof(LoginModel.Password))" />
+                <span class="ws-login__error">@ErrorFor(nameof(LoginModel.Password))</span>
+            </div>
+
+            <label class="ws-login__remember">
+                <InputCheckbox @bind-Value="Model.RememberMe" class="ws-login__checkbox" />
+                <span>مرا در این دستگاه به خاطر بسپار</span>
+            </label>
+
+            <button type="submit" class="ws-login__submit">
+                <MudIcon Icon="@Icons.Material.Rounded.Login" Size="Size.Small" />
+                <span>ورود</span>
+            </button>
+        </EditForm>
+    </section>
+</main>
+
+@code {
+    private const string FieldCssClass = "ws-login__field";
+    private const string InvalidFieldCssClass = "ws-login__field ws-login__field--invalid";
+
+    [SupplyParameterFromForm]
+    private LoginModel Model { get; set; }
+
+    [SupplyParameterFromQuery(Name = AccountRoutes.ReturnUrlParameter)]
+    private string ReturnUrl { get; set; }
+
+    private string _message;
+    private Dictionary<string, string> _fieldErrors = new Dictionary<string, string>();
+
+    protected override void OnInitialized()
+    {
+        Model ??= new LoginModel();
+    }
+
+    // Signing in is one of the allowed async exceptions: only SignInManager and the synchronous IAccountApplication.
+    private async Task SignIn()
+    {
+        var validation = AccountApplication.ValidateLogin(Model);
+        if (!validation.IsSucceeded)
+        {
+            ShowFailure(validation);
+            return;
+        }
+
+        var signIn = await SignInManager.PasswordSignInAsync(Model.UserName, Model.Password, Model.RememberMe, lockoutOnFailure: true);
+        var result = AccountApplication.GetLoginResult(signIn.Succeeded, signIn.IsLockedOut);
+        if (!result.IsSucceeded)
+        {
+            ShowFailure(result);
+            return;
+        }
+
+        Navigation.NavigateTo(AccountApplication.GetSafeReturnUrl(ReturnUrl), forceLoad: true);
+    }
+
+    private void ShowFailure(OperationResult result)
+    {
+        _message = result.Message;
+        _fieldErrors = result.FieldErrors;
+    }
+
+    private string ErrorFor(string fieldName) => _fieldErrors.TryGetValue(fieldName, out var error) ? error : null;
+
+    private string IsInvalid(string fieldName) => _fieldErrors.ContainsKey(fieldName) ? "true" : "false";
+
+    private string FieldClass(string fieldName) => _fieldErrors.ContainsKey(fieldName) ? InvalidFieldCssClass : FieldCssClass;
+}

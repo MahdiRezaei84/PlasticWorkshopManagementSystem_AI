@@ -1,0 +1,11 @@
+@using Workshop.Web.Components.Pages.Account
+
+@* Logout (PRD §11.3): a form post with the antiforgery token to /account/logout, which signs out and opens the login page.
+   Used in the desktop user menu and in the phone "More" sheet. *@
+<form action="@AccountRoutes.Logout" method="post" class="ws-logout">
+    <AntiforgeryToken />
+    <button type="submit" class="ws-logout__button">
+        <MudIcon Icon="@Icons.Material.Rounded.Logout" Size="Size.Small" Class="ws-logout__icon" />
+        <span>خروج</span>
+    </button>
+</form>

@@ -1,0 +1,239 @@
+/* Login page and logout button (PRD §11.8). Colors come only from MudBlazor theme variables. */
+
+/* ---------- Login page ---------- */
+
+.ws-login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: calc(var(--ws-space) * 3) calc(var(--ws-space) * 2);
+    background:
+        radial-gradient(circle at 85% 0%, color-mix(in srgb, var(--mud-palette-primary) 14%, transparent), transparent 45%),
+        var(--mud-palette-background);
+}
+
+.ws-login__card {
+    width: 100%;
+    max-width: 420px;
+    padding: calc(var(--ws-space) * 5) calc(var(--ws-space) * 4);
+    background: var(--mud-palette-surface);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    box-shadow: var(--mud-elevation-4);
+}
+
+.ws-login__brand {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--ws-space) * 1.5);
+    margin-bottom: calc(var(--ws-space) * 4);
+}
+
+.ws-login__logo {
+    width: 48px;
+    height: 48px;
+}
+
+.ws-login__brand-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.5;
+}
+
+.ws-login__brand-name {
+    font-size: 1.125rem;
+    font-weight: 800;
+    color: var(--mud-palette-text-primary);
+}
+
+.ws-login__brand-caption {
+    font-size: 0.8125rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ws-login__title {
+    margin: 0;
+    font-size: 1.375rem;
+    font-weight: 700;
+    color: var(--mud-palette-text-primary);
+}
+
+.ws-login__lead {
+    margin: var(--ws-space) 0 calc(var(--ws-space) * 3);
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ws-login__alert {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ws-space);
+    margin-bottom: calc(var(--ws-space) * 2);
+    padding: calc(var(--ws-space) * 1.5) calc(var(--ws-space) * 2);
+    border-radius: var(--ws-radius-control);
+    background: color-mix(in srgb, var(--mud-palette-error) 12%, transparent);
+    color: var(--mud-palette-error);
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.7;
+}
+
+    .ws-login__alert .mud-icon-root {
+        flex-shrink: 0;
+        margin-top: 3px;
+    }
+
+.ws-login__form {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) * 2);
+}
+
+.ws-login__field {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) * 0.75);
+}
+
+.ws-login__label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--mud-palette-text-primary);
+}
+
+.ws-login__input {
+    width: 100%;
+    min-height: var(--ws-touch-target);
+    padding: 0 calc(var(--ws-space) * 1.5);
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: var(--ws-radius-control);
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    font: inherit;
+    font-size: 1rem;
+    text-align: left;
+    transition: border-color var(--ws-transition), box-shadow var(--ws-transition);
+}
+
+    .ws-login__input:hover {
+        border-color: var(--mud-palette-text-primary);
+    }
+
+    .ws-login__input:focus {
+        outline: none;
+        border-color: var(--mud-palette-primary);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--mud-palette-primary) 22%, transparent);
+    }
+
+.ws-login__field--invalid .ws-login__input {
+    border-color: var(--mud-palette-error);
+}
+
+    .ws-login__field--invalid .ws-login__input:focus {
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--mud-palette-error) 22%, transparent);
+    }
+
+.ws-login__error {
+    min-height: 1.25em;
+    font-size: 0.75rem;
+    color: var(--mud-palette-error);
+}
+
+.ws-login__error:empty {
+    min-height: 0;
+}
+
+.ws-login__remember {
+    display: flex;
+    align-items: center;
+    gap: var(--ws-space);
+    min-height: var(--ws-touch-target);
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+    cursor: pointer;
+}
+
+.ws-login__checkbox {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--mud-palette-primary);
+}
+
+.ws-login__submit {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ws-space);
+    min-height: 48px;
+    margin-top: var(--ws-space);
+    border: none;
+    border-radius: var(--ws-radius-control);
+    background: var(--mud-palette-primary);
+    color: var(--mud-palette-primary-text);
+    font: inherit;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color var(--ws-transition), box-shadow var(--ws-transition);
+}
+
+    .ws-login__submit:hover {
+        background: var(--mud-palette-primary-darken);
+    }
+
+    .ws-login__submit:focus-visible {
+        outline: 2px solid var(--mud-palette-primary);
+        outline-offset: 2px;
+    }
+
+@media (max-width: 599.98px) {
+    .ws-login {
+        align-items: flex-start;
+        padding-top: calc(var(--ws-space) * 6);
+    }
+
+    .ws-login__card {
+        padding: calc(var(--ws-space) * 4) calc(var(--ws-space) * 2.5);
+        box-shadow: var(--mud-elevation-1);
+    }
+}
+
+/* ---------- Logout button (user menu and "More" sheet) ---------- */
+
+.ws-logout {
+    margin: 0;
+}
+
+.ws-logout__button {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--ws-space) * 1.5);
+    width: 100%;
+    min-height: var(--ws-touch-target);
+    padding: 0 calc(var(--ws-space) * 2);
+    border: none;
+    border-radius: var(--ws-radius-control);
+    background: transparent;
+    color: var(--mud-palette-text-primary);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color var(--ws-transition);
+}
+
+    .ws-logout__button:hover {
+        background: var(--mud-palette-action-default-hover);
+    }
+
+.ws-logout__icon {
+    color: var(--mud-palette-text-secondary);
+}
+
+.ws-more-sheet__divider {
+    margin: var(--ws-space) 0;
+}

@@ -2,6 +2,8 @@ using _0_Framework.Application;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Workshop.Application;
+using Workshop.Application.Contracts.Account;
 using Workshop.Infrastructure;
 using Workshop.Infrastructure.Identity;
 
@@ -34,6 +36,10 @@ namespace Workshop.Infrastructure.Configuration
                 .AddEntityFrameworkStores<WorkshopContext>();
 
             services.AddTransient<IdentitySeeder>();
+            #endregion
+
+            #region account
+            services.AddTransient<IAccountApplication, AccountApplication>();
             #endregion
         }
     }

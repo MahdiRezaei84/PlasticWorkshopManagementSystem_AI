@@ -1,0 +1,15 @@
+@using Workshop.Web.Components.Pages.Account
+@inject NavigationManager Navigation
+
+@* Shown by the router when the user is not logged in (e.g. the login expired while the tab was open):
+   go to the login page with the current page as returnUrl. A full page load, because login is a static page. *@
+
+@code {
+    protected override void OnInitialized()
+    {
+        var currentPage = "/" + Navigation.ToBaseRelativePath(Navigation.Uri);
+        var loginUrl = AccountRoutes.Login + "?" + AccountRoutes.ReturnUrlParameter + "=" + Uri.EscapeDataString(currentPage);
+
+        Navigation.NavigateTo(loginUrl, forceLoad: true);
+    }
+}

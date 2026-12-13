@@ -1,7 +1,7 @@
 @using _0_Framework.Application
 @inject ICurrentUserService CurrentUser
 
-@* User menu in the desktop top bar: name and logout (PRD §11.3). The logout endpoint arrives with login in T03. *@
+@* User menu in the desktop top bar: name and logout (PRD §11.3). Logout is a form post (LogoutButton). *@
 <MudMenu AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Class="ws-user-menu">
     <ActivatorContent>
         <MudButton Variant="Variant.Text" Color="Color.Inherit" Class="ws-user-menu__activator" aria-label="منوی کاربر">
@@ -15,12 +15,10 @@
             <MudText Typo="Typo.subtitle2">@CurrentUser.UserName</MudText>
         </div>
         <MudDivider />
-        <MudMenuItem Icon="@Icons.Material.Rounded.Logout" Href="@LogoutUrl" ForceLoad="true">خروج</MudMenuItem>
+        <LogoutButton />
     </ChildContent>
 </MudMenu>
 
 @code {
-    private const string LogoutUrl = "account/logout";
-
     private string Initial => string.IsNullOrEmpty(CurrentUser.UserName) ? string.Empty : CurrentUser.UserName[..1].ToUpperInvariant();
 }

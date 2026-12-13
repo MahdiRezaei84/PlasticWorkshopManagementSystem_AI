@@ -1,0 +1,4 @@
+@using _0_Framework.Application
+@using Microsoft.AspNetCore.Authorization
+@* Every page needs login (PRD §2). Only the login page (and the error page) say [AllowAnonymous]. *@
+@attribute [Authorize]

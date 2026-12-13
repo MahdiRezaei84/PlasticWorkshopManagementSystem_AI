@@ -13,12 +13,13 @@
     <link rel="stylesheet" href="css/feedback.css" />
     <link rel="stylesheet" href="css/list.css" />
     <link rel="stylesheet" href="css/dialog.css" />
+    <link rel="stylesheet" href="css/auth.css" />
     <link rel="stylesheet" href="Workshop.Web.styles.css" />
-    <HeadOutlet @rendermode="InteractiveServer" />
+    <HeadOutlet @rendermode="PageRenderMode" />
 </head>
 
 <body>
-    <Routes @rendermode="InteractiveServer" IsDarkMode="_isDarkMode" />
+    <Routes @rendermode="PageRenderMode" IsDarkMode="_isDarkMode" />
     <ReconnectModal />
     <script src="_framework/blazor.web.js"></script>
     <script src="_content/MudBlazor/MudBlazor.min.js"></script>
@@ -27,11 +28,18 @@
 
 </html>
 
+@using Workshop.Web.Components.Pages.Account
+
 @code {
     [CascadingParameter]
     private HttpContext HttpContext { get; set; }
 
     private bool _isDarkMode;
+
+    // The login page is a normal (static) page, because only a normal request can write the login cookie.
+    // Every other page is interactive (Blazor Server).
+    private IComponentRenderMode PageRenderMode =>
+        HttpContext is not null && HttpContext.Request.Path.StartsWithSegments(AccountRoutes.Prefix) ? null : InteractiveServer;
 
     protected override void OnInitialized()
     {

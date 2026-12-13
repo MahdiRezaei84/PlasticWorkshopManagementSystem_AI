@@ -1,9 +1,12 @@
 using _0_Framework.Infrastructure;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Identity;
 using MudBlazor;
 using MudBlazor.Services;
 using Workshop.Infrastructure.Configuration;
 using Workshop.Infrastructure.Identity;
 using Workshop.Web.Components;
+using Workshop.Web.Components.Pages.Account;
 using Workshop.Web.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,6 +29,15 @@ builder.Services.AddAuthorization(options =>
     options.AddPolicy(Policies.CanViewReports, policy => policy.RequireRole(Roles.Manager, Roles.Accountant));
     options.AddPolicy(Policies.CanManageSettings, policy => policy.RequireRole(Roles.Manager, Roles.Accountant));
 });
+
+// Not logged in: go to the login page and come back to the requested page afterwards.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = AccountRoutes.Login;
+    options.AccessDeniedPath = AccountRoutes.Login;
+    options.ReturnUrlParameter = AccountRoutes.ReturnUrlParameter;
+});
+builder.Services.AddCascadingAuthenticationState();
 
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
@@ -52,9 +64,22 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 
 app.UseStaticFiles();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseAntiforgery();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+// Logout: a form post with the antiforgery token (LogoutButton), so another site cannot log the user out.
+// Checking the token and signing out are async-only framework calls (allowed exception); there is no other logic.
+app.MapPost(AccountRoutes.Logout, async (HttpContext context, IAntiforgery antiforgery, SignInManager<ApplicationUser> signInManager) =>
+{
+    if (!await antiforgery.IsRequestValidAsync(context))
+        return Results.BadRequest();
+
+    await signInManager.SignOutAsync();
+    return Results.LocalRedirect(AccountRoutes.Login);
+});
 
 app.Run();

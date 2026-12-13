@@ -42,6 +42,7 @@ namespace Workshop.Application.Tests.Identity
             Assert.NotEqual("manager-pass", manager.PasswordHash);
             Assert.Equal(PasswordVerificationResult.Success, _passwordHasher.VerifyHashedPassword(manager, manager.PasswordHash, "manager-pass"));
             Assert.Equal("MANAGER", manager.NormalizedUserName);
+            Assert.True(manager.LockoutEnabled);
             Assert.True(_context.UserRoles.Any(x => x.UserId == manager.Id && x.RoleId == Roles.ManagerId));
 
             var accountant = _context.Users.Single(x => x.UserName == "accountant");

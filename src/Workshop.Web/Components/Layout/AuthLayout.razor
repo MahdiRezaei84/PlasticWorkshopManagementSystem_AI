@@ -1,0 +1,12 @@
+@inherits LayoutComponentBase
+
+@* Layout of the login page: theme and RTL only, no sidebar, top bar or bottom navigation. *@
+<MudRTLProvider RightToLeft="true">
+    <MudThemeProvider Theme="WorkshopTheme.Theme" IsDarkMode="InitialDarkMode" />
+    @Body
+</MudRTLProvider>
+
+@code {
+    [CascadingParameter(Name = CascadingNames.InitialDarkMode)]
+    private bool InitialDarkMode { get; set; }
+}

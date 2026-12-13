@@ -49,6 +49,7 @@ namespace Workshop.Infrastructure.Identity
             user.SecurityStamp = Guid.NewGuid().ToString("N");
             user.ConcurrencyStamp = Guid.NewGuid().ToString();
             user.PasswordHash = _passwordHasher.HashPassword(user, seedUser.Password);
+            user.LockoutEnabled = true;
             user.AddRole(roleId);
 
             _context.Users.Add(user);

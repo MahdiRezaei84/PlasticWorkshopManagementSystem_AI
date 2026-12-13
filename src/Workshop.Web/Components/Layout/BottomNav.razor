@@ -32,13 +32,15 @@
             <MudNavLink Href="@item.Href" Match="item.Match" Icon="@item.Icon" OnClick="CloseMore">@item.Title</MudNavLink>
         }
     </MudNavMenu>
+    <MudDivider Class="ws-more-sheet__divider" />
+    <LogoutButton />
 </MudDrawer>
 
 @code {
     private const string MoreLabel = "بیشتر";
 
     // MudBlazor hides a closed bottom drawer by moving it down by its height, so the height must be fixed (not auto).
-    private const string SheetHeight = "calc(304px + env(safe-area-inset-bottom))";
+    private const string SheetHeight = "calc(368px + env(safe-area-inset-bottom))";
 
     /// <summary>The menu section of the current page; "More" is marked active when it is one of its sections.</summary>
     [Parameter]

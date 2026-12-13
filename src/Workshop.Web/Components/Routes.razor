@@ -1,7 +1,12 @@
 <CascadingValue Value="IsDarkMode" Name="@CascadingNames.InitialDarkMode">
     <Router AppAssembly="typeof(Program).Assembly">
         <Found Context="routeData">
-            <RouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)" />
+            @* Pages with [Authorize] show RedirectToLogin when the user is not logged in. *@
+            <AuthorizeRouteView RouteData="routeData" DefaultLayout="typeof(Layout.MainLayout)">
+                <NotAuthorized>
+                    <RedirectToLogin />
+                </NotAuthorized>
+            </AuthorizeRouteView>
             <FocusOnNavigate RouteData="routeData" Selector="h1" />
         </Found>
         <NotFound>
@@ -18,7 +23,7 @@
 </CascadingValue>
 
 @code {
-    /// <summary>Theme resolved on the server from the preference cookies.</summary>
+    // Theme resolved on the server from the preference cookies.
     [Parameter]
     public bool IsDarkMode { get; set; }
 }
