@@ -17,7 +17,7 @@ namespace Workshop.Application
         public const string ActivateNotFound = "فعال کردن نوع فعالیت انجام نشد: این نوع فعالیت پیدا نشد.";
 
         public const string NameRequired = "نام نوع فعالیت را وارد کنید.";
-        public const string NameTooLong = "نام نوع فعالیت حداکثر ۸۰ نویسه است.";
+        public const string NameTooLong = "نام نوع فعالیت حداکثر ۱۰۰ نویسه است.";
         public const string NameDuplicated = "نوع فعالیتی با این نام از قبل وجود دارد.";
         public const string RateMustBePositive = "نرخ پیش‌فرض باید بیشتر از صفر باشد. برای کار بدون نرخ، آن را خالی بگذارید.";
     }

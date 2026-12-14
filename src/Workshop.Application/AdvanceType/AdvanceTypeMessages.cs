@@ -16,7 +16,7 @@ namespace Workshop.Application
         public const string ActivateNotFound = "فعال کردن نوع مساعده انجام نشد: این نوع مساعده پیدا نشد.";
 
         public const string NameRequired = "نام نوع مساعده را وارد کنید.";
-        public const string NameTooLong = "نام نوع مساعده حداکثر ۸۰ نویسه است.";
+        public const string NameTooLong = "نام نوع مساعده حداکثر ۱۰۰ نویسه است.";
         public const string NameDuplicated = "نوع مساعده‌ای با این نام از قبل وجود دارد.";
     }
 }

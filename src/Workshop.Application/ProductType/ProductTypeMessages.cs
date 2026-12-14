@@ -16,7 +16,7 @@ namespace Workshop.Application
         public const string ActivateNotFound = "فعال کردن نوع محصول انجام نشد: این نوع محصول پیدا نشد.";
 
         public const string NameRequired = "نام نوع محصول را وارد کنید.";
-        public const string NameTooLong = "نام نوع محصول حداکثر ۸۰ نویسه است.";
+        public const string NameTooLong = "نام نوع محصول حداکثر ۱۰۰ نویسه است.";
         public const string NameDuplicated = "نوع محصولی با این نام از قبل وجود دارد.";
     }
 }

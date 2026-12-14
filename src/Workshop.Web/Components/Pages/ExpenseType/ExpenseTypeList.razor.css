@@ -1,0 +1,20 @@
+/* Expense types list. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+
+/* Phone row: the name; an inactive type shows its badge at the row's end. */
+.expense-type__row {
+    display: flex;
+    align-items: center;
+    gap: var(--ws-space);
+}
+
+.expense-type__row-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--mud-palette-text-primary);
+}
+
+.expense-type__row--inactive .expense-type__row-name {
+    color: var(--mud-palette-text-secondary);
+}

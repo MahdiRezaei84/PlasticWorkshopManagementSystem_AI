@@ -1,0 +1,19 @@
+@* Empty state of the expense types list, shared by the table (desktop) and the cards (phones). *@
+<EmptyState Icon="@Icons.Material.Rounded.Category"
+            Title="هنوز نوع هزینه‌ای اضافه نکرده‌اید."
+            Text="مواردی مثل اجاره کارگاه، قبض برق، قبض آب یا تعمیرات را اضافه کنید تا هنگام ثبت هزینه انتخاب شوند."
+            AddText="افزودن نوع هزینه"
+            OnAdd="OnAdd"
+            IsFiltered="IsFiltered"
+            OnClearFilters="OnClearFilters" />
+
+@code {
+    [Parameter]
+    public bool IsFiltered { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+}

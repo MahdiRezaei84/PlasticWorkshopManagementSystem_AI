@@ -1,0 +1,312 @@
+@page "/settings/expense-types"
+@using Workshop.Application.Contracts.ExpenseType
+@inject IExpenseTypeApplication ExpenseTypeApplication
+@inject IDialogService DialogService
+@inject UiNotifier Notifier
+
+<PageTitle>انواع هزینه</PageTitle>
+
+@* Settings: expense types (PRD §8 Settings, §11.4).
+   Desktop: table with server-side search, filter, sort and paging. Phones: cards with "Show more". *@
+<MudLink Href="@SettingsHref" Class="ws-back-link" Typo="Typo.body2">
+    <MudIcon Icon="@Icons.Material.Rounded.ArrowForward" Size="Size.Small" />
+    تنظیمات
+</MudLink>
+
+<PageHeader Title="انواع هزینه"
+            TotalCount="_totalCount"
+            AddText="افزودن نوع هزینه"
+            OnAdd="() => _launcher.OpenCreate()" />
+
+<FormDialogLauncher TDialog="ExpenseTypeFormDialog" Size="FormDialogSize.Small" OnSaved="Reload" @ref="_launcher" />
+
+<div class="ws-list-surface">
+    <ListToolbar SearchText="@_searchText"
+                 SearchTextChanged="OnSearchTextChanged"
+                 SearchPlaceholder="جستجوی نام"
+                 ActiveFilterCount="_chips.Count"
+                 OnClearFilters="ClearFilters"
+                 SortOptions="SortOptions"
+                 SelectedSort="@_mobileSort"
+                 SelectedSortChanged="OnMobileSortChanged">
+        <Filters>
+            <MudSelect T="string"
+                       Value="@_status"
+                       ValueChanged="OnStatusChanged"
+                       Label="وضعیت"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                <MudSelectItem Value="@StatusAll">همه</MudSelectItem>
+                <MudSelectItem Value="@StatusActive">فعال</MudSelectItem>
+                <MudSelectItem Value="@StatusInactive">غیرفعال</MudSelectItem>
+            </MudSelect>
+        </Filters>
+    </ListToolbar>
+    <FilterChips Chips="_chips" OnRemove="RemoveChip" />
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown">
+        <MudDataGrid T="ExpenseTypeViewModel"
+                     @ref="_grid"
+                     ServerData="LoadGridData"
+                     SortMode="SortMode.Single"
+                     ShowColumnOptions="false"
+                     Class="ws-grid"
+                     RowClassFunc="RowClass"
+                     Hover="true"
+                     Elevation="0">
+            <Columns>
+                <PropertyColumn Property="x => x.Name" Title="نام" CellClass="ws-grid__primary" />
+                <TemplateColumn Title="وضعیت" Sortable="false" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit">
+                    <CellTemplate>
+                        <StatusChip IsActive="context.Item.IsActive" />
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="تاریخ ایجاد" Sortable="false">
+                    <CellTemplate>@context.Item.CreatedAt</CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="ایجادکننده" Sortable="false">
+                    <CellTemplate>@(context.Item.CreatedBy ?? EmptyValueText)</CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="تاریخ ویرایش" Sortable="false">
+                    <CellTemplate>@(context.Item.UpdatedAt ?? EmptyValueText)</CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="ویرایش‌کننده" Sortable="false">
+                    <CellTemplate>@(context.Item.UpdatedBy ?? EmptyValueText)</CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@ListDefaults.ActionsColumnTitle"
+                                Sortable="false"
+                                StickyRight="true"
+                                HeaderClass="@ListDefaults.ActionsColumnClass"
+                                CellClass="@ListDefaults.ActionsColumnClass">
+                    <CellTemplate>
+                        <ExpenseTypeRowActions Item="context.Item"
+                                                OnEdit="() => _launcher.OpenEdit(context.Item.Id)"
+                                                OnDeactivate="() => ConfirmDeactivate(context.Item)"
+                                                OnActivate="() => Activate(context.Item)" />
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <LoadingContent>
+                <ListSkeleton />
+            </LoadingContent>
+            <NoRecordsContent>
+                <ExpenseTypeEmptyState IsFiltered="_chips.Count > 0" OnAdd="() => _launcher.OpenCreate()" OnClearFilters="ClearFilters" />
+            </NoRecordsContent>
+            <PagerContent>
+                <ListPager TItem="ExpenseTypeViewModel" />
+            </PagerContent>
+        </MudDataGrid>
+    </MudHidden>
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
+        <CardList TItem="ExpenseTypeViewModel"
+                  Items="_cards"
+                  IsLoading="_isLoadingCards"
+                  HasMore="_hasMoreCards"
+                  OnShowMore="ShowMoreCards">
+            <ItemTemplate>
+                <ListCard OnClick="() => _launcher.OpenEdit(context.Id)">
+                    <ChildContent>
+                        <div class="@(context.IsActive ? "expense-type__row" : "expense-type__row expense-type__row--inactive")">
+                            <span class="expense-type__row-name">@context.Name</span>
+                            @if (!context.IsActive)
+                            {
+                                <StatusChip IsActive="false" />
+                            }
+                        </div>
+                    </ChildContent>
+                    <Actions>
+                        <ExpenseTypeRowActions Item="context"
+                                                InMenu="true"
+                                                OnEdit="() => _launcher.OpenEdit(context.Id)"
+                                                OnDeactivate="() => ConfirmDeactivate(context)"
+                                                OnActivate="() => Activate(context)" />
+                    </Actions>
+                </ListCard>
+            </ItemTemplate>
+            <EmptyContent>
+                <ExpenseTypeEmptyState IsFiltered="_chips.Count > 0" OnAdd="() => _launcher.OpenCreate()" OnClearFilters="ClearFilters" />
+            </EmptyContent>
+        </CardList>
+    </MudHidden>
+</div>
+
+<FloatingAddButton Label="افزودن نوع هزینه" OnClick="() => _launcher.OpenCreate()" />
+
+@code {
+    private const string SettingsHref = "settings";
+    private const string StatusAll = "all";
+    private const string StatusActive = "active";
+    private const string StatusInactive = "inactive";
+    private const string SearchChipKey = "Search";
+    private const string StatusChipKey = "Status";
+    private const string DefaultSort = "";
+    private const char SortSeparator = '-';
+    private const string DescendingSuffix = "desc";
+    private const string EmptyValueText = "—";
+    private const string DeactivateTitle = "غیرفعال کردن نوع هزینه";
+    private const string DeactivateMessageFormat = "«{0}» غیرفعال شود؟ دیگر در فهرست‌های انتخاب نمی‌آید، ولی هزینه‌های ثبت‌شده با آن می‌مانند. هر وقت بخواهید می‌توانید دوباره فعالش کنید.";
+    private const string DeactivateButtonText = "غیرفعال کردن";
+
+    private static readonly List<SortOption> SortOptions = new List<SortOption>
+    {
+        new SortOption(DefaultSort, "پیش‌فرض (فعال‌ها اول)"),
+        new SortOption(ExpenseTypeSearchModel.SortByName, "نام (الف تا ی)"),
+        new SortOption(ExpenseTypeSearchModel.SortByName + "-desc", "نام (ی تا الف)"),
+    };
+
+    private FormDialogLauncher<ExpenseTypeFormDialog> _launcher;
+    private MudDataGrid<ExpenseTypeViewModel> _grid;
+
+    private string _searchText;
+    private string _status = StatusAll;
+    private string _mobileSort = DefaultSort;
+    private List<FilterChip> _chips = new List<FilterChip>();
+    private int _totalCount;
+
+    private List<ExpenseTypeViewModel> _cards = new List<ExpenseTypeViewModel>();
+    private int _cardPage = PagingDefaults.FirstPage;
+    private bool _hasMoreCards;
+    private bool _isLoadingCards;
+
+    protected override void OnInitialized()
+    {
+        LoadCards(PagingDefaults.FirstPage);
+    }
+
+    #region load
+    // ServerData is one of the allowed async exceptions; inside it only the synchronous service is called.
+    private Task<GridData<ExpenseTypeViewModel>> LoadGridData(GridState<ExpenseTypeViewModel> state, CancellationToken cancellationToken)
+    {
+        var searchModel = CreateSearchModel();
+        searchModel.Page = GridDataHelper.GetPage(state);
+        searchModel.PageSize = state.PageSize;
+        searchModel.SortBy = GridDataHelper.GetSortBy(state);
+        searchModel.IsSortDescending = GridDataHelper.IsSortDescending(state);
+
+        var result = ExpenseTypeApplication.Search(searchModel);
+        _totalCount = result.TotalCount;
+        return Task.FromResult(GridDataHelper.ToGridData(result));
+    }
+
+    private void LoadCards(int page)
+    {
+        _isLoadingCards = true;
+        var searchModel = CreateSearchModel();
+        searchModel.Page = page;
+        searchModel.SortBy = _mobileSort.Split(SortSeparator)[0];
+        searchModel.IsSortDescending = _mobileSort.EndsWith(DescendingSuffix, StringComparison.Ordinal);
+
+        var result = ExpenseTypeApplication.Search(searchModel);
+        if (page == PagingDefaults.FirstPage)
+            _cards = result.Items;
+        else
+            _cards.AddRange(result.Items);
+
+        _cardPage = page;
+        _hasMoreCards = result.HasNextPage;
+        _totalCount = result.TotalCount;
+        _isLoadingCards = false;
+    }
+
+    private void ShowMoreCards() => LoadCards(_cardPage + 1);
+
+    private ExpenseTypeSearchModel CreateSearchModel()
+    {
+        return new ExpenseTypeSearchModel
+        {
+            Name = _searchText,
+            IsActive = _status == StatusAll ? null : _status == StatusActive,
+        };
+    }
+
+    // After a save, a filter change or (de)activation: back to the first page of both lists.
+    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    private async Task Reload()
+    {
+        LoadCards(PagingDefaults.FirstPage);
+        if (_grid is null)
+            return;
+
+        if (_grid.CurrentPage != 0)
+            _grid.NavigateTo(Page.First);
+
+        await _grid.ReloadServerData();
+    }
+    #endregion
+
+    #region filters
+    private Task OnSearchTextChanged(string text)
+    {
+        _searchText = text;
+        UpdateChips();
+        return Reload();
+    }
+
+    private Task OnStatusChanged(string status)
+    {
+        _status = status;
+        UpdateChips();
+        return Reload();
+    }
+
+    private void OnMobileSortChanged(string sort)
+    {
+        _mobileSort = sort;
+        LoadCards(PagingDefaults.FirstPage);
+    }
+
+    private Task RemoveChip(FilterChip chip)
+    {
+        if (chip.Key == SearchChipKey)
+            _searchText = null;
+        else
+            _status = StatusAll;
+
+        UpdateChips();
+        return Reload();
+    }
+
+    private Task ClearFilters()
+    {
+        _searchText = null;
+        _status = StatusAll;
+        UpdateChips();
+        return Reload();
+    }
+
+    private void UpdateChips()
+    {
+        _chips = new List<FilterChip>();
+        if (!string.IsNullOrWhiteSpace(_searchText))
+            _chips.Add(new FilterChip(SearchChipKey, "جستجو: " + _searchText));
+        if (_status == StatusActive)
+            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: فعال"));
+        if (_status == StatusInactive)
+            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: غیرفعال"));
+    }
+    #endregion
+
+    #region actions
+    // The confirmation is a MudDialog call, one of the allowed async exceptions.
+    private async Task ConfirmDeactivate(ExpenseTypeViewModel item)
+    {
+        var message = string.Format(System.Globalization.CultureInfo.InvariantCulture, DeactivateMessageFormat, item.Name);
+        if (!await ConfirmDialog.Show(DialogService, DeactivateTitle, message, DeactivateButtonText, Color.Error, Icons.Material.Rounded.Block))
+            return;
+
+        Notifier.ShowResult(ExpenseTypeApplication.Deactivate(item.Id));
+        await Reload();
+    }
+
+    private Task Activate(ExpenseTypeViewModel item)
+    {
+        Notifier.ShowResult(ExpenseTypeApplication.Activate(item.Id));
+        return Reload();
+    }
+    #endregion
+
+    #region display
+    private string RowClass(ExpenseTypeViewModel item, int index) => item.IsActive ? string.Empty : "ws-row--inactive";
+    #endregion
+}

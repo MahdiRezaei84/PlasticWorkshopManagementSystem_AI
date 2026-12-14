@@ -6,7 +6,7 @@ namespace Workshop.Domain.ActivityTypeAgg
     // Types are never deleted; they are deactivated, so old worker activities keep their type.
     public class ActivityType : EntityBase
     {
-        public const int NameMaxLength = 80;
+        public const int NameMaxLength = 100;
 
         #region properties
         public string Name { get; private set; }

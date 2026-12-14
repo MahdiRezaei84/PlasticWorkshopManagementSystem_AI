@@ -1,0 +1,46 @@
+@inherits FormDialogBase
+@using Workshop.Application.Contracts.ExpenseType
+@inject IExpenseTypeApplication ExpenseTypeApplication
+
+@* Small add/edit modal of a expense type (PRD §11.5). *@
+<FormDialogFrame Form="this">
+    <MudGrid Spacing="2">
+        <MudItem xs="12">
+            <MudTextField @bind-Value="_model.Name"
+                          Label="نام نوع هزینه"
+                          Placeholder="مثلاً قبض برق"
+                          Variant="Variant.Outlined"
+                          AutoFocus="true"
+                          Immediate="true"
+                          Error="HasError(nameof(CreateExpenseType.Name))"
+                          ErrorText="@ErrorFor(nameof(CreateExpenseType.Name))" />
+        </MudItem>
+    </MudGrid>
+</FormDialogFrame>
+
+@code {
+    private const string AddTitle = "افزودن نوع هزینه";
+    private const string EditTitle = "ویرایش نوع هزینه";
+
+    private EditExpenseType _model = new EditExpenseType();
+
+    public override string Title => IsEdit ? EditTitle : AddTitle;
+
+    protected override object FormModel => _model;
+
+    protected override void OnInitialized()
+    {
+        if (IsEdit)
+            _model = ExpenseTypeApplication.GetDetails(Id) ?? new EditExpenseType { Id = Id };
+
+        MarkAsUnchanged();
+    }
+
+    protected override OperationResult SaveForm()
+    {
+        if (IsEdit)
+            return ExpenseTypeApplication.Edit(_model);
+
+        return ExpenseTypeApplication.Create(_model);
+    }
+}
