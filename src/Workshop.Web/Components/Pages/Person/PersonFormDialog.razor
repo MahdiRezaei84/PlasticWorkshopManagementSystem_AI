@@ -1,0 +1,112 @@
+@inherits FormDialogBase
+@using Workshop.Application.Contracts.Person
+@inject IPersonApplication PersonApplication
+
+@* Small add/edit modal of a person (PRD §7 Persons, §11.5).
+   Roles: at least one. Opening balance: a positive amount plus who owes whom, so no minus sign is ever typed or shown. *@
+<FormDialogFrame Form="this">
+    <MudGrid Spacing="2">
+        <MudItem xs="12">
+            <MudTextField @bind-Value="_model.FullName"
+                          Label="نام و نام خانوادگی"
+                          Placeholder="مثلاً علی کریمی"
+                          Variant="Variant.Outlined"
+                          AutoFocus="true"
+                          Immediate="true"
+                          Error="HasError(nameof(CreatePerson.FullName))"
+                          ErrorText="@ErrorFor(nameof(CreatePerson.FullName))" />
+        </MudItem>
+
+        <MudItem xs="12">
+            <fieldset class="person-form__group" aria-describedby="person-roles-hint">
+                <legend class="person-form__legend">نقش</legend>
+                <div class="person-form__roles">
+                    <MudCheckBox @bind-Value="_model.IsSupplier" Color="Color.Primary" Label="تأمین‌کننده (مشتری)" />
+                    <MudCheckBox @bind-Value="_model.IsBuyer" Color="Color.Primary" Label="خریدار" />
+                    <MudCheckBox @bind-Value="_model.IsWorker" Color="Color.Primary" Label="کارگر" />
+                </div>
+                @if (HasError(CreatePerson.RolesFieldName))
+                {
+                    <p id="person-roles-hint" class="person-form__error" role="alert">@ErrorFor(CreatePerson.RolesFieldName)</p>
+                }
+                else
+                {
+                    <p id="person-roles-hint" class="person-form__hint">یک شخص می‌تواند چند نقش داشته باشد.</p>
+                }
+            </fieldset>
+        </MudItem>
+
+        <MudItem xs="12">
+            <div class="person-form__phone">
+                <MudTextField @bind-Value="_model.Phone"
+                              Label="شماره تلفن"
+                              Placeholder="مثلاً ۰۹۱۲۳۴۵۶۷۸۹"
+                              Variant="Variant.Outlined"
+                              InputType="InputType.Telephone"
+                              InputMode="InputMode.tel"
+                              Immediate="true"
+                              Error="HasError(nameof(CreatePerson.Phone))"
+                              ErrorText="@ErrorFor(nameof(CreatePerson.Phone))" />
+            </div>
+        </MudItem>
+
+        <MudItem xs="12">
+            <fieldset class="person-form__group">
+                <legend class="person-form__legend">ماندهٔ اول دوره (از دفتر کاغذی)</legend>
+                <MudNumericField T="decimal"
+                                 @bind-Value="_model.OpeningBalanceAmount"
+                                 Label="مبلغ"
+                                 Variant="Variant.Outlined"
+                                 Adornment="Adornment.End"
+                                 AdornmentText="تومان"
+                                 HideSpinButtons="true"
+                                 InputMode="InputMode.numeric"
+                                 Immediate="true"
+                                 HelperText="اگر حسابی از قبل ندارد، صفر بگذارید."
+                                 Error="HasError(nameof(CreatePerson.OpeningBalanceAmount))"
+                                 ErrorText="@ErrorFor(nameof(CreatePerson.OpeningBalanceAmount))" />
+                <MudRadioGroup T="bool" @bind-Value="_model.IsOpeningBalanceOwedToUs" Class="person-form__direction">
+                    <MudRadio T="bool" Value="false" Color="Color.Tertiary">طلب او (ما به او بدهکاریم)</MudRadio>
+                    <MudRadio T="bool" Value="true" Color="Color.Info">طلب ما (او به ما بدهکار است)</MudRadio>
+                </MudRadioGroup>
+            </fieldset>
+        </MudItem>
+
+        <MudItem xs="12">
+            <MudTextField @bind-Value="_model.Description"
+                          Label="توضیحات"
+                          Variant="Variant.Outlined"
+                          Lines="3"
+                          Immediate="true"
+                          Error="HasError(nameof(CreatePerson.Description))"
+                          ErrorText="@ErrorFor(nameof(CreatePerson.Description))" />
+        </MudItem>
+    </MudGrid>
+</FormDialogFrame>
+
+@code {
+    private const string AddTitle = "افزودن شخص";
+    private const string EditTitle = "ویرایش شخص";
+
+    private EditPerson _model = new EditPerson();
+
+    public override string Title => IsEdit ? EditTitle : AddTitle;
+
+    protected override object FormModel => _model;
+
+    protected override void OnInitialized()
+    {
+        if (IsEdit)
+            _model = PersonApplication.GetDetails(Id) ?? new EditPerson { Id = Id };
+
+        MarkAsUnchanged();
+    }
+
+    protected override OperationResult SaveForm()
+    {
+        if (IsEdit)
+            return PersonApplication.Edit(_model);
+
+        return PersonApplication.Create(_model);
+    }
+}

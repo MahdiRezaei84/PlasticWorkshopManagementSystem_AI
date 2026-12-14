@@ -37,7 +37,7 @@ namespace Workshop.Application
         // otherwise it asks to fix the form errors.
         private static string FailureMessage(OperationResult operation, string noRoleMessage, string formHasErrorsMessage)
         {
-            if (operation.FieldErrors.Count == 1 && operation.FieldErrors.ContainsKey(PersonValidator.RolesFieldName))
+            if (operation.FieldErrors.Count == 1 && operation.FieldErrors.ContainsKey(CreatePerson.RolesFieldName))
                 return noRoleMessage;
 
             return formHasErrorsMessage;

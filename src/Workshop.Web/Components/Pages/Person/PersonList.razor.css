@@ -1,0 +1,45 @@
+/* Persons list. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+
+/* Phone numbers read left to right, with even digit widths. */
+.person__phone {
+    font-variant-numeric: tabular-nums;
+    color: var(--mud-palette-text-primary);
+}
+
+/* Phone card: name (and inactive badge) on top, roles below, then phone and opening balance. */
+.person__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ws-space);
+}
+
+.person__card-top {
+    display: flex;
+    align-items: center;
+    gap: var(--ws-space);
+}
+
+.person__card-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--mud-palette-text-primary);
+}
+
+.person__card--inactive .person__card-name {
+    color: var(--mud-palette-text-secondary);
+}
+
+.person__card-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ws-space);
+    font-size: 0.875rem;
+}
+
+.person__card-bottom:empty {
+    display: none;
+}

@@ -1,0 +1,19 @@
+@* Empty state of the persons list, shared by the table (desktop) and the cards (phones). *@
+<EmptyState Icon="@Icons.Material.Rounded.People"
+            Title="هنوز شخصی اضافه نکرده‌اید."
+            Text="تأمین‌کننده‌ها، خریدارها و کارگرها را اضافه کنید تا هنگام ثبت بار، فروش و پرداخت انتخاب شوند. ماندهٔ دفتر کاغذی هر کس را هم همین‌جا وارد کنید."
+            AddText="افزودن شخص"
+            OnAdd="OnAdd"
+            IsFiltered="IsFiltered"
+            OnClearFilters="OnClearFilters" />
+
+@code {
+    [Parameter]
+    public bool IsFiltered { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+}

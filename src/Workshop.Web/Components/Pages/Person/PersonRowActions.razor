@@ -1,0 +1,29 @@
+@using Workshop.Application.Contracts.Person
+
+@* Row actions of one person: Edit, then Deactivate (active rows) or Activate (inactive rows).
+   Details (the person statement) comes with T13. *@
+@if (Item.IsActive)
+{
+    <RowActions InMenu="InMenu" OnEdit="OnEdit" OnDeactivate="OnDeactivate" />
+}
+else
+{
+    <RowActions InMenu="InMenu" OnEdit="OnEdit" OnActivate="OnActivate" />
+}
+
+@code {
+    [Parameter]
+    public PersonViewModel Item { get; set; }
+
+    [Parameter]
+    public bool InMenu { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDeactivate { get; set; }
+
+    [Parameter]
+    public EventCallback OnActivate { get; set; }
+}

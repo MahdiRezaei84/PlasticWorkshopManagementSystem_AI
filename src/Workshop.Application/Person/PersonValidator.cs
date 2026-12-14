@@ -6,9 +6,6 @@ namespace Workshop.Application
 {
     public static class PersonValidator
     {
-        // The three role check boxes have no single field, so their error is kept under this name.
-        public const string RolesFieldName = "Roles";
-
         #region validate
         public static OperationResult Validate(CreatePerson command)
         {
@@ -20,7 +17,7 @@ namespace Workshop.Application
                 operation.AddFieldError(nameof(CreatePerson.FullName), PersonMessages.FullNameTooLong);
 
             if (!command.IsSupplier && !command.IsBuyer && !command.IsWorker)
-                operation.AddFieldError(RolesFieldName, PersonMessages.RoleRequired);
+                operation.AddFieldError(CreatePerson.RolesFieldName, PersonMessages.RoleRequired);
 
             if (!string.IsNullOrWhiteSpace(command.Phone) && !IsValidPhone(command.Phone))
                 operation.AddFieldError(nameof(CreatePerson.Phone), PersonMessages.PhoneInvalid);

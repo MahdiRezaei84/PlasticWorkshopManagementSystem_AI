@@ -1,0 +1,363 @@
+@page "/persons"
+@using Workshop.Application.Contracts.Person
+@inject IPersonApplication PersonApplication
+@inject IDialogService DialogService
+@inject UiNotifier Notifier
+
+<PageTitle>اشخاص</PageTitle>
+
+@* Persons (PRD §8 Persons, §10 /persons, §11.4).
+   Desktop: table with server-side search, filters, sort and paging. Phones: cards with "Show more".
+   The balance column comes with payments (T12); here only the opening balance is shown. *@
+<PageHeader Title="اشخاص"
+            TotalCount="_totalCount"
+            AddText="افزودن شخص"
+            OnAdd="() => _launcher.OpenCreate()" />
+
+<FormDialogLauncher TDialog="PersonFormDialog" Size="FormDialogSize.Small" OnSaved="Reload" @ref="_launcher" />
+
+<div class="ws-list-surface">
+    <ListToolbar SearchText="@_searchText"
+                 SearchTextChanged="OnSearchTextChanged"
+                 SearchPlaceholder="جستجوی نام، تلفن یا توضیحات"
+                 ActiveFilterCount="_chips.Count"
+                 OnClearFilters="ClearFilters"
+                 SortOptions="SortOptions"
+                 SelectedSort="@_mobileSort"
+                 SelectedSortChanged="OnMobileSortChanged">
+        <Filters>
+            <MudSelect T="PersonRole?"
+                       Value="_role"
+                       ValueChanged="OnRoleChanged"
+                       Label="نقش"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                <MudSelectItem T="PersonRole?" Value="null">همه</MudSelectItem>
+                <MudSelectItem T="PersonRole?" Value="PersonRole.Supplier">تأمین‌کننده</MudSelectItem>
+                <MudSelectItem T="PersonRole?" Value="PersonRole.Buyer">خریدار</MudSelectItem>
+                <MudSelectItem T="PersonRole?" Value="PersonRole.Worker">کارگر</MudSelectItem>
+            </MudSelect>
+            <MudSelect T="string"
+                       Value="@_status"
+                       ValueChanged="OnStatusChanged"
+                       Label="وضعیت"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                <MudSelectItem Value="@StatusAll">همه</MudSelectItem>
+                <MudSelectItem Value="@StatusActive">فعال</MudSelectItem>
+                <MudSelectItem Value="@StatusInactive">غیرفعال</MudSelectItem>
+            </MudSelect>
+        </Filters>
+    </ListToolbar>
+    <FilterChips Chips="_chips" OnRemove="RemoveChip" />
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown">
+        <MudDataGrid T="PersonViewModel"
+                     @ref="_grid"
+                     ServerData="LoadGridData"
+                     SortMode="SortMode.Single"
+                     ShowColumnOptions="false"
+                     Class="ws-grid"
+                     RowClassFunc="RowClass"
+                     Hover="true"
+                     Elevation="0">
+            <Columns>
+                <PropertyColumn Property="x => x.FullName" Title="نام" CellClass="ws-grid__primary" />
+                <TemplateColumn Title="نقش" Sortable="false">
+                    <CellTemplate>
+                        <PersonRoleChips Item="context.Item" />
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="تلفن" Sortable="false">
+                    <CellTemplate>
+                        @if (string.IsNullOrEmpty(context.Item.Phone))
+                        {
+                            <span class="ws-amount ws-amount--empty">@EmptyValueText</span>
+                        }
+                        else
+                        {
+                            <span class="person__phone" dir="ltr">@context.Item.Phone</span>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="ماندهٔ اول دوره" Sortable="false" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                    <CellTemplate>
+                        <PersonOpeningBalance Item="context.Item" />
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="وضعیت" Sortable="false" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit">
+                    <CellTemplate>
+                        <StatusChip IsActive="context.Item.IsActive" />
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@ListDefaults.ActionsColumnTitle"
+                                Sortable="false"
+                                StickyRight="true"
+                                HeaderClass="@ListDefaults.ActionsColumnClass"
+                                CellClass="@ListDefaults.ActionsColumnClass">
+                    <CellTemplate>
+                        <PersonRowActions Item="context.Item"
+                                          OnEdit="() => _launcher.OpenEdit(context.Item.Id)"
+                                          OnDeactivate="() => ConfirmDeactivate(context.Item)"
+                                          OnActivate="() => Activate(context.Item)" />
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <LoadingContent>
+                <ListSkeleton />
+            </LoadingContent>
+            <NoRecordsContent>
+                <PersonEmptyState IsFiltered="_chips.Count > 0" OnAdd="() => _launcher.OpenCreate()" OnClearFilters="ClearFilters" />
+            </NoRecordsContent>
+            <PagerContent>
+                <ListPager TItem="PersonViewModel" />
+            </PagerContent>
+        </MudDataGrid>
+    </MudHidden>
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
+        <CardList TItem="PersonViewModel"
+                  Items="_cards"
+                  IsLoading="_isLoadingCards"
+                  HasMore="_hasMoreCards"
+                  OnShowMore="ShowMoreCards">
+            <ItemTemplate>
+                <ListCard OnClick="() => _launcher.OpenEdit(context.Id)">
+                    <ChildContent>
+                        <div class="@(context.IsActive ? "person__card" : "person__card person__card--inactive")">
+                            <div class="person__card-top">
+                                <span class="person__card-name">@context.FullName</span>
+                                @if (!context.IsActive)
+                                {
+                                    <StatusChip IsActive="false" />
+                                }
+                            </div>
+                            <PersonRoleChips Item="context" />
+                            <div class="person__card-bottom">
+                                @if (!string.IsNullOrEmpty(context.Phone))
+                                {
+                                    <span class="person__phone" dir="ltr">@context.Phone</span>
+                                }
+                                @if (context.OpeningBalanceAmount != 0)
+                                {
+                                    <PersonOpeningBalance Item="context" />
+                                }
+                            </div>
+                        </div>
+                    </ChildContent>
+                    <Actions>
+                        <PersonRowActions Item="context"
+                                          InMenu="true"
+                                          OnEdit="() => _launcher.OpenEdit(context.Id)"
+                                          OnDeactivate="() => ConfirmDeactivate(context)"
+                                          OnActivate="() => Activate(context)" />
+                    </Actions>
+                </ListCard>
+            </ItemTemplate>
+            <EmptyContent>
+                <PersonEmptyState IsFiltered="_chips.Count > 0" OnAdd="() => _launcher.OpenCreate()" OnClearFilters="ClearFilters" />
+            </EmptyContent>
+        </CardList>
+    </MudHidden>
+</div>
+
+<FloatingAddButton Label="افزودن شخص" OnClick="() => _launcher.OpenCreate()" />
+
+@code {
+    private const string StatusAll = "all";
+    private const string StatusActive = "active";
+    private const string StatusInactive = "inactive";
+    private const string SearchChipKey = "Search";
+    private const string RoleChipKey = "Role";
+    private const string StatusChipKey = "Status";
+    private const string DefaultSort = "";
+    private const char SortSeparator = '-';
+    private const string DescendingSuffix = "desc";
+    private const string EmptyValueText = "—";
+    private const string DeactivateTitle = "غیرفعال کردن شخص";
+    private const string DeactivateMessageFormat = "«{0}» غیرفعال شود؟ دیگر در فهرست‌های انتخاب نمی‌آید، ولی بارها، پرداخت‌ها و حساب او می‌مانند. هر وقت بخواهید می‌توانید دوباره فعالش کنید.";
+    private const string DeactivateButtonText = "غیرفعال کردن";
+
+    private static readonly List<SortOption> SortOptions = new List<SortOption>
+    {
+        new SortOption(DefaultSort, "پیش‌فرض (فعال‌ها اول)"),
+        new SortOption(PersonSearchModel.SortByFullName, "نام (الف تا ی)"),
+        new SortOption(PersonSearchModel.SortByFullName + "-desc", "نام (ی تا الف)"),
+    };
+
+    private static readonly Dictionary<PersonRole, string> RoleChipTexts = new Dictionary<PersonRole, string>
+    {
+        [PersonRole.Supplier] = "نقش: تأمین‌کننده",
+        [PersonRole.Buyer] = "نقش: خریدار",
+        [PersonRole.Worker] = "نقش: کارگر",
+    };
+
+    private FormDialogLauncher<PersonFormDialog> _launcher;
+    private MudDataGrid<PersonViewModel> _grid;
+
+    private string _searchText;
+    private PersonRole? _role;
+    private string _status = StatusAll;
+    private string _mobileSort = DefaultSort;
+    private List<FilterChip> _chips = new List<FilterChip>();
+    private int _totalCount;
+
+    private List<PersonViewModel> _cards = new List<PersonViewModel>();
+    private int _cardPage = PagingDefaults.FirstPage;
+    private bool _hasMoreCards;
+    private bool _isLoadingCards;
+
+    protected override void OnInitialized()
+    {
+        LoadCards(PagingDefaults.FirstPage);
+    }
+
+    #region load
+    // ServerData is one of the allowed async exceptions; inside it only the synchronous service is called.
+    private Task<GridData<PersonViewModel>> LoadGridData(GridState<PersonViewModel> state, CancellationToken cancellationToken)
+    {
+        var searchModel = CreateSearchModel();
+        searchModel.Page = GridDataHelper.GetPage(state);
+        searchModel.PageSize = state.PageSize;
+        searchModel.SortBy = GridDataHelper.GetSortBy(state);
+        searchModel.IsSortDescending = GridDataHelper.IsSortDescending(state);
+
+        var result = PersonApplication.Search(searchModel);
+        _totalCount = result.TotalCount;
+        return Task.FromResult(GridDataHelper.ToGridData(result));
+    }
+
+    private void LoadCards(int page)
+    {
+        _isLoadingCards = true;
+        var searchModel = CreateSearchModel();
+        searchModel.Page = page;
+        searchModel.SortBy = _mobileSort.Split(SortSeparator)[0];
+        searchModel.IsSortDescending = _mobileSort.EndsWith(DescendingSuffix, StringComparison.Ordinal);
+
+        var result = PersonApplication.Search(searchModel);
+        if (page == PagingDefaults.FirstPage)
+            _cards = result.Items;
+        else
+            _cards.AddRange(result.Items);
+
+        _cardPage = page;
+        _hasMoreCards = result.HasNextPage;
+        _totalCount = result.TotalCount;
+        _isLoadingCards = false;
+    }
+
+    private void ShowMoreCards() => LoadCards(_cardPage + 1);
+
+    private PersonSearchModel CreateSearchModel()
+    {
+        return new PersonSearchModel
+        {
+            Text = _searchText,
+            Role = _role,
+            IsActive = _status == StatusAll ? null : _status == StatusActive,
+        };
+    }
+
+    // After a save, a filter change or (de)activation: back to the first page of both lists.
+    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    private async Task Reload()
+    {
+        LoadCards(PagingDefaults.FirstPage);
+        if (_grid is null)
+            return;
+
+        if (_grid.CurrentPage != 0)
+            _grid.NavigateTo(Page.First);
+
+        await _grid.ReloadServerData();
+    }
+    #endregion
+
+    #region filters
+    private Task OnSearchTextChanged(string text)
+    {
+        _searchText = text;
+        UpdateChips();
+        return Reload();
+    }
+
+    private Task OnRoleChanged(PersonRole? role)
+    {
+        _role = role;
+        UpdateChips();
+        return Reload();
+    }
+
+    private Task OnStatusChanged(string status)
+    {
+        _status = status;
+        UpdateChips();
+        return Reload();
+    }
+
+    private void OnMobileSortChanged(string sort)
+    {
+        _mobileSort = sort;
+        LoadCards(PagingDefaults.FirstPage);
+    }
+
+    private Task RemoveChip(FilterChip chip)
+    {
+        if (chip.Key == SearchChipKey)
+            _searchText = null;
+        else if (chip.Key == RoleChipKey)
+            _role = null;
+        else
+            _status = StatusAll;
+
+        UpdateChips();
+        return Reload();
+    }
+
+    private Task ClearFilters()
+    {
+        _searchText = null;
+        _role = null;
+        _status = StatusAll;
+        UpdateChips();
+        return Reload();
+    }
+
+    private void UpdateChips()
+    {
+        _chips = new List<FilterChip>();
+        if (!string.IsNullOrWhiteSpace(_searchText))
+            _chips.Add(new FilterChip(SearchChipKey, "جستجو: " + _searchText));
+        if (_role.HasValue)
+            _chips.Add(new FilterChip(RoleChipKey, RoleChipTexts[_role.Value]));
+        if (_status == StatusActive)
+            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: فعال"));
+        if (_status == StatusInactive)
+            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: غیرفعال"));
+    }
+    #endregion
+
+    #region actions
+    // The confirmation is a MudDialog call, one of the allowed async exceptions.
+    private async Task ConfirmDeactivate(PersonViewModel item)
+    {
+        var message = string.Format(System.Globalization.CultureInfo.InvariantCulture, DeactivateMessageFormat, item.FullName);
+        if (!await ConfirmDialog.Show(DialogService, DeactivateTitle, message, DeactivateButtonText, Color.Error, Icons.Material.Rounded.Block))
+            return;
+
+        Notifier.ShowResult(PersonApplication.Deactivate(item.Id));
+        await Reload();
+    }
+
+    private Task Activate(PersonViewModel item)
+    {
+        Notifier.ShowResult(PersonApplication.Activate(item.Id));
+        return Reload();
+    }
+    #endregion
+
+    #region display
+    private string RowClass(PersonViewModel item, int index) => item.IsActive ? string.Empty : "ws-row--inactive";
+    #endregion
+}

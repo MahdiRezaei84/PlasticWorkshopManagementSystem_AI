@@ -1,0 +1,22 @@
+@using Workshop.Application.Contracts.Person
+
+@* The roles of one person as small neutral badges, shared by the table and the phone cards. *@
+<span class="person-roles">
+    @if (Item.IsSupplier)
+    {
+        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.MoveToInbox">تأمین‌کننده</MudChip>
+    }
+    @if (Item.IsBuyer)
+    {
+        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.LocalShipping">خریدار</MudChip>
+    }
+    @if (Item.IsWorker)
+    {
+        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.Engineering">کارگر</MudChip>
+    }
+</span>
+
+@code {
+    [Parameter]
+    public PersonViewModel Item { get; set; }
+}

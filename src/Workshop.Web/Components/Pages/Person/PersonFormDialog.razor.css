@@ -1,0 +1,47 @@
+/* Person form. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+
+.person-form__group {
+    margin: 0;
+    padding: calc(var(--ws-space) * 1.5) calc(var(--ws-space) * 2) var(--ws-space);
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: var(--ws-radius-control);
+}
+
+.person-form__legend {
+    padding: 0 calc(var(--ws-space) / 2);
+    font-size: 0.8125rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.person-form__roles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 calc(var(--ws-space) * 2);
+}
+
+.person-form__hint,
+.person-form__error {
+    margin: calc(var(--ws-space) / 2) 0 0;
+    font-size: 0.75rem;
+}
+
+.person-form__hint {
+    color: var(--mud-palette-text-secondary);
+}
+
+.person-form__error {
+    color: var(--mud-palette-error);
+}
+
+.person-form__group ::deep .person-form__direction {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 calc(var(--ws-space) * 2);
+    margin-top: var(--ws-space);
+}
+
+/* Phone numbers read left to right, also in an RTL page. */
+.person-form__phone ::deep input {
+    direction: ltr;
+    text-align: right;
+}

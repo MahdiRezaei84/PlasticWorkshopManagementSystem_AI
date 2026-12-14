@@ -1,0 +1,10 @@
+/* Role badges of a person. Spacing on the 8 px grid (--ws-space). */
+.person-roles {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: calc(var(--ws-space) / 2);
+}
+
+.person-roles ::deep .mud-chip {
+    margin: 0;
+}

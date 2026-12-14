@@ -5,6 +5,9 @@ namespace Workshop.Application.Contracts.Person
     // PersonApplication turns it into the signed OpeningBalance of the person.
     public class CreatePerson
     {
+        // The three role check boxes have no single field, so their error is kept under this name.
+        public const string RolesFieldName = "Roles";
+
         public string FullName { get; set; }
         public string Phone { get; set; }
         public string Description { get; set; }

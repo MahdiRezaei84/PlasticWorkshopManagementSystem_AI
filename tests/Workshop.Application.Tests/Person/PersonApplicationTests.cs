@@ -86,7 +86,7 @@ namespace Workshop.Application.Tests.Person
 
             Assert.False(result.IsSucceeded);
             Assert.Equal(PersonMessages.CreateNoRole, result.Message);
-            Assert.Equal(PersonMessages.RoleRequired, result.FieldErrors[PersonValidator.RolesFieldName]);
+            Assert.Equal(PersonMessages.RoleRequired, result.FieldErrors[CreatePerson.RolesFieldName]);
             Assert.Empty(_context.Persons.ToList());
         }
 

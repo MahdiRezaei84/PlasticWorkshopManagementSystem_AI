@@ -1,0 +1,24 @@
+@using Workshop.Application.Contracts.Person
+
+@* Opening balance of one person (PRD §11.8): no minus sign, a label and a color instead.
+   Purple "طلب او" = we owe them, blue "طلب ما" = they owe us. Zero shows a quiet dash. *@
+@if (Item.OpeningBalanceAmount == 0)
+{
+    <span class="ws-amount ws-amount--empty">@EmptyText</span>
+}
+else
+{
+    <span class="@(Item.IsOpeningBalanceOwedToUs ? "person-balance ws-we-owed" : "person-balance ws-they-owed")">
+        <span class="person-balance__label">@(Item.IsOpeningBalanceOwedToUs ? WeAreOwedText : TheyAreOwedText)</span>
+        <MoneyText Value="Item.OpeningBalanceAmount" />
+    </span>
+}
+
+@code {
+    private const string EmptyText = "—";
+    private const string TheyAreOwedText = "طلب او";
+    private const string WeAreOwedText = "طلب ما";
+
+    [Parameter]
+    public PersonViewModel Item { get; set; }
+}
