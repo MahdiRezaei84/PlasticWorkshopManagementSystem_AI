@@ -1,0 +1,19 @@
+@* Empty state of the product types list, shared by the table (desktop) and the cards (phones). *@
+<EmptyState Icon="@Icons.Material.Rounded.Category"
+            Title="هنوز نوع محصولی اضافه نکرده‌اید."
+            Text="محصولاتی مثل کریستال، امپک یا پلی‌کربنات را اضافه کنید تا هنگام ثبت فروش و آسیاب انتخاب شوند."
+            AddText="افزودن نوع محصول"
+            OnAdd="OnAdd"
+            IsFiltered="IsFiltered"
+            OnClearFilters="OnClearFilters" />
+
+@code {
+    [Parameter]
+    public bool IsFiltered { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+}

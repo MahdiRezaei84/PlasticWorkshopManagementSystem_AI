@@ -1,0 +1,46 @@
+@inherits FormDialogBase
+@using Workshop.Application.Contracts.ProductType
+@inject IProductTypeApplication ProductTypeApplication
+
+@* Small add/edit modal of a product type (PRD §11.5). *@
+<FormDialogFrame Form="this">
+    <MudGrid Spacing="2">
+        <MudItem xs="12">
+            <MudTextField @bind-Value="_model.Name"
+                          Label="نام نوع محصول"
+                          Placeholder="مثلاً کریستال"
+                          Variant="Variant.Outlined"
+                          AutoFocus="true"
+                          Immediate="true"
+                          Error="HasError(nameof(CreateProductType.Name))"
+                          ErrorText="@ErrorFor(nameof(CreateProductType.Name))" />
+        </MudItem>
+    </MudGrid>
+</FormDialogFrame>
+
+@code {
+    private const string AddTitle = "افزودن نوع محصول";
+    private const string EditTitle = "ویرایش نوع محصول";
+
+    private EditProductType _model = new EditProductType();
+
+    public override string Title => IsEdit ? EditTitle : AddTitle;
+
+    protected override object FormModel => _model;
+
+    protected override void OnInitialized()
+    {
+        if (IsEdit)
+            _model = ProductTypeApplication.GetDetails(Id) ?? new EditProductType { Id = Id };
+
+        MarkAsUnchanged();
+    }
+
+    protected override OperationResult SaveForm()
+    {
+        if (IsEdit)
+            return ProductTypeApplication.Edit(_model);
+
+        return ProductTypeApplication.Create(_model);
+    }
+}

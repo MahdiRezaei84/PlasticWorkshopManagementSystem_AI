@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Workshop.Domain.ActivityTypeAgg;
+using Workshop.Domain.ProductTypeAgg;
 using Workshop.Infrastructure.Identity;
 
 namespace Workshop.Infrastructure
@@ -14,6 +15,7 @@ namespace Workshop.Infrastructure
     {
         #region dbsets
         public DbSet<ActivityType> ActivityTypes { get; set; }
+        public DbSet<ProductType> ProductTypes { get; set; }
         #endregion
 
         private readonly ICurrentUserService _currentUserService;

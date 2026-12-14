@@ -1,0 +1,28 @@
+@using Workshop.Application.Contracts.ProductType
+
+@* Row actions of one product type: Edit, then Deactivate (active rows) or Activate (inactive rows). *@
+@if (Item.IsActive)
+{
+    <RowActions InMenu="InMenu" OnEdit="OnEdit" OnDeactivate="OnDeactivate" />
+}
+else
+{
+    <RowActions InMenu="InMenu" OnEdit="OnEdit" OnActivate="OnActivate" />
+}
+
+@code {
+    [Parameter]
+    public ProductTypeViewModel Item { get; set; }
+
+    [Parameter]
+    public bool InMenu { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDeactivate { get; set; }
+
+    [Parameter]
+    public EventCallback OnActivate { get; set; }
+}
