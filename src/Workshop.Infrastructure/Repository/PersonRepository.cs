@@ -20,28 +20,24 @@ namespace Workshop.Infrastructure.Repository
         // The signed OpeningBalance is split into a positive amount and "they owe us", like the form shows it.
         public EditPerson GetDetails(long id)
         {
-            var person = _context.Persons.FirstOrDefault(x => x.Id == id);
-            if (person == null)
-                return null;
-
-            return new EditPerson
+            return _context.Persons.Select(x => new EditPerson
             {
-                Id = person.Id,
-                FullName = person.FullName,
-                Phone = person.Phone,
-                Description = person.Description,
-                IsSupplier = person.IsSupplier,
-                IsBuyer = person.IsBuyer,
-                IsWorker = person.IsWorker,
-                OpeningBalanceAmount = Math.Abs(person.OpeningBalance),
-                IsOpeningBalanceOwedToUs = person.OpeningBalance < 0,
-            };
+                Id = x.Id,
+                FullName = x.FullName,
+                Phone = x.Phone,
+                Description = x.Description,
+                IsSupplier = x.IsSupplier,
+                IsBuyer = x.IsBuyer,
+                IsWorker = x.IsWorker,
+                OpeningBalanceAmount = Math.Abs(x.OpeningBalance),
+                IsOpeningBalanceOwedToUs = x.OpeningBalance < 0,
+            }).FirstOrDefault(x => x.Id == id);
         }
         #endregion
 
         #region search
         // Filtering, sorting and paging are all done in the database, so the whole list is sorted, not only one page.
-        // Only the rows of one page are loaded, then turned into view models.
+        // Text is looked for in the name, the notes and the phone (the phone with 0-9 digits, as it is saved).
         public PagedResult<PersonViewModel> Search(PersonSearchModel searchModel)
         {
             var query = _context.Persons.AsQueryable();
@@ -49,7 +45,8 @@ namespace Workshop.Infrastructure.Repository
             if (!string.IsNullOrWhiteSpace(searchModel.Text))
             {
                 var phone = TextNormalizer.ToLatinDigits(searchModel.Text);
-                query = query.Where(x => x.FullName.Contains(searchModel.Text) || x.Phone.Contains(phone));
+                query = query.Where(x => x.FullName.Contains(searchModel.Text) || x.Description.Contains(searchModel.Text)
+                    || x.Phone.Contains(phone));
             }
 
             if (searchModel.Role == PersonRole.Supplier)
@@ -68,28 +65,27 @@ namespace Workshop.Infrastructure.Repository
             var page = Math.Max(searchModel.Page, PagingDefaults.FirstPage);
             var pageSize = Math.Clamp(searchModel.PageSize, 1, PagingDefaults.MaxPageSize);
 
-            var persons = Sort(query, searchModel)
+            var items = Sort(query, searchModel)
                 .Skip((page - 1) * pageSize)
                 .Take(pageSize)
+                .Select(x => new PersonViewModel
+                {
+                    Id = x.Id,
+                    FullName = x.FullName,
+                    Phone = x.Phone,
+                    Description = x.Description,
+                    IsSupplier = x.IsSupplier,
+                    IsBuyer = x.IsBuyer,
+                    IsWorker = x.IsWorker,
+                    OpeningBalanceAmount = Math.Abs(x.OpeningBalance),
+                    IsOpeningBalanceOwedToUs = x.OpeningBalance < 0,
+                    IsActive = x.IsActive,
+                    CreatedAt = PersianDate.ToPersianString(x.CreatedAt),
+                    CreatedBy = x.CreatedBy,
+                    UpdatedAt = x.UpdatedAt.HasValue ? PersianDate.ToPersianString(x.UpdatedAt.Value) : null,
+                    UpdatedBy = x.UpdatedBy,
+                })
                 .ToList();
-
-            var items = persons.Select(x => new PersonViewModel
-            {
-                Id = x.Id,
-                FullName = x.FullName,
-                Phone = x.Phone,
-                Description = x.Description,
-                IsSupplier = x.IsSupplier,
-                IsBuyer = x.IsBuyer,
-                IsWorker = x.IsWorker,
-                OpeningBalanceAmount = Math.Abs(x.OpeningBalance),
-                IsOpeningBalanceOwedToUs = x.OpeningBalance < 0,
-                IsActive = x.IsActive,
-                CreatedAt = PersianDate.ToPersianString(x.CreatedAt),
-                CreatedBy = x.CreatedBy,
-                UpdatedAt = x.UpdatedAt.HasValue ? PersianDate.ToPersianString(x.UpdatedAt.Value) : null,
-                UpdatedBy = x.UpdatedBy,
-            }).ToList();
 
             return new PagedResult<PersonViewModel>(items, totalCount, page, pageSize);
         }

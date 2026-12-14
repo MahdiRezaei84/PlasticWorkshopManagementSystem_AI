@@ -233,14 +233,16 @@ namespace Workshop.Application.Tests.Person
         }
 
         [Fact]
-        public void Search_ByText_MatchesNormalizedNameOrPhone()
+        public void Search_ByText_MatchesNormalizedNamePhoneOrNotes()
         {
             CreateAndGetId(new CreatePerson { FullName = "علی کریمی", Phone = "09121112233", IsSupplier = true });
             CreateAndGetId(new CreatePerson { FullName = "رضا احمدی", Phone = "09354445566", IsBuyer = true });
+            CreateAndGetId(new CreatePerson { FullName = "حسن", Description = "راننده کامیون", IsWorker = true });
 
             Assert.Equal("علی کریمی", Assert.Single(_application.Search(new PersonSearchModel { Text = "كريمي" }).Items).FullName);
             Assert.Equal("رضا احمدی", Assert.Single(_application.Search(new PersonSearchModel { Text = "۴۴۴۵" }).Items).FullName);
-            Assert.Equal(2, _application.Search(new PersonSearchModel { Text = " " }).TotalCount);
+            Assert.Equal("حسن", Assert.Single(_application.Search(new PersonSearchModel { Text = "كاميون" }).Items).FullName);
+            Assert.Equal(3, _application.Search(new PersonSearchModel { Text = " " }).TotalCount);
         }
 
         [Fact]
