@@ -150,6 +150,20 @@ namespace Workshop.Application.Tests.ProductType
         }
 
         [Fact]
+        public void GetActiveProductTypes_ReturnsActiveTypesByName()
+        {
+            CreateAndGetId("کریستال");
+            CreateAndGetId("امپک");
+            _application.Deactivate(CreateAndGetId("محصول قدیمی"));
+
+            var items = _application.GetActiveProductTypes();
+
+            Assert.Equal(2, items.Count);
+            Assert.Equal("امپک", items[0].Name);
+            Assert.Equal("کریستال", items[1].Name);
+        }
+
+        [Fact]
         public void Search_FiltersByNormalizedNameAndStatus()
         {
             CreateAndGetId("بدنه کریستال");

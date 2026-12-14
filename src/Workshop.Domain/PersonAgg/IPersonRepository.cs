@@ -8,5 +8,6 @@ namespace Workshop.Domain.PersonAgg
     {
         EditPerson GetDetails(long id);
         PagedResult<PersonViewModel> Search(PersonSearchModel searchModel);
+        List<PersonViewModel> GetActiveWorkers();
     }
 }

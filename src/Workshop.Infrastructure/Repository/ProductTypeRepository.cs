@@ -62,6 +62,23 @@ namespace Workshop.Infrastructure.Repository
         }
         #endregion
 
+        #region get active product types
+        // For the dropdowns of other forms (e.g. the worker activity form): active types only, by name.
+        public List<ProductTypeViewModel> GetActiveProductTypes()
+        {
+            return _context.ProductTypes
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .Select(x => new ProductTypeViewModel
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    IsActive = x.IsActive,
+                })
+                .ToList();
+        }
+        #endregion
+
         #region sort
         // Without a chosen column: active types first, then by name. Id is the last key so paging is stable.
         private static IOrderedQueryable<ProductType> Sort(IQueryable<ProductType> query, ProductTypeSearchModel searchModel)

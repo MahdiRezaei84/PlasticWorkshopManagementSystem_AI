@@ -8,5 +8,6 @@ namespace Workshop.Domain.ProductTypeAgg
     {
         EditProductType GetDetails(long id);
         PagedResult<ProductTypeViewModel> Search(ProductTypeSearchModel searchModel);
+        List<ProductTypeViewModel> GetActiveProductTypes();
     }
 }

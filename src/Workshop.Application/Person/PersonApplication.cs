@@ -132,5 +132,12 @@ namespace Workshop.Application
             return _personRepository.Search(searchModel);
         }
         #endregion
+
+        #region get active workers
+        public List<PersonViewModel> GetActiveWorkers()
+        {
+            return _personRepository.GetActiveWorkers();
+        }
+        #endregion
     }
 }

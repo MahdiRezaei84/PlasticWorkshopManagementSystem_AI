@@ -103,5 +103,12 @@ namespace Workshop.Application
             return _productTypeRepository.Search(searchModel);
         }
         #endregion
+
+        #region get active product types
+        public List<ProductTypeViewModel> GetActiveProductTypes()
+        {
+            return _productTypeRepository.GetActiveProductTypes();
+        }
+        #endregion
     }
 }

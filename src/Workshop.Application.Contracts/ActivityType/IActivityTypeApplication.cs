@@ -10,5 +10,6 @@ namespace Workshop.Application.Contracts.ActivityType
         OperationResult Activate(long id);
         EditActivityType GetDetails(long id);
         PagedResult<ActivityTypeViewModel> Search(ActivityTypeSearchModel searchModel);
+        List<ActivityTypeViewModel> GetActiveActivityTypes();
     }
 }

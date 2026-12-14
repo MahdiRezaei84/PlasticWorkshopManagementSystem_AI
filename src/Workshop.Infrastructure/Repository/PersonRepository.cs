@@ -91,6 +91,27 @@ namespace Workshop.Infrastructure.Repository
         }
         #endregion
 
+        #region get active workers
+        // For the worker dropdowns of other forms: active persons with the worker role only, by name.
+        public List<PersonViewModel> GetActiveWorkers()
+        {
+            return _context.Persons
+                .Where(x => x.IsActive && x.IsWorker)
+                .OrderBy(x => x.FullName)
+                .Select(x => new PersonViewModel
+                {
+                    Id = x.Id,
+                    FullName = x.FullName,
+                    Phone = x.Phone,
+                    IsSupplier = x.IsSupplier,
+                    IsBuyer = x.IsBuyer,
+                    IsWorker = x.IsWorker,
+                    IsActive = x.IsActive,
+                })
+                .ToList();
+        }
+        #endregion
+
         #region sort
         // Without a chosen column: active persons first, then by name. Id is the last key so paging is stable.
         private static IOrderedQueryable<Person> Sort(IQueryable<Person> query, PersonSearchModel searchModel)

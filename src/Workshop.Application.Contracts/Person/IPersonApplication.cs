@@ -10,5 +10,6 @@ namespace Workshop.Application.Contracts.Person
         OperationResult Activate(long id);
         EditPerson GetDetails(long id);
         PagedResult<PersonViewModel> Search(PersonSearchModel searchModel);
+        List<PersonViewModel> GetActiveWorkers();
     }
 }

@@ -8,5 +8,6 @@ namespace Workshop.Domain.ActivityTypeAgg
     {
         EditActivityType GetDetails(long id);
         PagedResult<ActivityTypeViewModel> Search(ActivityTypeSearchModel searchModel);
+        List<ActivityTypeViewModel> GetActiveActivityTypes();
     }
 }

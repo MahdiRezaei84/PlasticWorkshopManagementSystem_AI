@@ -8,6 +8,7 @@ using Workshop.Domain.AdvanceTypeAgg;
 using Workshop.Domain.ExpenseTypeAgg;
 using Workshop.Domain.PersonAgg;
 using Workshop.Domain.ProductTypeAgg;
+using Workshop.Domain.WorkerActivityAgg;
 using Workshop.Infrastructure.Identity;
 
 namespace Workshop.Infrastructure
@@ -22,6 +23,7 @@ namespace Workshop.Infrastructure
         public DbSet<AdvanceType> AdvanceTypes { get; set; }
         public DbSet<ExpenseType> ExpenseTypes { get; set; }
         public DbSet<Person> Persons { get; set; }
+        public DbSet<WorkerActivity> WorkerActivities { get; set; }
         #endregion
 
         private readonly ICurrentUserService _currentUserService;
@@ -47,6 +49,9 @@ namespace Workshop.Infrastructure
         }
 
         #region fill audit and soft delete fields
+        // Added row: CreatedAt/By. Changed row: UpdatedAt/By.
+        // A transaction whose Delete() was just called (IsDeleted is true but DeletedAt is still empty) gets
+        // DeletedAt/By instead of UpdatedAt/By. A removed transaction is never really deleted: it becomes a soft delete.
         private void FillAuditAndSoftDeleteFields()
         {
             var userName = _currentUserService.UserName;
@@ -57,7 +62,12 @@ namespace Workshop.Infrastructure
                     entry.Entity.SetCreated(userName);
 
                 if (entry.State == EntityState.Modified)
-                    entry.Entity.SetUpdated(userName);
+                {
+                    if (entry.Entity is ISoftDeletable deletedNow && deletedNow.IsDeleted && !deletedNow.DeletedAt.HasValue)
+                        deletedNow.SetDeleted(userName);
+                    else
+                        entry.Entity.SetUpdated(userName);
+                }
 
                 if (entry.State == EntityState.Deleted && entry.Entity is ISoftDeletable softDeletable)
                 {

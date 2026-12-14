@@ -2,7 +2,8 @@
 @using Workshop.Application.Contracts.ActivityType
 @inject IActivityTypeApplication ActivityTypeApplication
 
-@* Small add/edit modal of an activity type (PRD §11.5). The rate is per kilogram and may stay empty (e.g. bonus). *@
+@* Small add/edit modal of an activity type (PRD §11.5). The rate is per kilogram and may stay empty (e.g. bonus).
+   "Needs product type" makes the product type required on activities of this type (e.g. grinding). *@
 <FormDialogFrame Form="this">
     <MudGrid Spacing="2">
         <MudItem xs="12">
@@ -29,6 +30,12 @@
                              HelperText="برای کاری که نرخ کیلویی ندارد (مثل پاداش) خالی بگذارید."
                              Error="HasError(nameof(CreateActivityType.DefaultRatePerKg))"
                              ErrorText="@ErrorFor(nameof(CreateActivityType.DefaultRatePerKg))" />
+        </MudItem>
+        <MudItem xs="12">
+            <MudCheckBox @bind-Value="_model.NeedsProductType" Color="Color.Primary" Label="نیاز به نوع محصول دارد" />
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                مثلاً آسیاب: در ثبت فعالیت، انتخاب نوع محصول (کریستال، امپک، …) اجباری می‌شود.
+            </MudText>
         </MudItem>
     </MudGrid>
 </FormDialogFrame>

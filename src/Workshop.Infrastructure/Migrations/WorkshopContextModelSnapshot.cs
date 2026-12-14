@@ -197,6 +197,9 @@ namespace Workshop.Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<bool>("NeedsProductType")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -219,7 +222,8 @@ namespace Workshop.Infrastructure.Migrations
                             CreatedBy = "system",
                             DefaultRatePerKg = 4300m,
                             IsActive = true,
-                            Name = "تفکیک"
+                            Name = "تفکیک",
+                            NeedsProductType = false
                         });
                 });
 
@@ -394,6 +398,74 @@ namespace Workshop.Infrastructure.Migrations
                     b.ToTable("ProductTypes", (string)null);
                 });
 
+            modelBuilder.Entity("Workshop.Domain.WorkerActivityAgg.WorkerActivity", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("ActivityTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("Amount")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<long?>("ProductTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("RatePerKg")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int?>("Weight")
+                        .HasColumnType("int");
+
+                    b.Property<long>("WorkerId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivityTypeId");
+
+                    b.HasIndex("ProductTypeId");
+
+                    b.HasIndex("WorkerId", "Date");
+
+                    b.ToTable("WorkerActivities", (string)null);
+                });
+
             modelBuilder.Entity("Workshop.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.Property<long>("Id")
@@ -516,6 +588,32 @@ namespace Workshop.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Workshop.Domain.WorkerActivityAgg.WorkerActivity", b =>
+                {
+                    b.HasOne("Workshop.Domain.ActivityTypeAgg.ActivityType", "ActivityType")
+                        .WithMany()
+                        .HasForeignKey("ActivityTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Workshop.Domain.ProductTypeAgg.ProductType", "ProductType")
+                        .WithMany()
+                        .HasForeignKey("ProductTypeId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Workshop.Domain.PersonAgg.Person", "Worker")
+                        .WithMany()
+                        .HasForeignKey("WorkerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("ActivityType");
+
+                    b.Navigation("ProductType");
+
+                    b.Navigation("Worker");
                 });
 
             modelBuilder.Entity("Workshop.Infrastructure.Identity.ApplicationUser", b =>

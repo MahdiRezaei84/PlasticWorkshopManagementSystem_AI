@@ -27,7 +27,7 @@ namespace Workshop.Application
             if (operation.FieldErrors.Count > 0)
                 return operation.Failed(ActivityTypeMessages.CreateFormHasErrors);
 
-            var activityType = new ActivityType(name, RoundRate(command.DefaultRatePerKg));
+            var activityType = new ActivityType(name, RoundRate(command.DefaultRatePerKg), command.NeedsProductType);
             _activityTypeRepository.Create(activityType);
             _activityTypeRepository.SaveChanges();
 
@@ -52,7 +52,7 @@ namespace Workshop.Application
             if (operation.FieldErrors.Count > 0)
                 return operation.Failed(ActivityTypeMessages.EditFormHasErrors);
 
-            activityType.Edit(name, RoundRate(command.DefaultRatePerKg));
+            activityType.Edit(name, RoundRate(command.DefaultRatePerKg), command.NeedsProductType);
             _activityTypeRepository.SaveChanges();
 
             return operation.Succeeded(ActivityTypeMessages.EditSucceeded);
@@ -104,6 +104,13 @@ namespace Workshop.Application
         {
             searchModel.Name = TextNormalizer.Normalize(searchModel.Name);
             return _activityTypeRepository.Search(searchModel);
+        }
+        #endregion
+
+        #region get active activity types
+        public List<ActivityTypeViewModel> GetActiveActivityTypes()
+        {
+            return _activityTypeRepository.GetActiveActivityTypes();
         }
         #endregion
 

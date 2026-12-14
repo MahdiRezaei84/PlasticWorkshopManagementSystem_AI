@@ -24,6 +24,7 @@ namespace Workshop.Infrastructure.Repository
                 Id = x.Id,
                 Name = x.Name,
                 DefaultRatePerKg = x.DefaultRatePerKg,
+                NeedsProductType = x.NeedsProductType,
             }).FirstOrDefault(x => x.Id == id);
         }
         #endregion
@@ -52,6 +53,7 @@ namespace Workshop.Infrastructure.Repository
                     Id = x.Id,
                     Name = x.Name,
                     DefaultRatePerKg = x.DefaultRatePerKg,
+                    NeedsProductType = x.NeedsProductType,
                     IsActive = x.IsActive,
                     IsSystem = x.Id == ActivityTypeIds.Sorting,
                     CreatedAt = PersianDate.ToPersianString(x.CreatedAt),
@@ -62,6 +64,27 @@ namespace Workshop.Infrastructure.Repository
                 .ToList();
 
             return new PagedResult<ActivityTypeViewModel>(items, totalCount, page, pageSize);
+        }
+        #endregion
+
+        #region get active activity types
+        // For the dropdowns of other forms (e.g. the worker activity form): active types only, by name.
+        // The form also reads the default rate and the "needs product type" flag from here.
+        public List<ActivityTypeViewModel> GetActiveActivityTypes()
+        {
+            return _context.ActivityTypes
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .Select(x => new ActivityTypeViewModel
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    DefaultRatePerKg = x.DefaultRatePerKg,
+                    NeedsProductType = x.NeedsProductType,
+                    IsActive = x.IsActive,
+                    IsSystem = x.Id == ActivityTypeIds.Sorting,
+                })
+                .ToList();
         }
         #endregion
 

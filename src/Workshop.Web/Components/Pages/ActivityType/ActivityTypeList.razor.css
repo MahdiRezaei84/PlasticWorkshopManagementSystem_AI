@@ -37,3 +37,11 @@
 .activity-type__row--inactive .activity-type__row-name {
     color: var(--mud-palette-text-secondary);
 }
+
+.activity-type__needs-product {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 2);
+    font-size: 0.8125rem;
+    color: var(--mud-palette-text-secondary);
+}

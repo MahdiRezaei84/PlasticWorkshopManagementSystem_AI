@@ -66,6 +66,12 @@
                                     <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.Lock">سیستمی</MudChip>
                                 </MudTooltip>
                             }
+                            @if (context.Item.NeedsProductType)
+                            {
+                                <MudTooltip Text="@NeedsProductTypeTooltip">
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.Category">@NeedsProductTypeText</MudChip>
+                                </MudTooltip>
+                            }
                         </span>
                     </CellTemplate>
                 </PropertyColumn>
@@ -135,6 +141,13 @@
                                     }
                                 </span>
                                 <MoneyText Value="context.DefaultRatePerKg" Unit="@PerKgUnit" EmptyText="@NoRateText" />
+                                @if (context.NeedsProductType)
+                                {
+                                    <span class="activity-type__needs-product">
+                                        <MudIcon Icon="@Icons.Material.Rounded.Category" Size="Size.Small" />
+                                        @NeedsProductTypeText
+                                    </span>
+                                }
                             </div>
                             @if (!context.IsActive)
                             {
@@ -174,6 +187,8 @@
     private const string PerKgUnit = "تومان برای هر کیلو";
     private const string EmptyValueText = "—";
     private const string SystemTooltip = "این نوع فعالیت در فرم بار ورودی به کار می‌رود و غیرفعال نمی‌شود.";
+    private const string NeedsProductTypeText = "نیاز به نوع محصول";
+    private const string NeedsProductTypeTooltip = "در ثبت این فعالیت، انتخاب نوع محصول اجباری است.";
     private const string DeactivateTitle = "غیرفعال کردن نوع فعالیت";
     private const string DeactivateMessageFormat = "«{0}» غیرفعال شود؟ دیگر در فهرست‌های انتخاب نمی‌آید، ولی فعالیت‌های ثبت‌شده با آن می‌مانند. هر وقت بخواهید می‌توانید دوباره فعالش کنید.";
     private const string DeactivateButtonText = "غیرفعال کردن";

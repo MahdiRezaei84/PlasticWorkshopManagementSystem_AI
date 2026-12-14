@@ -109,6 +109,38 @@ namespace Workshop.Application.Tests.ActivityType
         }
 
         [Fact]
+        public void CreateAndEdit_NeedsProductType_IsSavedAndReadBack()
+        {
+            _application.Create(new CreateActivityType { Name = "آسیاب", DefaultRatePerKg = 5000, NeedsProductType = true });
+            var id = _context.ActivityTypes.Single(x => x.Name == "آسیاب").Id;
+
+            Assert.True(_application.GetDetails(id).NeedsProductType);
+            Assert.True(Search(new ActivityTypeSearchModel()).Items.Single(x => x.Id == id).NeedsProductType);
+            Assert.False(_application.GetDetails(ActivityTypeIds.Sorting).NeedsProductType);
+
+            _application.Edit(new EditActivityType { Id = id, Name = "آسیاب", DefaultRatePerKg = 5000, NeedsProductType = false });
+            Assert.False(_application.GetDetails(id).NeedsProductType);
+        }
+
+        [Fact]
+        public void GetActiveActivityTypes_ReturnsActiveTypesByName()
+        {
+            _application.Create(new CreateActivityType { Name = "بارگیری", DefaultRatePerKg = 2000 });
+            _application.Create(new CreateActivityType { Name = "آسیاب", DefaultRatePerKg = 5000, NeedsProductType = true });
+            _application.Create(new CreateActivityType { Name = "کار قدیمی" });
+            _application.Deactivate(_context.ActivityTypes.Single(x => x.Name == "کار قدیمی").Id);
+
+            var items = _application.GetActiveActivityTypes();
+
+            Assert.Equal(3, items.Count);
+            Assert.Equal("آسیاب", items[0].Name);
+            Assert.Equal("بارگیری", items[1].Name);
+            Assert.Equal("تفکیک", items[2].Name);
+            Assert.Equal(5000m, items[0].DefaultRatePerKg);
+            Assert.True(items[0].NeedsProductType);
+        }
+
+        [Fact]
         public void Edit_KeepingItsOwnName_IsNotADuplicate()
         {
             var result = _application.Edit(new EditActivityType { Id = ActivityTypeIds.Sorting, Name = "تفکیک", DefaultRatePerKg = 4300 });

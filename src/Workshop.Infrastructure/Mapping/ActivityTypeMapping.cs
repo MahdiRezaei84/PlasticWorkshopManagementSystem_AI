@@ -32,6 +32,7 @@ namespace Workshop.Infrastructure.Mapping
                 Id = ActivityTypeIds.Sorting,
                 Name = SortingName,
                 DefaultRatePerKg = (decimal?)SortingRatePerKg,
+                NeedsProductType = false,
                 IsActive = true,
                 CreatedAt = new DateTime(2026, 12, 13),
                 CreatedBy = SeedUserName,

@@ -5,6 +5,7 @@ namespace Workshop.Application.Contracts.ActivityType
         public long Id { get; set; }
         public string Name { get; set; }
         public decimal? DefaultRatePerKg { get; set; }
+        public bool NeedsProductType { get; set; }
         public bool IsActive { get; set; }
         public bool IsSystem { get; set; }
         public string CreatedAt { get; set; }

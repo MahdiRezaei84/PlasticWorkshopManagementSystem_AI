@@ -10,5 +10,6 @@ namespace Workshop.Application.Contracts.ProductType
         OperationResult Activate(long id);
         EditProductType GetDetails(long id);
         PagedResult<ProductTypeViewModel> Search(ProductTypeSearchModel searchModel);
+        List<ProductTypeViewModel> GetActiveProductTypes();
     }
 }

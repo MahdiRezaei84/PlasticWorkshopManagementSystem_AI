@@ -1,0 +1,101 @@
+using _0_Framework.Domain;
+using Workshop.Domain.ActivityTypeAgg;
+using Workshop.Domain.PersonAgg;
+using Workshop.Domain.ProductTypeAgg;
+
+namespace Workshop.Domain.WorkerActivityAgg
+{
+    // One job a worker did (grinding, loading, a bonus, ...) and the wage the workshop owes for it.
+    // By weight: Amount = Weight x RatePerKg. While the weight or the rate is not known, both may stay empty and so does
+    // Amount: the activity is "unfinalized" and counts as zero in the worker balance.
+    // Fixed amount (e.g. a bonus): no weight and no rate, only Amount.
+    // The amount is always calculated by WorkerActivityApplication; this class only keeps it.
+    // Activities are transactions: they are soft-deleted (IsDeleted) and can be restored.
+    public class WorkerActivity : EntityBase, ISoftDeletable
+    {
+        public const int DescriptionMaxLength = 500;
+
+        #region properties
+        public DateTime Date { get; private set; }
+        public long WorkerId { get; private set; }
+        public long ActivityTypeId { get; private set; }
+        public long? ProductTypeId { get; private set; }
+        public int? Weight { get; private set; }
+        public decimal? RatePerKg { get; private set; }
+        public decimal? Amount { get; private set; }
+        public string Description { get; private set; }
+        public bool IsDeleted { get; private set; }
+        public DateTime? DeletedAt { get; private set; }
+        public string DeletedBy { get; private set; }
+        public Person Worker { get; private set; }
+        public ActivityType ActivityType { get; private set; }
+        public ProductType ProductType { get; private set; }
+        #endregion
+
+        #region constructor
+        public WorkerActivity(DateTime date, long workerId, long activityTypeId, long? productTypeId, int? weight,
+            decimal? ratePerKg, decimal? amount, string description)
+        {
+            Date = date;
+            WorkerId = workerId;
+            ActivityTypeId = activityTypeId;
+            ProductTypeId = productTypeId;
+            Weight = weight;
+            RatePerKg = ratePerKg;
+            Amount = amount;
+            Description = description;
+            IsDeleted = false;
+        }
+        #endregion
+
+        #region edit
+        public void Edit(DateTime date, long workerId, long activityTypeId, long? productTypeId, int? weight,
+            decimal? ratePerKg, decimal? amount, string description)
+        {
+            Date = date;
+            WorkerId = workerId;
+            ActivityTypeId = activityTypeId;
+            ProductTypeId = productTypeId;
+            Weight = weight;
+            RatePerKg = ratePerKg;
+            Amount = amount;
+            Description = description;
+        }
+        #endregion
+
+        #region delete
+        // Only marks the row as deleted. WorkshopContext.SaveChanges then fills DeletedAt and DeletedBy.
+        public void Delete()
+        {
+            IsDeleted = true;
+        }
+        #endregion
+
+        #region restore
+        public void Restore()
+        {
+            IsDeleted = false;
+            DeletedAt = null;
+            DeletedBy = null;
+        }
+        #endregion
+
+        #region set deleted
+        // Called only by WorkshopContext.SaveChanges, with the current user's name.
+        public void SetDeleted(string userName)
+        {
+            IsDeleted = true;
+            DeletedAt = DateTime.Now;
+            DeletedBy = userName;
+        }
+        #endregion
+
+        #region is finalized
+        // Final = the wage amount is known.
+        public bool IsFinalized()
+        {
+            return Amount.HasValue;
+        }
+        #endregion
+    }
+}
