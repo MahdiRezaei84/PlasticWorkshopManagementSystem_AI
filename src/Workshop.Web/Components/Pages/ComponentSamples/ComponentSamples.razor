@@ -112,10 +112,10 @@
                          Hover="true"
                          Elevation="0">
                 <Columns>
-                    <PropertyColumn Property="x => x.PersonName" Title="شخص" />
+                    <PropertyColumn Property="x => x.PersonName" Title="شخص" CellClass="ws-grid__primary" />
                     <PropertyColumn Property="x => x.Date" Title="تاریخ" />
-                    <PropertyColumn Property="x => x.NetWeight" Title="وزن خالص" />
-                    <PropertyColumn Property="x => x.Amount" Title="مبلغ" />
+                    <PropertyColumn Property="x => x.NetWeight" Title="وزن خالص" HeaderClass="ws-grid__number" CellClass="ws-grid__number" />
+                    <PropertyColumn Property="x => x.Amount" Title="مبلغ" HeaderClass="ws-grid__number" CellClass="ws-grid__number" />
                     <TemplateColumn Title="@ListDefaults.ActionsColumnTitle"
                                     Sortable="false"
                                     StickyRight="true"

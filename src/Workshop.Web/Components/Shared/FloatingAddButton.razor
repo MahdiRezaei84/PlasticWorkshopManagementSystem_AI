@@ -1,9 +1,9 @@
-@* Floating "+" button (PRD §11.7): phones only, above the bottom navigation; replaces the header's "Add" button. *@
+@* Floating add button (PRD §11.7): phones only, a labelled pill centered above the bottom navigation;
+   replaces the header's "Add" button. The label says what is added, e.g. "افزودن نوع فعالیت". *@
 <MudFab Color="Color.Primary"
         StartIcon="@Icons.Material.Rounded.Add"
+        Label="@Label"
         Class="ws-fab"
-        aria-label="@Label"
-        title="@Label"
         OnClick="OnClick" />
 
 @code {

@@ -1,31 +1,39 @@
 /* Activity types list. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
 
-.activity-type__name,
-.activity-type__card-title {
+.activity-type__name {
     display: inline-flex;
     align-items: center;
     gap: var(--ws-space);
-    font-weight: 600;
 }
 
-.activity-type__card-title {
+/* Phone row: name above its rate; an inactive type shows its badge at the row's end. */
+.activity-type__row {
     display: flex;
-}
-
-.activity-type__card-meta {
-    display: flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: var(--ws-space);
-    margin-top: calc(var(--ws-space) / 2);
 }
 
-.activity-type__no-rate {
+.activity-type__row-main {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: calc(var(--ws-space) / 2);
+    min-width: 0;
+}
+
+.activity-type__row-name {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 2);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--mud-palette-text-primary);
+}
+
+.activity-type__row ::deep .activity-type__lock {
     color: var(--mud-palette-text-secondary);
-    font-size: 0.875rem;
 }
 
-/* An inactive type stays in the list but steps back visually. */
-.ws-list-surface ::deep .activity-type__row--inactive > .mud-table-cell:not(.ws-grid__actions) {
+.activity-type__row--inactive .activity-type__row-name {
     color: var(--mud-palette-text-secondary);
 }

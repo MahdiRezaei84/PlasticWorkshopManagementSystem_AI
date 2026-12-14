@@ -168,7 +168,10 @@
         min-height: var(--ws-touch-target);
     }
 
-/* ---------- Table (MudDataGrid with Class="ws-grid") ---------- */
+/* ---------- Table (MudDataGrid with Class="ws-grid") ----------
+   Reads like a clean ledger page: a quiet header over a firm rule, calm rows with thin dividers,
+   numbers aligned to the end. One visual language for row state: a thin bar on the row's start edge
+   (right in RTL) - green on hover, amber when unfinalized. */
 
 .ws-grid.mud-table {
     background: transparent;
@@ -176,50 +179,205 @@
     border-radius: 0;
 }
 
-.ws-grid .mud-table-head .mud-table-cell {
-    background: var(--mud-palette-background-gray);
-    color: var(--mud-palette-text-secondary);
-    font-weight: 600;
-    white-space: nowrap;
+/* Every column gets the same width: a fixed table layout shares the width equally between the columns,
+   so a long text column (e.g. name) cannot take the space of the others. */
+.ws-grid .mud-table-root {
+    table-layout: fixed;
+    width: 100%;
 }
 
-.ws-grid .mud-table-cell {
+/* Header */
+.ws-grid .mud-table-head .mud-table-cell {
+    height: 48px;
+    padding: 0 calc(var(--ws-space) * 2);
+    background: var(--mud-palette-surface);
+    border-bottom: 2px solid var(--mud-palette-lines-inputs);
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: normal;
+}
+
+.ws-grid .mud-table-head .column-header {
+    gap: calc(var(--ws-space) / 2);
+}
+
+.ws-grid .mud-table-head .sort-direction-icon {
+    color: var(--mud-palette-text-disabled);
+}
+
+/* The sorted column's title and arrow take the primary color, so the order of the list is visible at a glance. */
+.ws-grid .mud-table-head .mud-table-cell:has(.mud-direction-asc, .mud-direction-desc) {
+    color: var(--mud-palette-primary);
+}
+
+    .ws-grid .mud-table-head .mud-table-cell:has(.mud-direction-asc, .mud-direction-desc) .sort-direction-icon {
+        color: var(--mud-palette-primary);
+    }
+
+/* Body */
+.ws-grid .mud-table-body .mud-table-cell {
+    height: 60px;
+    padding: calc(var(--ws-space) * 1.25) calc(var(--ws-space) * 2);
+    border-bottom: 1px solid var(--mud-palette-table-lines);
+    color: var(--mud-palette-text-primary);
     font-variant-numeric: tabular-nums;
+}
+
+.ws-grid .mud-table-body .mud-table-row:last-child > .mud-table-cell {
+    border-bottom: none;
 }
 
 .ws-grid .mud-table-row {
     transition: background-color var(--ws-transition);
 }
 
-/* The "Actions" column: last (left in RTL), sticky, never wraps. */
-.ws-grid .ws-grid__actions {
-    width: 1%;
-    white-space: nowrap;
-    background: var(--mud-palette-surface);
-    box-shadow: inset -1px 0 0 var(--mud-palette-lines-default);
-}
-
-.ws-grid .mud-table-head .ws-grid__actions {
-    background: var(--mud-palette-background-gray);
-}
-
-.ws-grid .mud-table-row:hover .ws-grid__actions {
+.ws-grid .mud-table-body .mud-table-row:hover > .mud-table-cell {
     background: var(--mud-palette-table-hover);
 }
 
-/* Unfinalized rows: amber bar along the row's start (PRD §11.8). */
-.ws-grid .ws-row--unfinalized > .mud-table-cell:first-child {
+/* Row state bar on the start edge (right in RTL). */
+.ws-grid .mud-table-body .mud-table-row > .mud-table-cell:first-child {
+    transition: box-shadow var(--ws-transition), background-color var(--ws-transition);
+}
+
+.ws-grid .mud-table-body .mud-table-row:hover > .mud-table-cell:first-child {
+    box-shadow: inset -3px 0 0 var(--mud-palette-primary);
+}
+
+/* Unfinalized rows: amber bar, also on hover (PRD §11.8). */
+.ws-grid .mud-table-body .ws-row--unfinalized > .mud-table-cell:first-child,
+.ws-grid .mud-table-body .ws-row--unfinalized:hover > .mud-table-cell:first-child {
     box-shadow: inset -4px 0 0 var(--ws-unfinalized);
 }
 
-.ws-grid-pager {
-    border-top: 1px solid var(--mud-palette-lines-default);
+/* Inactive persons and types stay in the list but step back. */
+.ws-grid .mud-table-body .ws-row--inactive > .mud-table-cell:not(.ws-grid__actions) {
+    color: var(--mud-palette-text-secondary);
+}
+
+/* The main column of a list (name, person): heavier, so the eye finds the row by it. */
+.mud-data-grid.ws-grid .mud-table-body .mud-table-cell.ws-grid__primary {
+    font-weight: 600;
+}
+
+/* Number columns (weights, rates, amounts): aligned to the end (left in RTL) so digits line up under each other. */
+.mud-data-grid.ws-grid .mud-table-cell.ws-grid__number {
+    white-space: nowrap;
+    text-align: left;
+}
+
+.mud-data-grid.ws-grid .mud-table-cell.ws-grid__number .column-header {
+    justify-content: flex-end;
+}
+
+.mud-data-grid.ws-grid .mud-table-cell.ws-grid__number .sortable-column-header {
+    width: auto;
+}
+
+/* Short columns (status, date): kept on one line. */
+.mud-data-grid.ws-grid .mud-table-cell.ws-grid__fit {
+    white-space: nowrap;
+}
+
+/* The "Actions" column: last (left in RTL), sticky to that edge, centered, never wraps.
+   MudBlazor paints sticky cells grey and pins them to the right; here they match the row and stick to the left. */
+.mud-data-grid.ws-grid .mud-table-cell.ws-grid__actions {
+    inset-inline-start: auto;
+    inset-inline-end: 0;
+    white-space: nowrap;
+    text-align: center;
+    background-color: var(--mud-palette-surface);
+}
+
+.mud-data-grid.ws-grid .mud-table-body .mud-table-row:hover > .mud-table-cell.ws-grid__actions {
+    background-color: var(--mud-palette-table-hover);
+}
+
+.mud-data-grid.ws-grid .mud-table-cell.ws-grid__actions .column-header {
+    justify-content: center;
+}
+
+.ws-grid .ws-row-actions {
+    justify-content: center;
+    padding: calc(var(--ws-space) / 4);
+    border-radius: var(--ws-radius-pill);
+    opacity: 0.8;
+    transition: opacity var(--ws-transition), background-color var(--ws-transition);
+}
+
+.ws-grid .mud-table-body .mud-table-row:hover .ws-row-actions,
+.ws-grid .ws-row-actions:focus-within {
+    opacity: 1;
+    background: var(--mud-palette-surface);
+}
+
+/* Pager: one centered group under the table - page size, "1 to 10 of 42", then the page buttons. */
+.mud-table-pagination-toolbar.ws-grid-pager {
+    justify-content: center;
+    gap: calc(var(--ws-space) * 3);
+    min-height: 56px;
+    padding: var(--ws-space) calc(var(--ws-space) * 2);
+    border-top: 1px solid var(--mud-palette-table-lines);
+    color: var(--mud-palette-text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.ws-grid-pager .mud-table-pagination-spacer {
+    display: none;
+}
+
+.ws-grid-pager .mud-table-pagination-caption {
+    margin: 0;
+}
+
+/* The page-size choice sits next to its caption, as one pair. */
+.ws-grid-pager .mud-table-pagination-select {
+    margin-inline-start: calc(var(--ws-space) * -2);
+}
+
+.ws-grid-pager .mud-table-pagination-actions {
+    display: flex;
+    gap: calc(var(--ws-space) / 4);
 }
 
 .ws-row-actions {
     display: inline-flex;
     align-items: center;
     gap: calc(var(--ws-space) / 4);
+}
+
+/* ---------- Amount with its unit (e.g. ۴٬۳۰۰ تومان) ---------- */
+
+.ws-amount {
+    display: inline-flex;
+    align-items: baseline;
+    gap: calc(var(--ws-space) / 2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.ws-amount__value {
+    font-weight: 600;
+    color: var(--mud-palette-text-primary);
+}
+
+.ws-amount__unit {
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ws-amount--empty {
+    font-size: 0.8125rem;
+    color: var(--mud-palette-text-disabled);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ws-grid .mud-table-row,
+    .ws-grid .mud-table-body .mud-table-cell,
+    .ws-grid .ws-row-actions {
+        transition: none;
+    }
 }
 
 /* ---------- Empty state ---------- */
@@ -276,30 +434,47 @@
     background: var(--mud-palette-surface);
 }
 
-/* ---------- Mobile card list ---------- */
+/* ---------- Mobile list ----------
+   The phone version of the ledger: one sheet with rows split by thin lines (not separate floating cards),
+   so the list reads like the table it replaces. The row state bar works here too (amber = unfinalized). */
 
 .ws-card-list {
     display: flex;
     flex-direction: column;
-    gap: calc(var(--ws-space) * 1.5);
+}
+
+.ws-card-list__sheet {
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    background: var(--mud-palette-surface);
+    overflow: hidden;
 }
 
 .ws-list-card {
     position: relative;
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: var(--ws-space);
-    padding: calc(var(--ws-space) * 2);
-    border: 1px solid var(--mud-palette-lines-default);
-    border-radius: var(--ws-radius-surface);
-    background: var(--mud-palette-surface);
+    min-height: 72px;
+    padding: calc(var(--ws-space) * 1.5) calc(var(--ws-space) * 2);
+    padding-inline-end: var(--ws-space);
+    border-bottom: 1px solid var(--mud-palette-table-lines);
     cursor: pointer;
-    overflow: hidden;
     transition: background-color var(--ws-transition);
+    -webkit-tap-highlight-color: transparent;
 }
+
+    .ws-list-card:last-child {
+        border-bottom: none;
+    }
 
     .ws-list-card:active {
         background: var(--mud-palette-table-hover);
+    }
+
+    .ws-list-card:focus-visible {
+        outline: 2px solid var(--mud-palette-primary);
+        outline-offset: -2px;
     }
 
 .ws-list-card--unfinalized::before {
@@ -316,16 +491,21 @@
     min-width: 0;
 }
 
-.ws-list-card__actions .mud-icon-button {
-    min-width: var(--ws-touch-target);
-    min-height: var(--ws-touch-target);
+.ws-list-card__actions {
+    flex-shrink: 0;
 }
+
+    .ws-list-card__actions .mud-icon-button {
+        min-width: var(--ws-touch-target);
+        min-height: var(--ws-touch-target);
+    }
 
 .ws-card-list__more {
     min-height: var(--ws-touch-target);
+    margin-top: calc(var(--ws-space) * 1.5);
 }
 
-/* ---------- Floating "+" button (phones only) ---------- */
+/* ---------- Floating add button (phones only) ---------- */
 
 .ws-fab {
     display: none !important;
@@ -345,12 +525,25 @@
         display: none !important;
     }
 
+    /* A labelled pill centered above the bottom navigation: the one strong color on a phone list page. */
     .ws-fab {
         display: inline-flex !important;
         position: fixed !important;
-        inset-inline-start: calc(var(--ws-space) * 2);
+        inset-inline-start: 50% !important;
+        inset-inline-end: auto !important;
+        transform: translateX(50%);
+        width: auto !important;
         bottom: calc(var(--ws-bottom-nav-height) + env(safe-area-inset-bottom) + var(--ws-space) * 2);
         z-index: var(--mud-zindex-appbar);
+        min-height: 48px;
+        padding-inline: calc(var(--ws-space) * 2.5) !important;
+        border-radius: var(--ws-radius-pill) !important;
+        box-shadow: 0 6px 16px color-mix(in srgb, var(--mud-palette-primary) 35%, transparent) !important;
+    }
+
+    /* Room under the list so the add button never covers the last row. */
+    .ws-card-list {
+        padding-bottom: calc(var(--ws-space) * 9);
     }
 
     /* On phones the toolbar and chips sit on the page background, above the cards. */

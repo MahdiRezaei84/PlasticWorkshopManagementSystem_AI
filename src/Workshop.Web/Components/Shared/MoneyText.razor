@@ -1,0 +1,26 @@
+@* An amount with its unit, e.g. ۴٬۳۰۰ تومان (PRD §11.8): the number stands out, the unit is small and grey.
+   When there is no value, EmptyText is shown in a quiet color. *@
+@if (Value.HasValue)
+{
+    <span class="ws-amount">
+        <span class="ws-amount__value">@PersianNumber.Format(decimal.ToInt64(Value.Value))</span>
+        <span class="ws-amount__unit">@Unit</span>
+    </span>
+}
+else
+{
+    <span class="ws-amount ws-amount--empty">@EmptyText</span>
+}
+
+@code {
+    private const string TomanUnit = "تومان";
+
+    [Parameter]
+    public decimal? Value { get; set; }
+
+    [Parameter]
+    public string Unit { get; set; } = TomanUnit;
+
+    [Parameter]
+    public string EmptyText { get; set; }
+}

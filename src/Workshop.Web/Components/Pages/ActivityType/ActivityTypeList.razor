@@ -50,12 +50,13 @@
                      @ref="_grid"
                      ServerData="LoadGridData"
                      SortMode="SortMode.Single"
+                     ShowColumnOptions="false"
                      Class="ws-grid"
                      RowClassFunc="RowClass"
                      Hover="true"
                      Elevation="0">
             <Columns>
-                <PropertyColumn Property="x => x.Name" Title="نام">
+                <PropertyColumn Property="x => x.Name" Title="نام" CellClass="ws-grid__primary">
                     <CellTemplate>
                         <span class="activity-type__name">
                             @context.Item.Name
@@ -68,15 +69,27 @@
                         </span>
                     </CellTemplate>
                 </PropertyColumn>
-                <PropertyColumn Property="x => x.DefaultRatePerKg" Title="نرخ پیش‌فرض هر کیلوگرم">
+                <PropertyColumn Property="x => x.DefaultRatePerKg" Title="نرخ پیش‌فرض هر کیلوگرم" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
                     <CellTemplate>
-                        <span class="@RateClass(context.Item)">@FormatRate(context.Item)</span>
+                        <MoneyText Value="context.Item.DefaultRatePerKg" EmptyText="@NoRateText" />
                     </CellTemplate>
                 </PropertyColumn>
-                <TemplateColumn Title="وضعیت" Sortable="false">
+                <TemplateColumn Title="وضعیت" Sortable="false" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit">
                     <CellTemplate>
                         <StatusChip IsActive="context.Item.IsActive" />
                     </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="تاریخ ایجاد" Sortable="false">
+                    <CellTemplate>@context.Item.CreatedAt</CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="ایجادکننده" Sortable="false">
+                    <CellTemplate>@(context.Item.CreatedBy ?? EmptyValueText)</CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="تاریخ ویرایش" Sortable="false">
+                    <CellTemplate>@(context.Item.UpdatedAt ?? EmptyValueText)</CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="ویرایش‌کننده" Sortable="false">
+                    <CellTemplate>@(context.Item.UpdatedBy ?? EmptyValueText)</CellTemplate>
                 </TemplateColumn>
                 <TemplateColumn Title="@ListDefaults.ActionsColumnTitle"
                                 Sortable="false"
@@ -112,16 +125,21 @@
             <ItemTemplate>
                 <ListCard OnClick="() => _launcher.OpenEdit(context.Id)">
                     <ChildContent>
-                        <div class="activity-type__card-title">
-                            <MudText Typo="Typo.subtitle1">@context.Name</MudText>
-                            @if (context.IsSystem)
+                        <div class="@(context.IsActive ? "activity-type__row" : "activity-type__row activity-type__row--inactive")">
+                            <div class="activity-type__row-main">
+                                <span class="activity-type__row-name">
+                                    @context.Name
+                                    @if (context.IsSystem)
+                                    {
+                                        <MudIcon Icon="@Icons.Material.Rounded.Lock" Size="Size.Small" Class="activity-type__lock" aria-label="@SystemTooltip" title="@SystemTooltip" />
+                                    }
+                                </span>
+                                <MoneyText Value="context.DefaultRatePerKg" Unit="@PerKgUnit" EmptyText="@NoRateText" />
+                            </div>
+                            @if (!context.IsActive)
                             {
-                                <MudIcon Icon="@Icons.Material.Rounded.Lock" Size="Size.Small" aria-label="@SystemTooltip" title="@SystemTooltip" />
+                                <StatusChip IsActive="false" />
                             }
-                        </div>
-                        <div class="activity-type__card-meta">
-                            <span class="@RateClass(context)">@FormatRate(context)</span>
-                            <StatusChip IsActive="context.IsActive" />
                         </div>
                     </ChildContent>
                     <Actions>
@@ -153,7 +171,8 @@
     private const char SortSeparator = '-';
     private const string DescendingSuffix = "desc";
     private const string NoRateText = "بدون نرخ کیلویی";
-    private const string TomanText = "تومان";
+    private const string PerKgUnit = "تومان برای هر کیلو";
+    private const string EmptyValueText = "—";
     private const string SystemTooltip = "این نوع فعالیت در فرم بار ورودی به کار می‌رود و غیرفعال نمی‌شود.";
     private const string DeactivateTitle = "غیرفعال کردن نوع فعالیت";
     private const string DeactivateMessageFormat = "«{0}» غیرفعال شود؟ دیگر در فهرست‌های انتخاب نمی‌آید، ولی فعالیت‌های ثبت‌شده با آن می‌مانند. هر وقت بخواهید می‌توانید دوباره فعالش کنید.";
@@ -320,16 +339,6 @@
     #endregion
 
     #region display
-    private static string FormatRate(ActivityTypeViewModel item)
-    {
-        if (!item.DefaultRatePerKg.HasValue)
-            return NoRateText;
-
-        return PersianNumber.Format(decimal.ToInt64(item.DefaultRatePerKg.Value)) + " " + TomanText;
-    }
-
-    private static string RateClass(ActivityTypeViewModel item) => item.DefaultRatePerKg.HasValue ? "ws-tabular" : "activity-type__no-rate";
-
-    private string RowClass(ActivityTypeViewModel item, int index) => item.IsActive ? string.Empty : "activity-type__row--inactive";
+    private string RowClass(ActivityTypeViewModel item, int index) => item.IsActive ? string.Empty : "ws-row--inactive";
     #endregion
 }

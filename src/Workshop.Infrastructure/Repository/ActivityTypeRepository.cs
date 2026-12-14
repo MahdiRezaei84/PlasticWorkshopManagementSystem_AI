@@ -54,6 +54,10 @@ namespace Workshop.Infrastructure.Repository
                     DefaultRatePerKg = x.DefaultRatePerKg,
                     IsActive = x.IsActive,
                     IsSystem = x.Id == ActivityTypeIds.Sorting,
+                    CreatedAt = PersianDate.ToPersianString(x.CreatedAt),
+                    CreatedBy = x.CreatedBy,
+                    UpdatedAt = x.UpdatedAt.HasValue ? PersianDate.ToPersianString(x.UpdatedAt.Value) : null,
+                    UpdatedBy = x.UpdatedBy,
                 })
                 .ToList();
 

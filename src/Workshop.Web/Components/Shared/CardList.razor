@@ -1,5 +1,5 @@
 @typeparam TItem
-@* Mobile list (PRD §11.7): cards instead of a table, skeleton while the first page loads,
+@* Mobile list (PRD §11.7): rows on one sheet instead of a table, skeleton while the first page loads,
    the page's empty state when there is nothing, and "Show more" instead of page numbers. *@
 <div class="ws-card-list">
     @if (IsLoading && (Items is null || Items.Count == 0))
@@ -12,10 +12,12 @@
     }
     else
     {
-        @foreach (var item in Items)
-        {
-            @ItemTemplate(item)
-        }
+        <div class="ws-card-list__sheet">
+            @foreach (var item in Items)
+            {
+                @ItemTemplate(item)
+            }
+        </div>
 
         @if (HasMore)
         {

@@ -7,5 +7,9 @@ namespace Workshop.Application.Contracts.ActivityType
         public decimal? DefaultRatePerKg { get; set; }
         public bool IsActive { get; set; }
         public bool IsSystem { get; set; }
+        public string CreatedAt { get; set; }
+        public string CreatedBy { get; set; }
+        public string UpdatedAt { get; set; }
+        public string UpdatedBy { get; set; }
     }
 }
