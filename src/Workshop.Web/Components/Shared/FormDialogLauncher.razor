@@ -110,10 +110,13 @@
         });
     }
 
+    // DefaultFocus.None: MudDialog would otherwise move the focus to the dialog box itself, taking it away from the
+    // first field (AutoFocus); then Esc and Ctrl+Enter never reach FormDialogFrame.
     private DialogOptions CreateOptions()
     {
         return new DialogOptions
         {
+            DefaultFocus = DefaultFocus.None,
             MaxWidth = ToMaxWidth(Size),
             FullWidth = true,
             BackdropClick = false,

@@ -1,4 +1,5 @@
 @inherits FormDialogBase
+@using System.Globalization
 @using Workshop.Application.Contracts.Person
 @inject IPersonApplication PersonApplication
 
@@ -53,18 +54,22 @@
         <MudItem xs="12">
             <fieldset class="person-form__group">
                 <legend class="person-form__legend">ماندهٔ اول دوره (از دفتر کاغذی)</legend>
-                <MudNumericField T="decimal"
-                                 @bind-Value="_model.OpeningBalanceAmount"
-                                 Label="مبلغ"
-                                 Variant="Variant.Outlined"
-                                 Adornment="Adornment.End"
-                                 AdornmentText="تومان"
-                                 HideSpinButtons="true"
-                                 InputMode="InputMode.numeric"
-                                 Immediate="true"
-                                 HelperText="اگر حسابی از قبل ندارد، صفر بگذارید."
-                                 Error="HasError(nameof(CreatePerson.OpeningBalanceAmount))"
-                                 ErrorText="@ErrorFor(nameof(CreatePerson.OpeningBalanceAmount))" />
+                <div data-ws-amount>
+                    <MudNumericField T="decimal"
+                                     @bind-Value="_model.OpeningBalanceAmount"
+                                     Label="مبلغ"
+                                     Format="@AmountFormat"
+                                     Culture="@CultureInfo.InvariantCulture"
+                                     Variant="Variant.Outlined"
+                                     Adornment="Adornment.End"
+                                     AdornmentText="تومان"
+                                     HideSpinButtons="true"
+                                     InputMode="InputMode.numeric"
+                                     Immediate="true"
+                                     HelperText="اگر حسابی از قبل ندارد، صفر بگذارید."
+                                     Error="HasError(nameof(CreatePerson.OpeningBalanceAmount))"
+                                     ErrorText="@ErrorFor(nameof(CreatePerson.OpeningBalanceAmount))" />
+                </div>
                 <MudRadioGroup T="bool" @bind-Value="_model.IsOpeningBalanceOwedToUs" Class="person-form__direction">
                     <MudRadio T="bool" Value="false" Color="Color.Tertiary">طلب او (ما به او بدهکاریم)</MudRadio>
                     <MudRadio T="bool" Value="true" Color="Color.Info">طلب ما (او به ما بدهکار است)</MudRadio>
@@ -87,6 +92,10 @@
 @code {
     private const string AddTitle = "افزودن شخص";
     private const string EditTitle = "ویرایش شخص";
+
+    // The amount shows a comma every three digits, e.g. 10,400,000: js/amount-input.js adds them while typing
+    // (data-ws-amount), this format keeps them when the value is shown again; the invariant culture reads them back.
+    private const string AmountFormat = "N0";
 
     private EditPerson _model = new EditPerson();
 
