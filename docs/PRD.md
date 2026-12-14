@@ -258,6 +258,7 @@ WorkerBalance = OpeningBalance + Sum(WorkerActivity.Amount) - Sum(WorkerAdvance.
 - **Sign:** positive means we owe them, negative means they owe us. Pages never show a minus sign; the number is shown with a different label and color.
 - **Opening balance:** each person's and worker's receivable or debt from the paper notebook is entered once in `OpeningBalance` on launch day.
 - **Unfinalized load:** a load whose price or waste is not yet set has no amount and counts as zero in the formula. The person page warns that the balance is not final.
+- **Unfinalized worker activity:** an activity whose rate is not known yet (weight recorded, rate empty) has no amount and counts as zero in the worker balance. The wage ledger and the workers list warn that the balance is not final.
 - **Balance brought forward:** statements are shown with a date filter. The first row is "… owed from previous account", calculated with the same formula over transactions before the start date and not stored. There is no fiscal period table.
 - **Discount:** the forgiven remainder when settling an account with a person is a Payment row with `Method = Discount`; the load amount is not touched. Discount rows are not counted in money reports.
 - **Rounding:** weights and amounts are integers. Percentage waste weight and every calculated amount are rounded to an integer with `MidpointRounding.AwayFromZero`; example: 5% of 695 = 35 kg waste, 660 kg payable.
@@ -319,8 +320,8 @@ The same fields as IncomingLoad (with "loss" instead of "waste"), plus `ProductT
 | ActivityTypeId | long | Activity type |
 | ProductTypeId | long? | Only for manual grinding |
 | Weight | int? | Weight |
-| RatePerKg | decimal(18,0)? | Rate at the time of recording |
-| Amount | decimal(18,0) | Wage amount; always filled |
+| RatePerKg | decimal(18,0)? | Rate at the time of recording; empty when the rate is not known yet |
+| Amount | decimal(18,0)? | Wage amount; empty only while the rate is not set (unfinalized activity) |
 | IncomingLoadId | long? | When created from the incoming load form |
 | OutgoingLoadId | long? | When created from the sale form |
 | Description | string? | Notes |
@@ -407,24 +408,28 @@ All lists (incoming loads, sales, payments and receipts, expenses, activities an
 - Waste deduction: none, manual (kg), percentage. "No deduction" is different from "not determined".
 - Price and waste are set at recording time or later. A load is final when both are set.
 - `TotalAmount` is calculated automatically but can be corrected manually.
-- "Unloading worker" dropdown: selecting a worker creates a WorkerActivity of type "Sorting" with the net weight and the default rate; both are saved with one `SaveChanges`.
+- "Unloading worker" dropdown: selecting a worker creates a WorkerActivity of type "Sorting" with the net weight and the default rate; both are saved with one `SaveChanges`. If the rate is left empty (or the type has no default rate), the activity is saved unfinalized.
 
 ### Sale
 
 - Loss works like the incoming load's waste; the price can also be set later.
 - The checkbox "This sale has worker wages" reveals three inputs: worker, activity type, rate (default, editable). A WorkerActivity with `OutgoingLoadId` is created.
 - Wages are based on net weight, not weight after waste or loss.
+- The wage rate may be left empty; the activity is then saved unfinalized and its rate is set later.
 
 ### Load Finalization
 
-- Choose a type (incoming load or sale) and a person, and show the unfinalized loads.
+- Choose a type (incoming load, sale or worker activity) and a person, and show the unfinalized loads.
+- **Worker activity:** choose an activity type (and optionally a worker), show the unfinalized activities, and apply one rate to all or selected activities; each amount is recalculated as weight × rate.
 - Apply waste and price to all or selected loads (e.g. 3 loads at one price, 5 at another). Manual waste in kg is per load.
 - Single finalization from the load's edit modal is also possible.
 
 ### Worker Activity
 
 - Three ways to record: from the incoming load form (sorting), from the sale form (checkbox), from the separate worker activity modal (any other job, including bonus).
-- Either weight and rate both, with amount = weight × rate, or neither and the amount entered directly.
+- Three ways to fill the amount: weight and rate both, with amount = weight × rate; weight without rate, when the rate is not known yet (the activity is saved **unfinalized** with no amount); or neither, with the amount entered directly. A rate without a weight is an error.
+- An unfinalized activity is shown with an amber bar, a "rate not set" badge and a "Set rate" button that opens its edit modal; setting the rate recalculates the amount. Many activities can be finalized at once on the finalization page.
+- Activities created from an incoming load or a sale follow the same rule when their rate is left empty.
 - Product type only for manual grinding; an activity created from a sale reads the product type from the sale itself.
 - Editing or deleting the related load also edits or deletes the activity.
 - Changing a default rate does not affect earlier activities.
@@ -448,7 +453,7 @@ All lists (incoming loads, sales, payments and receipts, expenses, activities an
 ### Statements
 
 - **Person:** summary at the top (current balance, warning about unfinalized loads), date filter (1 month, 3 months, this year, all; default 3 months), "brought forward" row, debit, credit and balance columns, paging by 20 rows with the previous balance at the top of each page.
-- **Worker:** wage ledger with the same structure, plus "Record activity" and "Record advance" buttons that open modals.
+- **Worker:** wage ledger with the same structure, plus "Record activity" and "Record advance" buttons that open modals, and a warning about unfinalized activities.
 
 ### Settings
 
@@ -482,6 +487,7 @@ After **every operation** the user sees a clear message. Messages are defined in
 | Delete incoming load | Incoming load deleted. | Deleting the incoming load failed. Please try again. |
 | Restore | Incoming load restored. | Restoring the incoming load failed. |
 | Finalization | 3 loads finalized successfully. | Finalization failed: no load selected. |
+| Finalize worker activities | 5 activities finalized successfully. | Finalization failed: no activity selected. |
 | Record sale | Recording the sale completed successfully. | Recording the sale failed: select a product type. |
 | Record payment | Recording the payment completed successfully. | Recording the payment failed: amount must be greater than zero. |
 | Edit payment | Editing the payment completed successfully. | Editing the payment failed: … |
@@ -586,7 +592,7 @@ Every list page has this fixed order:
 | Eye | Details | Opens the details panel (11.6). For a person it goes to the statement, for a worker to the wage ledger. |
 | Pencil | Edit | Opens the edit modal for that row. |
 | Trash (red) | Delete | Confirmation dialog, then soft delete with a "Restore" Snackbar. For persons and types it is "Deactivate". |
-| Tag (amber) | Set price | Only on unfinalized loads; opens that load's edit modal. |
+| Tag (amber) | Set price / Set rate | Only on unfinalized loads (Set price) and unfinalized worker activities (Set rate); opens that record's edit modal. |
 
 - All icon-only buttons have a Tooltip and `aria-label`.
 - If a row has more than three actions, the three main ones are visible and the rest go into a "⋮" menu.
@@ -636,7 +642,7 @@ The "Details" icon opens a read-only panel: a side drawer from the left on deskt
 
 ### 11.8 Display and Behavior Rules
 
-- **Unfinalized loads:** amber bar along the row, a reason badge, a "Set price" button.
+- **Unfinalized loads:** amber bar along the row, a reason badge, a "Set price" button. Unfinalized worker activities are shown the same way, with a "rate not set" badge and a "Set rate" button.
 - **Summary cards** above lists (e.g. today's loads, month total, pending loads).
 - **Amounts** with thousands separators and the unit "Toman"; weights with the unit "kg".
 - **Balance:** no minus sign, shown with a label and color; statement columns: debit, credit, balance.
@@ -724,11 +730,11 @@ Features are ordered by dependency: each feature only needs the features before 
 | --- | --- | --- | --- | --- |
 | T05 | Types and rates (settings) | `ActivityTypeAgg`, `ProductTypeAgg`, `AdvanceTypeAgg`, `ExpenseTypeAgg`; only the Sorting system row is seeded | Add, edit, deactivate/activate; protection of system rows | Four settings pages with a small modal |
 | T06 | Persons | `PersonAgg` | Add, edit, deactivate, search; role validation | List with filtering and sorting, small modal |
-| T07 | Worker activity | `WorkerActivityAgg` | Manual activity recording (weight × rate or direct amount), edit, delete and restore, search | Medium activity modal (from the wage ledger) |
-| T08 | Worker advances and wage ledger | `WorkerAdvanceAgg` | Advances, worker balance, wage ledger with "brought forward" | Worker list, wage ledger, small advance modal |
+| T07 | Worker activity | `WorkerActivityAgg` | Manual activity recording (weight × rate, weight without rate = unfinalized, or direct amount), edit, delete and restore, search, single "Set rate" | Medium activity modal (from the wage ledger) |
+| T08 | Worker advances and wage ledger | `WorkerAdvanceAgg` | Advances, worker balance (unfinalized activities count as zero), wage ledger with "brought forward" and unfinalized warning | Worker list, wage ledger, small advance modal |
 | T09 | Incoming loads | `IncomingLoadAgg` | Add, edit, delete and restore, waste and amount calculation, automatic creation of the sorting activity | List with summary cards, filtering and sorting; large modal with truck scale and live calculation; details panel |
 | T10 | Sales | `OutgoingLoadAgg` | Like incoming loads with loss, product type and optional worker wage | List, large modal, details panel |
-| T11 | Load finalization | — | Batch and single finalization of incoming loads and sales | Finalization page and links from warnings |
+| T11 | Load finalization | — | Batch and single finalization of incoming loads and sales; batch rate for unfinalized worker activities | Finalization page and links from warnings |
 | T12 | Payments and receipts | `PaymentAgg` | Payment/receipt, person balance calculation, discount, direct transfer, delete and restore | List, payment/receipt modal, direct-transfer modal |
 | T13 | Person statement | — | Statement with date filter, "brought forward", running balance per row, paging, unfinalized load warning | Statement page |
 | T14 | Expenses | `ExpenseAgg` | Add, edit, delete and restore, month total | List and small modal |
