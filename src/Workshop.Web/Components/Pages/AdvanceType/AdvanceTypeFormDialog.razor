@@ -1,0 +1,46 @@
+@inherits FormDialogBase
+@using Workshop.Application.Contracts.AdvanceType
+@inject IAdvanceTypeApplication AdvanceTypeApplication
+
+@* Small add/edit modal of a advance type (PRD §11.5). *@
+<FormDialogFrame Form="this">
+    <MudGrid Spacing="2">
+        <MudItem xs="12">
+            <MudTextField @bind-Value="_model.Name"
+                          Label="نام نوع مساعده"
+                          Placeholder="مثلاً خرید غذا"
+                          Variant="Variant.Outlined"
+                          AutoFocus="true"
+                          Immediate="true"
+                          Error="HasError(nameof(CreateAdvanceType.Name))"
+                          ErrorText="@ErrorFor(nameof(CreateAdvanceType.Name))" />
+        </MudItem>
+    </MudGrid>
+</FormDialogFrame>
+
+@code {
+    private const string AddTitle = "افزودن نوع مساعده";
+    private const string EditTitle = "ویرایش نوع مساعده";
+
+    private EditAdvanceType _model = new EditAdvanceType();
+
+    public override string Title => IsEdit ? EditTitle : AddTitle;
+
+    protected override object FormModel => _model;
+
+    protected override void OnInitialized()
+    {
+        if (IsEdit)
+            _model = AdvanceTypeApplication.GetDetails(Id) ?? new EditAdvanceType { Id = Id };
+
+        MarkAsUnchanged();
+    }
+
+    protected override OperationResult SaveForm()
+    {
+        if (IsEdit)
+            return AdvanceTypeApplication.Edit(_model);
+
+        return AdvanceTypeApplication.Create(_model);
+    }
+}

@@ -1,0 +1,19 @@
+@* Empty state of the advance types list, shared by the table (desktop) and the cards (phones). *@
+<EmptyState Icon="@Icons.Material.Rounded.Category"
+            Title="هنوز نوع مساعده‌ای اضافه نکرده‌اید."
+            Text="مواردی مثل خرید غذا، کارت شارژ، نقدی یا کارت‌به‌کارت را اضافه کنید تا هنگام ثبت مساعده کارگر انتخاب شوند."
+            AddText="افزودن نوع مساعده"
+            OnAdd="OnAdd"
+            IsFiltered="IsFiltered"
+            OnClearFilters="OnClearFilters" />
+
+@code {
+    [Parameter]
+    public bool IsFiltered { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+}

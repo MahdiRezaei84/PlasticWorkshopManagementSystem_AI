@@ -5,8 +5,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Workshop.Application;
 using Workshop.Application.Contracts.Account;
 using Workshop.Application.Contracts.ActivityType;
+using Workshop.Application.Contracts.AdvanceType;
 using Workshop.Application.Contracts.ProductType;
 using Workshop.Domain.ActivityTypeAgg;
+using Workshop.Domain.AdvanceTypeAgg;
 using Workshop.Domain.ProductTypeAgg;
 using Workshop.Domain.UserAgg;
 using Workshop.Infrastructure;
@@ -53,6 +55,11 @@ namespace Workshop.Infrastructure.Configuration
             #region productType
             services.AddTransient<IProductTypeRepository, ProductTypeRepository>();
             services.AddTransient<IProductTypeApplication, ProductTypeApplication>();
+            #endregion
+
+            #region advanceType
+            services.AddTransient<IAdvanceTypeRepository, AdvanceTypeRepository>();
+            services.AddTransient<IAdvanceTypeApplication, AdvanceTypeApplication>();
             #endregion
         }
     }
