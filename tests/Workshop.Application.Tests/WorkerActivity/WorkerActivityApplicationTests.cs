@@ -398,6 +398,28 @@ namespace Workshop.Application.Tests.WorkerActivity
         }
 
         [Fact]
+        public void Search_Deleted_ListsOnlyDeletedActivitiesOfTheWorker()
+        {
+            _application.Create(ByWeight(100, 2000));
+            _application.Create(ByWeight(200, 2000));
+            var other = ByWeight(300, 2000);
+            other.WorkerId = _otherWorkerId;
+            _application.Create(other);
+            var deletedId = _context.WorkerActivities.Single(x => x.Weight == 100).Id;
+            _application.Delete(deletedId);
+            _application.Delete(_context.WorkerActivities.Single(x => x.Weight == 300).Id);
+
+            var deleted = _application.Search(new WorkerActivitySearchModel { WorkerId = _workerId, IsDeleted = true });
+
+            var item = Assert.Single(deleted.Items);
+            Assert.Equal(deletedId, item.Id);
+            Assert.True(item.IsDeleted);
+            Assert.Equal("test", item.DeletedBy);
+            Assert.NotNull(item.DeletedAt);
+            Assert.Equal(1, _application.Search(new WorkerActivitySearchModel { WorkerId = _workerId }).TotalCount);
+        }
+
+        [Fact]
         public void DeleteOrRestore_UnknownOrNotDeleted_Fails()
         {
             _application.Create(ByWeight(100, 2000));

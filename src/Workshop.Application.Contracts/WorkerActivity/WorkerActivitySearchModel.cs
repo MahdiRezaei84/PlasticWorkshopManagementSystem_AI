@@ -6,6 +6,7 @@ namespace Workshop.Application.Contracts.WorkerActivity
     // Text is searched in the notes and in the worker, activity type and product type names.
     // Empty filters are not applied. IsFinalized empty = all, true = finalized only, false = unfinalized only.
     // FromDate and ToDate both include their own day.
+    // IsDeleted = true lists only deleted activities (so they can be restored); false (default) lists the normal ones.
     public class WorkerActivitySearchModel
     {
         public const string SortByDate = "Date";
@@ -18,6 +19,7 @@ namespace Workshop.Application.Contracts.WorkerActivity
         public DateTime? ToDate { get; set; }
         public string Text { get; set; }
         public bool? IsFinalized { get; set; }
+        public bool IsDeleted { get; set; }
         public string SortBy { get; set; }
         public bool IsSortDescending { get; set; }
         public int Page { get; set; } = PagingDefaults.FirstPage;

@@ -47,9 +47,14 @@ namespace Workshop.Infrastructure.Repository
 
         #region search
         // Filtering, sorting and paging are all done in the database, so the whole list is sorted, not only one page.
+        // Deleted activities are hidden by the query filter; the "deleted" list turns it off and shows only those.
         public PagedResult<WorkerActivityViewModel> Search(WorkerActivitySearchModel searchModel)
         {
-            var query = Filter(_context.WorkerActivities.AsQueryable(), searchModel);
+            var activities = _context.WorkerActivities.AsQueryable();
+            if (searchModel.IsDeleted)
+                activities = _context.WorkerActivities.IgnoreQueryFilters().Where(x => x.IsDeleted);
+
+            var query = Filter(activities, searchModel);
 
             var totalCount = query.Count();
             var page = Math.Max(searchModel.Page, PagingDefaults.FirstPage);
@@ -82,6 +87,9 @@ namespace Workshop.Infrastructure.Repository
                     CreatedBy = x.CreatedBy,
                     UpdatedAt = x.UpdatedAt.HasValue ? PersianDate.ToPersianString(x.UpdatedAt.Value) : null,
                     UpdatedBy = x.UpdatedBy,
+                    IsDeleted = x.IsDeleted,
+                    DeletedAt = x.DeletedAt.HasValue ? PersianDate.ToPersianString(x.DeletedAt.Value) : null,
+                    DeletedBy = x.DeletedBy,
                 })
                 .ToList();
 

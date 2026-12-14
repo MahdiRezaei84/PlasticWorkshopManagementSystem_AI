@@ -1,0 +1,294 @@
+@page "/workers"
+@using Workshop.Application.Contracts.Person
+@inject IPersonApplication PersonApplication
+@inject NavigationManager Navigation
+
+<PageTitle>کارگران</PageTitle>
+
+@* Workers (PRD §10 /workers, §11.4): persons with the worker role. Details opens the worker's wage ledger.
+   Desktop: table with server-side search, filter, sort and paging. Phones: cards with "Show more".
+   The balance column comes with advances (T08). Workers are added and edited on the persons page. *@
+<PageHeader Title="کارگران" TotalCount="_totalCount" />
+
+<div class="ws-list-surface">
+    <ListToolbar SearchText="@_searchText"
+                 SearchTextChanged="OnSearchTextChanged"
+                 SearchPlaceholder="جستجوی نام، تلفن یا توضیحات"
+                 ActiveFilterCount="_chips.Count"
+                 OnClearFilters="ClearFilters"
+                 SortOptions="SortOptions"
+                 SelectedSort="@_mobileSort"
+                 SelectedSortChanged="OnMobileSortChanged">
+        <Filters>
+            <MudSelect T="string"
+                       Value="@_status"
+                       ValueChanged="OnStatusChanged"
+                       Label="وضعیت"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                <MudSelectItem Value="@StatusAll">همه</MudSelectItem>
+                <MudSelectItem Value="@StatusActive">فعال</MudSelectItem>
+                <MudSelectItem Value="@StatusInactive">غیرفعال</MudSelectItem>
+            </MudSelect>
+        </Filters>
+    </ListToolbar>
+    <FilterChips Chips="_chips" OnRemove="RemoveChip" />
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown">
+        <MudDataGrid T="PersonViewModel"
+                     @ref="_grid"
+                     ServerData="LoadGridData"
+                     SortMode="SortMode.Single"
+                     ShowColumnOptions="false"
+                     Class="ws-grid"
+                     RowClassFunc="RowClass"
+                     Hover="true"
+                     Elevation="0">
+            <Columns>
+                <PropertyColumn Property="x => x.FullName" Title="نام" CellClass="ws-grid__primary">
+                    <CellTemplate>
+                        <MudLink Href="@LedgerHref(context.Item)" Typo="Typo.body2" Class="worker__name-link">@context.Item.FullName</MudLink>
+                    </CellTemplate>
+                </PropertyColumn>
+                <TemplateColumn Title="تلفن" Sortable="false">
+                    <CellTemplate>
+                        @if (string.IsNullOrEmpty(context.Item.Phone))
+                        {
+                            <span class="ws-amount ws-amount--empty">@EmptyValueText</span>
+                        }
+                        else
+                        {
+                            <span class="worker__phone" dir="ltr">@context.Item.Phone</span>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="توضیحات" Sortable="false">
+                    <CellTemplate>
+                        <span class="worker__description">@(context.Item.Description ?? EmptyValueText)</span>
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="وضعیت" Sortable="false" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit">
+                    <CellTemplate>
+                        <StatusChip IsActive="context.Item.IsActive" />
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@ListDefaults.ActionsColumnTitle"
+                                Sortable="false"
+                                StickyRight="true"
+                                HeaderClass="@ListDefaults.ActionsColumnClass"
+                                CellClass="@ListDefaults.ActionsColumnClass">
+                    <CellTemplate>
+                        <RowActions OnDetails="() => OpenLedger(context.Item)" />
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <LoadingContent>
+                <ListSkeleton />
+            </LoadingContent>
+            <NoRecordsContent>
+                <WorkerEmptyState IsFiltered="_chips.Count > 0" OnAdd="AddPerson" OnClearFilters="ClearFilters" />
+            </NoRecordsContent>
+            <PagerContent>
+                <ListPager TItem="PersonViewModel" />
+            </PagerContent>
+        </MudDataGrid>
+    </MudHidden>
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
+        <CardList TItem="PersonViewModel"
+                  Items="_cards"
+                  IsLoading="_isLoadingCards"
+                  HasMore="_hasMoreCards"
+                  OnShowMore="ShowMoreCards">
+            <ItemTemplate>
+                <ListCard OnClick="() => OpenLedger(context)">
+                    <ChildContent>
+                        <div class="@(context.IsActive ? "worker__card" : "worker__card worker__card--inactive")">
+                            <div class="worker__card-text">
+                                <span class="worker__card-name">@context.FullName</span>
+                                @if (!string.IsNullOrEmpty(context.Phone))
+                                {
+                                    <span class="worker__phone" dir="ltr">@context.Phone</span>
+                                }
+                            </div>
+                            @if (!context.IsActive)
+                            {
+                                <StatusChip IsActive="false" />
+                            }
+                            <MudIcon Icon="@Icons.Material.Rounded.ChevronLeft" Class="worker__card-chevron" aria-hidden="true" />
+                        </div>
+                    </ChildContent>
+                </ListCard>
+            </ItemTemplate>
+            <EmptyContent>
+                <WorkerEmptyState IsFiltered="_chips.Count > 0" OnAdd="AddPerson" OnClearFilters="ClearFilters" />
+            </EmptyContent>
+        </CardList>
+    </MudHidden>
+</div>
+
+@code {
+    private const string LedgerHrefPrefix = "workers/";
+    private const string AddPersonHref = "persons?create=1";
+    private const string StatusAll = "all";
+    private const string StatusActive = "active";
+    private const string StatusInactive = "inactive";
+    private const string SearchChipKey = "Search";
+    private const string StatusChipKey = "Status";
+    private const string DefaultSort = "";
+    private const char SortSeparator = '-';
+    private const string DescendingSuffix = "desc";
+    private const string EmptyValueText = "—";
+
+    private static readonly List<SortOption> SortOptions = new List<SortOption>
+    {
+        new SortOption(DefaultSort, "پیش‌فرض (فعال‌ها اول)"),
+        new SortOption(PersonSearchModel.SortByFullName, "نام (الف تا ی)"),
+        new SortOption(PersonSearchModel.SortByFullName + "-desc", "نام (ی تا الف)"),
+    };
+
+    private MudDataGrid<PersonViewModel> _grid;
+
+    private string _searchText;
+    private string _status = StatusAll;
+    private string _mobileSort = DefaultSort;
+    private List<FilterChip> _chips = new List<FilterChip>();
+    private int _totalCount;
+
+    private List<PersonViewModel> _cards = new List<PersonViewModel>();
+    private int _cardPage = PagingDefaults.FirstPage;
+    private bool _hasMoreCards;
+    private bool _isLoadingCards;
+
+    protected override void OnInitialized()
+    {
+        LoadCards(PagingDefaults.FirstPage);
+    }
+
+    #region load
+    // ServerData is one of the allowed async exceptions; inside it only the synchronous service is called.
+    private Task<GridData<PersonViewModel>> LoadGridData(GridState<PersonViewModel> state, CancellationToken cancellationToken)
+    {
+        var searchModel = CreateSearchModel();
+        searchModel.Page = GridDataHelper.GetPage(state);
+        searchModel.PageSize = state.PageSize;
+        searchModel.SortBy = GridDataHelper.GetSortBy(state);
+        searchModel.IsSortDescending = GridDataHelper.IsSortDescending(state);
+
+        var result = PersonApplication.Search(searchModel);
+        _totalCount = result.TotalCount;
+        return Task.FromResult(GridDataHelper.ToGridData(result));
+    }
+
+    private void LoadCards(int page)
+    {
+        _isLoadingCards = true;
+        var searchModel = CreateSearchModel();
+        searchModel.Page = page;
+        searchModel.SortBy = _mobileSort.Split(SortSeparator)[0];
+        searchModel.IsSortDescending = _mobileSort.EndsWith(DescendingSuffix, StringComparison.Ordinal);
+
+        var result = PersonApplication.Search(searchModel);
+        if (page == PagingDefaults.FirstPage)
+            _cards = result.Items;
+        else
+            _cards.AddRange(result.Items);
+
+        _cardPage = page;
+        _hasMoreCards = result.HasNextPage;
+        _totalCount = result.TotalCount;
+        _isLoadingCards = false;
+    }
+
+    private void ShowMoreCards() => LoadCards(_cardPage + 1);
+
+    // Always only persons with the worker role.
+    private PersonSearchModel CreateSearchModel()
+    {
+        return new PersonSearchModel
+        {
+            Text = _searchText,
+            Role = PersonRole.Worker,
+            IsActive = _status == StatusAll ? null : _status == StatusActive,
+        };
+    }
+
+    // After a filter change: back to the first page of both lists.
+    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    private async Task Reload()
+    {
+        LoadCards(PagingDefaults.FirstPage);
+        if (_grid is null)
+            return;
+
+        if (_grid.CurrentPage != 0)
+            _grid.NavigateTo(Page.First);
+
+        await _grid.ReloadServerData();
+    }
+    #endregion
+
+    #region filters
+    private Task OnSearchTextChanged(string text)
+    {
+        _searchText = text;
+        UpdateChips();
+        return Reload();
+    }
+
+    private Task OnStatusChanged(string status)
+    {
+        _status = status;
+        UpdateChips();
+        return Reload();
+    }
+
+    private void OnMobileSortChanged(string sort)
+    {
+        _mobileSort = sort;
+        LoadCards(PagingDefaults.FirstPage);
+    }
+
+    private Task RemoveChip(FilterChip chip)
+    {
+        if (chip.Key == SearchChipKey)
+            _searchText = null;
+        else
+            _status = StatusAll;
+
+        UpdateChips();
+        return Reload();
+    }
+
+    private Task ClearFilters()
+    {
+        _searchText = null;
+        _status = StatusAll;
+        UpdateChips();
+        return Reload();
+    }
+
+    private void UpdateChips()
+    {
+        _chips = new List<FilterChip>();
+        if (!string.IsNullOrWhiteSpace(_searchText))
+            _chips.Add(new FilterChip(SearchChipKey, "جستجو: " + _searchText));
+        if (_status == StatusActive)
+            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: فعال"));
+        if (_status == StatusInactive)
+            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: غیرفعال"));
+    }
+    #endregion
+
+    #region navigation
+    private static string LedgerHref(PersonViewModel item) => LedgerHrefPrefix + item.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private void OpenLedger(PersonViewModel item) => Navigation.NavigateTo(LedgerHref(item));
+
+    private void AddPerson() => Navigation.NavigateTo(AddPersonHref);
+    #endregion
+
+    #region display
+    private string RowClass(PersonViewModel item, int index) => item.IsActive ? string.Empty : "ws-row--inactive";
+    #endregion
+}

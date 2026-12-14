@@ -1,0 +1,49 @@
+/* Workers list. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+
+::deep .worker__name-link {
+    font-weight: 600;
+}
+
+.worker__phone {
+    font-variant-numeric: tabular-nums;
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.worker__description {
+    display: inline-block;
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--mud-palette-text-secondary);
+}
+
+/* Phone card: name and phone, an inactive badge, and a chevron that says "opens the ledger". */
+.worker__card {
+    display: flex;
+    align-items: center;
+    gap: var(--ws-space);
+}
+
+.worker__card-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: calc(var(--ws-space) / 2);
+    min-width: 0;
+}
+
+.worker__card-name {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--mud-palette-text-primary);
+}
+
+.worker__card--inactive .worker__card-name {
+    color: var(--mud-palette-text-secondary);
+}
+
+.worker__card ::deep .worker__card-chevron {
+    color: var(--mud-palette-text-secondary);
+}

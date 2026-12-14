@@ -22,5 +22,8 @@ namespace Workshop.Application.Contracts.WorkerActivity
         public string CreatedBy { get; set; }
         public string UpdatedAt { get; set; }
         public string UpdatedBy { get; set; }
+        public bool IsDeleted { get; set; }
+        public string DeletedAt { get; set; }
+        public string DeletedBy { get; set; }
     }
 }

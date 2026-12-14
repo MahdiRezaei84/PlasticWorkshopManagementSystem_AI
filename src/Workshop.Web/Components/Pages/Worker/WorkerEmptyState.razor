@@ -1,0 +1,20 @@
+@* Empty state of the workers list, shared by the table (desktop) and the cards (phones).
+   Workers have no form of their own: a worker is a person with the worker role, added on the persons page. *@
+<EmptyState Icon="@Icons.Material.Rounded.Engineering"
+            Title="هنوز کارگری ندارید."
+            Text="کارگر، شخصی با نقش «کارگر» است. او را در صفحهٔ اشخاص اضافه کنید تا این‌جا بیاید و بتوانید فعالیت‌ها و دستمزدش را ثبت کنید."
+            AddText="افزودن شخص"
+            OnAdd="OnAdd"
+            IsFiltered="IsFiltered"
+            OnClearFilters="OnClearFilters" />
+
+@code {
+    [Parameter]
+    public bool IsFiltered { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+}

@@ -1,0 +1,489 @@
+@page "/workers/{WorkerId:long}"
+@using System.Globalization
+@using Workshop.Application.Contracts.Person
+@using Workshop.Application.Contracts.WorkerActivity
+@using Workshop.Web.Components.Pages.WorkerActivity
+@inject IPersonApplication PersonApplication
+@inject IWorkerActivityApplication WorkerActivityApplication
+@inject IDialogService DialogService
+@inject UiNotifier Notifier
+
+<PageTitle>@PageTitleText</PageTitle>
+
+@* Wage ledger of one worker (PRD §8 Statements, §10 /workers/{id}). This is the skeleton of T07:
+   worker header, date filter (default: last 3 months) and the worker's activities with server-side sort and paging.
+   Advances, the balance and "brought forward" come with T08.
+   Unfinalized activities have an amber bar, a reason badge and a "Complete" action that opens their edit modal.
+   Status "Deleted" lists the worker's deleted activities, each with a "Restore" action (besides the Snackbar's button). *@
+<MudLink Href="@WorkersHref" Class="ws-back-link" Typo="Typo.body2">
+    <MudIcon Icon="@Icons.Material.Rounded.ArrowForward" Size="Size.Small" />
+    کارگران
+</MudLink>
+
+@if (_worker is null)
+{
+    <div class="ws-list-surface">
+        <EmptyState Icon="@Icons.Material.Rounded.PersonOff"
+                    Title="این کارگر پیدا نشد."
+                    Text="شاید نشانی اشتباه است یا این شخص نقش کارگر ندارد. از فهرست کارگران یکی را انتخاب کنید." />
+    </div>
+}
+else
+{
+    <PageHeader Title="@_worker.FullName"
+                TotalCount="_totalCount"
+                AddText="ثبت فعالیت"
+                OnAdd="() => _launcher.OpenCreate()" />
+
+    @if (!string.IsNullOrEmpty(_worker.Phone))
+    {
+        <div class="ledger__worker">
+            <MudIcon Icon="@Icons.Material.Rounded.Phone" Size="Size.Small" />
+            <span class="ledger__phone" dir="ltr">@_worker.Phone</span>
+        </div>
+    }
+
+    <FormDialogLauncher TDialog="WorkerActivityFormDialog"
+                        Size="FormDialogSize.Small"
+                        Parameters="_dialogParameters"
+                        OnSaved="Reload"
+                        @ref="_launcher" />
+
+    <div class="ws-list-surface">
+        <ListToolbar SearchText="@_searchText"
+                     SearchTextChanged="OnSearchTextChanged"
+                     SearchPlaceholder="جستجوی نوع فعالیت، محصول یا توضیحات"
+                     ActiveFilterCount="_chips.Count"
+                     OnClearFilters="ClearFilters"
+                     SortOptions="SortOptions"
+                     SelectedSort="@_mobileSort"
+                     SelectedSortChanged="OnMobileSortChanged">
+            <Filters>
+                <MudSelect T="DateRangePreset"
+                           Value="_period"
+                           ValueChanged="OnPeriodChanged"
+                           Label="بازهٔ زمانی"
+                           AdornmentIcon="@Icons.Material.Rounded.DateRange"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense">
+                    @foreach (var period in PeriodTexts)
+                    {
+                        <MudSelectItem T="DateRangePreset" Value="period.Key">@period.Value</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="string"
+                           Value="@_status"
+                           ValueChanged="OnStatusChanged"
+                           Label="وضعیت"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense">
+                    <MudSelectItem Value="@StatusAll">همه</MudSelectItem>
+                    <MudSelectItem Value="@StatusFinalized">نهایی</MudSelectItem>
+                    <MudSelectItem Value="@StatusUnfinalized">نهایی‌نشده</MudSelectItem>
+                    <MudSelectItem Value="@StatusDeleted">حذف‌شده</MudSelectItem>
+                </MudSelect>
+            </Filters>
+        </ListToolbar>
+        <FilterChips Chips="_chips" OnRemove="RemoveChip" />
+
+        <MudHidden Breakpoint="Breakpoint.SmAndDown">
+            <MudDataGrid T="WorkerActivityViewModel"
+                         @ref="_grid"
+                         ServerData="LoadGridData"
+                         SortMode="SortMode.Single"
+                         ShowColumnOptions="false"
+                         Class="ws-grid"
+                         RowClassFunc="RowClass"
+                         Hover="true"
+                         Elevation="0">
+                <Columns>
+                    <PropertyColumn Property="x => x.Date" Title="تاریخ" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit ws-tabular" />
+                    <TemplateColumn Title="فعالیت" Sortable="false" CellClass="ws-grid__primary">
+                        <CellTemplate>
+                            <div class="ledger__activity">
+                                <span>@context.Item.ActivityTypeName</span>
+                                @if (context.Item.ProductTypeName is not null)
+                                {
+                                    <span class="ledger__product">@context.Item.ProductTypeName</span>
+                                }
+                                @if (context.Item.IsDeleted)
+                                {
+                                    <span class="ledger__deleted">@DeletedText(context.Item)</span>
+                                }
+                            </div>
+                        </CellTemplate>
+                    </TemplateColumn>
+                    <PropertyColumn Property="x => x.Weight" Title="وزن" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                        <CellTemplate>
+                            <MoneyText Value="context.Item.Weight" Unit="@KilogramUnit" EmptyText="@EmptyValueText" />
+                        </CellTemplate>
+                    </PropertyColumn>
+                    <TemplateColumn Title="نرخ هر کیلو" Sortable="false" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                        <CellTemplate>
+                            <MoneyText Value="context.Item.RatePerKg" EmptyText="@EmptyValueText" />
+                        </CellTemplate>
+                    </TemplateColumn>
+                    <PropertyColumn Property="x => x.Amount" Title="دستمزد" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                        <CellTemplate>
+                            @if (context.Item.UnfinalizedReason.HasValue)
+                            {
+                                <UnfinalizedReasonChip Reason="context.Item.UnfinalizedReason.Value" />
+                            }
+                            else
+                            {
+                                <MoneyText Value="context.Item.Amount" />
+                            }
+                        </CellTemplate>
+                    </PropertyColumn>
+                    <TemplateColumn Title="توضیحات" Sortable="false">
+                        <CellTemplate>
+                            <span class="ledger__description" title="@context.Item.Description">@(context.Item.Description ?? EmptyValueText)</span>
+                        </CellTemplate>
+                    </TemplateColumn>
+                    <TemplateColumn Title="@ListDefaults.ActionsColumnTitle"
+                                    Sortable="false"
+                                    StickyRight="true"
+                                    HeaderClass="@ListDefaults.ActionsColumnClass"
+                                    CellClass="@ListDefaults.ActionsColumnClass">
+                        <CellTemplate>
+                            <WorkerActivityRowActions Item="context.Item"
+                                                      OnEdit="() => _launcher.OpenEdit(context.Item.Id)"
+                                                      OnDelete="() => ConfirmDelete(context.Item)"
+                                                      OnRestore="() => RestoreFromList(context.Item)" />
+                        </CellTemplate>
+                    </TemplateColumn>
+                </Columns>
+                <LoadingContent>
+                    <ListSkeleton />
+                </LoadingContent>
+                <NoRecordsContent>
+                    <WorkerActivityEmptyState IsFiltered="_chips.Count > 0" OnAdd="() => _launcher.OpenCreate()" OnClearFilters="ClearFilters" />
+                </NoRecordsContent>
+                <PagerContent>
+                    <ListPager TItem="WorkerActivityViewModel" />
+                </PagerContent>
+            </MudDataGrid>
+        </MudHidden>
+
+        <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
+            <CardList TItem="WorkerActivityViewModel"
+                      Items="_cards"
+                      IsLoading="_isLoadingCards"
+                      HasMore="_hasMoreCards"
+                      OnShowMore="ShowMoreCards">
+                <ItemTemplate>
+                    <ListCard IsUnfinalized="!context.IsFinalized && !context.IsDeleted" OnClick="() => OpenCard(context)">
+                        <ChildContent>
+                            <div class="ledger__card">
+                                <div class="ledger__card-top">
+                                    <span class="ledger__card-title">
+                                        @context.ActivityTypeName
+                                        @if (context.ProductTypeName is not null)
+                                        {
+                                            <span class="ledger__product">@context.ProductTypeName</span>
+                                        }
+                                        @if (context.IsDeleted)
+                                        {
+                                            <span class="ledger__deleted">@DeletedText(context)</span>
+                                        }
+                                    </span>
+                                    @if (context.UnfinalizedReason.HasValue)
+                                    {
+                                        <UnfinalizedReasonChip Reason="context.UnfinalizedReason.Value" />
+                                    }
+                                    else
+                                    {
+                                        <MoneyText Value="context.Amount" />
+                                    }
+                                </div>
+                                <div class="ledger__card-meta">
+                                    <span class="ws-tabular">@context.Date</span>
+                                    @if (context.Weight.HasValue)
+                                    {
+                                        <MoneyText Value="context.Weight" Unit="@KilogramUnit" />
+                                    }
+                                    @if (context.RatePerKg.HasValue)
+                                    {
+                                        <MoneyText Value="context.RatePerKg" Unit="@PerKilogramUnit" />
+                                    }
+                                </div>
+                            </div>
+                        </ChildContent>
+                        <Actions>
+                            <WorkerActivityRowActions Item="context"
+                                                      InMenu="true"
+                                                      OnEdit="() => _launcher.OpenEdit(context.Id)"
+                                                      OnDelete="() => ConfirmDelete(context)"
+                                                      OnRestore="() => RestoreFromList(context)" />
+                        </Actions>
+                    </ListCard>
+                </ItemTemplate>
+                <EmptyContent>
+                    <WorkerActivityEmptyState IsFiltered="_chips.Count > 0" OnAdd="() => _launcher.OpenCreate()" OnClearFilters="ClearFilters" />
+                </EmptyContent>
+            </CardList>
+        </MudHidden>
+    </div>
+
+    <FloatingAddButton Label="ثبت فعالیت" OnClick="() => _launcher.OpenCreate()" />
+}
+
+@code {
+    private const string WorkersHref = "workers";
+    private const string PageTitleSuffix = "دفتر دستمزد";
+    private const string StatusAll = "all";
+    private const string StatusFinalized = "finalized";
+    private const string StatusUnfinalized = "unfinalized";
+    private const string StatusDeleted = "deleted";
+    private const string DeletedTextFormat = "حذف‌شده در {0} توسط {1}";
+    private const string SearchChipKey = "Search";
+    private const string PeriodChipKey = "Period";
+    private const string StatusChipKey = "Status";
+    private const string DefaultSort = "";
+    private const char SortSeparator = '-';
+    private const string DescendingSuffix = "desc";
+    private const string EmptyValueText = "—";
+    private const string KilogramUnit = "کیلو";
+    private const string PerKilogramUnit = "تومان برای هر کیلو";
+    private const string DeleteTitle = "حذف فعالیت";
+    private const string DeleteMessageFormat = "فعالیت «{0}» تاریخ {1} حذف شود؟ تا چند ثانیه بعد می‌توانید آن را برگردانید.";
+
+    private static readonly Dictionary<DateRangePreset, string> PeriodTexts = new Dictionary<DateRangePreset, string>
+    {
+        [DateRangePreset.OneMonth] = "یک ماه اخیر",
+        [DateRangePreset.ThreeMonths] = "سه ماه اخیر",
+        [DateRangePreset.ThisYear] = "امسال",
+        [DateRangePreset.All] = "همه",
+    };
+
+    private static readonly List<SortOption> SortOptions = new List<SortOption>
+    {
+        new SortOption(DefaultSort, "تازه‌ترین"),
+        new SortOption(WorkerActivitySearchModel.SortByDate, "قدیمی‌ترین"),
+        new SortOption(WorkerActivitySearchModel.SortByWeight + "-desc", "بیشترین وزن"),
+        new SortOption(WorkerActivitySearchModel.SortByAmount + "-desc", "بیشترین دستمزد"),
+    };
+
+    [Parameter]
+    public long WorkerId { get; set; }
+
+    private EditPerson _worker;
+    private long _loadedWorkerId;
+    private Dictionary<string, object> _dialogParameters = new Dictionary<string, object>();
+
+    private FormDialogLauncher<WorkerActivityFormDialog> _launcher;
+    private MudDataGrid<WorkerActivityViewModel> _grid;
+
+    private string _searchText;
+    private DateRangePreset _period = DateRangePresets.Default;
+    private string _status = StatusAll;
+    private string _mobileSort = DefaultSort;
+    private List<FilterChip> _chips = new List<FilterChip>();
+    private int _totalCount;
+
+    private List<WorkerActivityViewModel> _cards = new List<WorkerActivityViewModel>();
+    private int _cardPage = PagingDefaults.FirstPage;
+    private bool _hasMoreCards;
+    private bool _isLoadingCards;
+
+    private string PageTitleText => _worker is null ? PageTitleSuffix : PageTitleSuffix + " " + _worker.FullName;
+
+    // The page is reused when the address moves to another worker, so the worker is loaded here, not in OnInitialized.
+    protected override void OnParametersSet()
+    {
+        if (WorkerId == _loadedWorkerId)
+            return;
+
+        _loadedWorkerId = WorkerId;
+        var person = PersonApplication.GetDetails(WorkerId);
+        _worker = person is not null && person.IsWorker ? person : null;
+        if (_worker is null)
+            return;
+
+        _dialogParameters = new Dictionary<string, object>
+        {
+            [nameof(WorkerActivityFormDialog.WorkerId)] = WorkerId,
+            [nameof(WorkerActivityFormDialog.WorkerName)] = _worker.FullName,
+        };
+        LoadCards(PagingDefaults.FirstPage);
+        if (_grid is not null)
+            _ = _grid.ReloadServerData();
+    }
+
+    #region load
+    // ServerData is one of the allowed async exceptions; inside it only the synchronous service is called.
+    private Task<GridData<WorkerActivityViewModel>> LoadGridData(GridState<WorkerActivityViewModel> state, CancellationToken cancellationToken)
+    {
+        var searchModel = CreateSearchModel();
+        searchModel.Page = GridDataHelper.GetPage(state);
+        searchModel.PageSize = state.PageSize;
+        searchModel.SortBy = GridDataHelper.GetSortBy(state);
+        searchModel.IsSortDescending = GridDataHelper.IsSortDescending(state);
+
+        var result = WorkerActivityApplication.Search(searchModel);
+        _totalCount = result.TotalCount;
+        return Task.FromResult(GridDataHelper.ToGridData(result));
+    }
+
+    private void LoadCards(int page)
+    {
+        _isLoadingCards = true;
+        var searchModel = CreateSearchModel();
+        searchModel.Page = page;
+        searchModel.SortBy = _mobileSort.Split(SortSeparator)[0];
+        searchModel.IsSortDescending = _mobileSort.EndsWith(DescendingSuffix, StringComparison.Ordinal);
+
+        var result = WorkerActivityApplication.Search(searchModel);
+        if (page == PagingDefaults.FirstPage)
+            _cards = result.Items;
+        else
+            _cards.AddRange(result.Items);
+
+        _cardPage = page;
+        _hasMoreCards = result.HasNextPage;
+        _totalCount = result.TotalCount;
+        _isLoadingCards = false;
+    }
+
+    private void ShowMoreCards() => LoadCards(_cardPage + 1);
+
+    private WorkerActivitySearchModel CreateSearchModel()
+    {
+        return new WorkerActivitySearchModel
+        {
+            WorkerId = WorkerId,
+            FromDate = DateRangePresets.GetFromDate(_period, DateTime.Today),
+            Text = _searchText,
+            IsFinalized = _status == StatusFinalized || _status == StatusUnfinalized ? _status == StatusFinalized : null,
+            IsDeleted = _status == StatusDeleted,
+        };
+    }
+
+    // After a save, a delete, a restore or a filter change: back to the first page of both lists.
+    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    private async Task Reload()
+    {
+        LoadCards(PagingDefaults.FirstPage);
+        if (_grid is null)
+            return;
+
+        if (_grid.CurrentPage != 0)
+            _grid.NavigateTo(Page.First);
+
+        await _grid.ReloadServerData();
+    }
+    #endregion
+
+    #region filters
+    private Task OnSearchTextChanged(string text)
+    {
+        _searchText = text;
+        UpdateChips();
+        return Reload();
+    }
+
+    private Task OnPeriodChanged(DateRangePreset period)
+    {
+        _period = period;
+        UpdateChips();
+        return Reload();
+    }
+
+    private Task OnStatusChanged(string status)
+    {
+        _status = status;
+        UpdateChips();
+        return Reload();
+    }
+
+    private void OnMobileSortChanged(string sort)
+    {
+        _mobileSort = sort;
+        LoadCards(PagingDefaults.FirstPage);
+    }
+
+    private Task RemoveChip(FilterChip chip)
+    {
+        if (chip.Key == SearchChipKey)
+            _searchText = null;
+        else if (chip.Key == PeriodChipKey)
+            _period = DateRangePresets.Default;
+        else
+            _status = StatusAll;
+
+        UpdateChips();
+        return Reload();
+    }
+
+    private Task ClearFilters()
+    {
+        _searchText = null;
+        _period = DateRangePresets.Default;
+        _status = StatusAll;
+        UpdateChips();
+        return Reload();
+    }
+
+    // The default period (last 3 months) is not shown as a chip; any other period is.
+    private void UpdateChips()
+    {
+        _chips = new List<FilterChip>();
+        if (!string.IsNullOrWhiteSpace(_searchText))
+            _chips.Add(new FilterChip(SearchChipKey, "جستجو: " + _searchText));
+        if (_period != DateRangePresets.Default)
+            _chips.Add(new FilterChip(PeriodChipKey, "بازه: " + PeriodTexts[_period]));
+        if (_status == StatusFinalized)
+            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: نهایی"));
+        if (_status == StatusUnfinalized)
+            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: نهایی‌نشده"));
+        if (_status == StatusDeleted)
+            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: حذف‌شده"));
+    }
+    #endregion
+
+    #region actions
+    // The confirmation is a MudDialog call, one of the allowed async exceptions.
+    private async Task ConfirmDelete(WorkerActivityViewModel item)
+    {
+        var message = string.Format(CultureInfo.InvariantCulture, DeleteMessageFormat, item.ActivityTypeName, item.Date);
+        if (!await ConfirmDialog.ShowDelete(DialogService, DeleteTitle, message))
+            return;
+
+        Notifier.ShowDeleted(WorkerActivityApplication.Delete(item.Id), () => Restore(item.Id));
+        await Reload();
+    }
+
+    // Called from the "Restore" button of the delete Snackbar, outside the page's own events.
+    private void Restore(long id)
+    {
+        Notifier.ShowResult(WorkerActivityApplication.Restore(id));
+        _ = InvokeAsync(Reload);
+    }
+
+    // "Restore" of a row in the "deleted" list.
+    private Task RestoreFromList(WorkerActivityViewModel item)
+    {
+        Notifier.ShowResult(WorkerActivityApplication.Restore(item.Id));
+        return Reload();
+    }
+
+    // A deleted card cannot be edited; tapping it does nothing (its "⋮" menu has "Restore").
+    private void OpenCard(WorkerActivityViewModel item)
+    {
+        if (!item.IsDeleted)
+            _launcher.OpenEdit(item.Id);
+    }
+    #endregion
+
+    #region display
+    private string RowClass(WorkerActivityViewModel item, int index)
+    {
+        if (item.IsDeleted)
+            return "ws-row--inactive";
+
+        return item.IsFinalized ? string.Empty : "ws-row--unfinalized";
+    }
+
+    private static string DeletedText(WorkerActivityViewModel item) => string.Format(CultureInfo.InvariantCulture, DeletedTextFormat, item.DeletedAt, item.DeletedBy);
+    #endregion
+}

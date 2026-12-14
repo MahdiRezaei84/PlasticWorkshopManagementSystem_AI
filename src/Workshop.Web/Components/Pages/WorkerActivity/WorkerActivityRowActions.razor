@@ -1,0 +1,33 @@
+@using Workshop.Application.Contracts.WorkerActivity
+
+@* Row actions of one worker activity: "Complete" (amber, unfinalized only), Edit, Delete.
+   A deleted activity (in the "deleted" list) has only "Restore". *@
+@if (Item.IsDeleted)
+{
+    <RowActions InMenu="InMenu" OnRestore="OnRestore" />
+}
+else if (Item.IsFinalized)
+{
+    <RowActions InMenu="InMenu" OnEdit="OnEdit" OnDelete="OnDelete" />
+}
+else
+{
+    <RowActions InMenu="InMenu" OnComplete="OnEdit" OnEdit="OnEdit" OnDelete="OnDelete" />
+}
+
+@code {
+    [Parameter]
+    public WorkerActivityViewModel Item { get; set; }
+
+    [Parameter]
+    public bool InMenu { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    [Parameter]
+    public EventCallback OnRestore { get; set; }
+}

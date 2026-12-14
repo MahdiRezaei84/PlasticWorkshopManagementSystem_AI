@@ -608,8 +608,8 @@ Every list page has this fixed order:
 
 | Size | MudBlazor | Forms |
 | --- | --- | --- |
-| Small | `MaxWidth.Small` | The four settings types, persons, expense, worker advance |
-| Medium | `MaxWidth.Medium` | Worker activity, payment and receipt, direct transfer |
+| Small | `MaxWidth.Small` | The four settings types, persons, expense, worker advance, worker activity |
+| Medium | `MaxWidth.Medium` | Payment and receipt, direct transfer |
 | Large | `MaxWidth.Large` | Incoming load, sale (two-column form with the live amount summary beside or below the form) |
 
 **Modal structure:**
@@ -734,7 +734,7 @@ Features are ordered by dependency: each feature only needs the features before 
 | --- | --- | --- | --- | --- |
 | T05 | Types and rates (settings) | `ActivityTypeAgg`, `ProductTypeAgg`, `AdvanceTypeAgg`, `ExpenseTypeAgg`; only the Sorting system row is seeded | Add, edit, deactivate/activate; protection of system rows | Four settings pages with a small modal |
 | T06 | Persons | `PersonAgg` | Add, edit, deactivate, search; role validation | List with filtering and sorting, small modal |
-| T07 | Worker activity | `WorkerActivityAgg` | Manual activity recording (by weight = weight × rate, unfinalized while weight or rate is missing; or fixed amount), "Needs product type" flag on activity types, edit, delete and restore, search, single "Complete" | Medium activity modal (from the wage ledger) |
+| T07 | Worker activity | `WorkerActivityAgg` | Manual activity recording (by weight = weight × rate, unfinalized while weight or rate is missing; or fixed amount), "Needs product type" flag on activity types, edit, delete and restore, search, single "Complete" | Small activity modal (from the wage ledger) |
 | T08 | Worker advances and wage ledger | `WorkerAdvanceAgg` | Advances, worker balance (unfinalized activities count as zero), wage ledger with "brought forward" and unfinalized warning | Worker list, wage ledger, small advance modal |
 | T09 | Incoming loads | `IncomingLoadAgg` | Add, edit, delete and restore, waste and amount calculation, automatic creation of the sorting activity | List with summary cards, filtering and sorting; large modal with truck scale and live calculation; details panel |
 | T10 | Sales | `OutgoingLoadAgg` | Like incoming loads with loss, product type and optional worker wage | List, large modal, details panel |

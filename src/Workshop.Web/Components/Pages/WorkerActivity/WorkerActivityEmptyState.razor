@@ -1,0 +1,19 @@
+@* Empty state of a worker's activities, shared by the table (desktop) and the cards (phones). *@
+<EmptyState Icon="@Icons.Material.Rounded.Handyman"
+            Title="در این بازه فعالیتی ثبت نشده است."
+            Text="کارهای این کارگر (آسیاب، بارگیری، پاداش و …) را ثبت کنید تا دستمزدش این‌جا جمع شود. بازهٔ زمانی را هم می‌توانید بزرگ‌تر کنید."
+            AddText="ثبت فعالیت"
+            OnAdd="OnAdd"
+            IsFiltered="IsFiltered"
+            OnClearFilters="OnClearFilters" />
+
+@code {
+    [Parameter]
+    public bool IsFiltered { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+}

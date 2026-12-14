@@ -47,6 +47,10 @@
     [Parameter]
     public EventCallback OnSetPrice { get; set; }
 
+    // Unfinalized worker activities: opens the edit modal to fill in the missing weight or rate.
+    [Parameter]
+    public EventCallback OnComplete { get; set; }
+
     [Parameter]
     public EventCallback OnDelete { get; set; }
 
@@ -56,6 +60,10 @@
     // For a deactivated person or type: brings it back.
     [Parameter]
     public EventCallback OnActivate { get; set; }
+
+    // For a deleted transaction: brings it back.
+    [Parameter]
+    public EventCallback OnRestore { get; set; }
 
     [Parameter]
     public bool InMenu { get; set; }
@@ -75,6 +83,8 @@
 
         if (OnSetPrice.HasDelegate)
             _actions.Add(new RowAction("ثبت قیمت", Icons.Material.Rounded.Sell, Color.Warning, OnSetPrice));
+        if (OnComplete.HasDelegate)
+            _actions.Add(new RowAction("تکمیل", Icons.Material.Rounded.Sell, Color.Warning, OnComplete));
         if (OnEdit.HasDelegate)
             _actions.Add(new RowAction("ویرایش", Icons.Material.Rounded.Edit, Color.Default, OnEdit));
         if (OnDelete.HasDelegate)
@@ -83,6 +93,8 @@
             _actions.Add(new RowAction("غیرفعال کردن", Icons.Material.Rounded.Block, Color.Error, OnDeactivate));
         if (OnActivate.HasDelegate)
             _actions.Add(new RowAction("فعال کردن", Icons.Material.Rounded.SettingsBackupRestore, Color.Primary, OnActivate));
+        if (OnRestore.HasDelegate)
+            _actions.Add(new RowAction("برگرداندن", Icons.Material.Rounded.RestoreFromTrash, Color.Primary, OnRestore));
 
         AddDetailsAction();
     }

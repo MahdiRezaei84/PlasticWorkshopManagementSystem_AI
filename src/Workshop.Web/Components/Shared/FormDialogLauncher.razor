@@ -9,7 +9,8 @@
 @* Opens a form modal from the page URL (PRD §10): ?create=1 opens "add", ?edit={id} opens "edit".
    Put it once on a list page: <FormDialogLauncher TDialog="PersonFormDialog" Size="FormDialogSize.Small" OnSaved="Reload" @ref="_launcher" />
    and call _launcher.OpenCreate() / _launcher.OpenEdit(id). Direct links with the parameter open the modal too.
-   The back button removes the parameter, which closes the modal (with the unsaved-changes question). *@
+   The back button removes the parameter, which closes the modal (with the unsaved-changes question).
+   Parameters (optional) are passed to the dialog too, e.g. the worker of the wage ledger. *@
 
 @code {
     public const string CreateParameter = "create";
@@ -23,6 +24,9 @@
 
     [Parameter]
     public EventCallback<OperationResult> OnSaved { get; set; }
+
+    [Parameter]
+    public Dictionary<string, object> Parameters { get; set; }
 
     private IDialogReference _dialog;
     private string _dialogUri;
@@ -64,6 +68,12 @@
             { nameof(FormDialogBase.Id), id },
             { nameof(FormDialogBase.OnSaved), OnSaved },
         };
+
+        if (Parameters is not null)
+        {
+            foreach (var parameter in Parameters)
+                parameters.Add(parameter.Key, parameter.Value);
+        }
 
         _dialogUri = Navigation.Uri;
         _dialog = await DialogService.ShowAsync<TDialog>(null, parameters, CreateOptions());

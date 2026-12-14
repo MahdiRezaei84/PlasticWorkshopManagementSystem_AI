@@ -1,0 +1,81 @@
+/* Wage ledger. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+
+/* Worker details under the page title. */
+.ledger__worker {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 2);
+    margin: calc(var(--ws-space) * -2) 0 calc(var(--ws-space) * 2);
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ledger__phone {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Activity type with its product type as a quiet second part. */
+.ledger__activity {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) / 4);
+}
+
+.ledger__product {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ledger__description {
+    display: inline-block;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--mud-palette-text-secondary);
+}
+
+/* Phone card: activity and wage (or the unfinalized badge) on top; date, weight and rate below. */
+.ledger__card {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) / 2);
+}
+
+.ledger__card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ws-space);
+}
+
+.ledger__card-title {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--mud-palette-text-primary);
+}
+
+.ledger__card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: calc(var(--ws-space) / 2) calc(var(--ws-space) * 1.5);
+    font-size: 0.8125rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ledger__card-meta ::deep .ws-amount__value {
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+/* "Deleted on ... by ..." line of a deleted activity (status filter "Deleted"). */
+.ledger__deleted {
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--mud-palette-error);
+}

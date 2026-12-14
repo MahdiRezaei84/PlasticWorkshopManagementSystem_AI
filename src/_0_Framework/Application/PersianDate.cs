@@ -42,6 +42,14 @@ namespace _0_Framework.Application
         }
         #endregion
 
+        #region start of year
+        // 1 Farvardin of the Persian year the date is in, e.g. for "this year" filters.
+        public static DateTime StartOfYear(DateTime date)
+        {
+            return ToGregorian(_calendar.GetYear(date), 1, 1);
+        }
+        #endregion
+
         #region to gregorian
         public static DateTime ToGregorian(int year, int month, int day)
         {

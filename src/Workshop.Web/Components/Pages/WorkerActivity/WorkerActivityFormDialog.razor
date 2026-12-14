@@ -1,0 +1,268 @@
+@inherits FormDialogBase
+@using System.Globalization
+@using Workshop.Application.Contracts.ActivityType
+@using Workshop.Application.Contracts.ProductType
+@using Workshop.Application.Contracts.WorkerActivity
+@inject IWorkerActivityApplication WorkerActivityApplication
+@inject IActivityTypeApplication ActivityTypeApplication
+@inject IProductTypeApplication ProductTypeApplication
+
+@* Small add/edit modal of a worker activity (PRD §8 Worker Activity, §11.5), opened from the wage ledger.
+   The worker is fixed to the ledger's worker. Choosing an activity type fills in its default rate.
+   By weight: weight and rate may stay empty; the activity is then saved unfinalized and completed later.
+   Fixed amount (e.g. a bonus): only the amount. The wage shown at the bottom comes from WorkerActivityApplication.Calculate. *@
+<FormDialogFrame Form="this">
+    <div class="worker-activity-form__worker">
+        <MudIcon Icon="@Icons.Material.Rounded.Engineering" Size="Size.Small" />
+        <span>کارگر:</span>
+        <strong>@WorkerName</strong>
+    </div>
+
+    <MudGrid Spacing="2">
+        <MudItem xs="12" sm="6">
+            <MudSelect T="long"
+                       Value="_model.ActivityTypeId"
+                       ValueChanged="OnActivityTypeChanged"
+                       ToStringFunc="ActivityTypeName"
+                       Label="نوع فعالیت"
+                       Variant="Variant.Outlined"
+                       AutoFocus="true"
+                       Error="HasError(nameof(CreateWorkerActivity.ActivityTypeId))"
+                       ErrorText="@ErrorFor(nameof(CreateWorkerActivity.ActivityTypeId))">
+                @foreach (var activityType in _activityTypes)
+                {
+                    <MudSelectItem T="long" Value="activityType.Id">@activityType.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <PersianDatePicker Label="تاریخ"
+                               @bind-Date="_model.Date"
+                               Error="HasError(nameof(CreateWorkerActivity.Date))"
+                               ErrorText="@ErrorFor(nameof(CreateWorkerActivity.Date))" />
+        </MudItem>
+
+        @if (NeedsProductType)
+        {
+            <MudItem xs="12">
+                <MudSelect T="long?"
+                           @bind-Value="_model.ProductTypeId"
+                           ToStringFunc="ProductTypeName"
+                           Label="نوع محصول"
+                           Variant="Variant.Outlined"
+                               HelperText="این نوع فعالیت روی چه محصولی انجام شده است؟"
+                           Error="HasError(nameof(CreateWorkerActivity.ProductTypeId))"
+                           ErrorText="@ErrorFor(nameof(CreateWorkerActivity.ProductTypeId))">
+                    @foreach (var productType in _productTypes)
+                    {
+                        <MudSelectItem T="long?" Value="productType.Id">@productType.Name</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+        }
+
+        <MudItem xs="12">
+            <div class="worker-activity-form__mode" role="group" aria-label="نحوهٔ محاسبهٔ دستمزد">
+            <MudToggleGroup T="bool"
+                            @bind-Value="_model.IsFixedAmount"
+                            Color="Color.Primary"
+                            Outlined="true"
+                            Size="Size.Small"
+                            CheckMark="true">
+                <MudToggleItem Value="false" Text="بر اساس وزن" />
+                <MudToggleItem Value="true" Text="مبلغ ثابت" />
+            </MudToggleGroup>
+            </div>
+        </MudItem>
+
+        @if (_model.IsFixedAmount)
+        {
+            <MudItem xs="12">
+                <div data-ws-amount>
+                    <MudNumericField T="decimal?"
+                                     @bind-Value="_model.Amount"
+                                     Label="مبلغ"
+                                     Format="@NumberFormat"
+                                     Culture="@CultureInfo.InvariantCulture"
+                                     Variant="Variant.Outlined"
+                                     Adornment="Adornment.End"
+                                     AdornmentText="تومان"
+                                     HideSpinButtons="true"
+                                     InputMode="InputMode.numeric"
+                                     Immediate="true"
+                                     HelperText="برای پاداش یا کاری که دستمزدش کیلویی نیست."
+                                     Error="HasError(nameof(CreateWorkerActivity.Amount))"
+                                     ErrorText="@ErrorFor(nameof(CreateWorkerActivity.Amount))" />
+                </div>
+            </MudItem>
+        }
+        else
+        {
+            <MudItem xs="12" sm="6">
+                <div data-ws-amount>
+                    <MudNumericField T="int?"
+                                     @bind-Value="_model.Weight"
+                                     Label="وزن"
+                                     Format="@NumberFormat"
+                                     Culture="@CultureInfo.InvariantCulture"
+                                     Variant="Variant.Outlined"
+                                     Adornment="Adornment.End"
+                                     AdornmentText="کیلو"
+                                     HideSpinButtons="true"
+                                     InputMode="InputMode.numeric"
+                                     Immediate="true"
+                                     Clearable="true"
+                                     HelperText="اگر هنوز معلوم نیست، خالی بگذارید."
+                                     Error="HasError(nameof(CreateWorkerActivity.Weight))"
+                                     ErrorText="@ErrorFor(nameof(CreateWorkerActivity.Weight))" />
+                </div>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <div data-ws-amount>
+                    <MudNumericField T="decimal?"
+                                     @bind-Value="_model.RatePerKg"
+                                     Label="نرخ هر کیلو"
+                                     Format="@NumberFormat"
+                                     Culture="@CultureInfo.InvariantCulture"
+                                     Variant="Variant.Outlined"
+                                     Adornment="Adornment.End"
+                                     AdornmentText="تومان"
+                                     HideSpinButtons="true"
+                                     InputMode="InputMode.numeric"
+                                     Immediate="true"
+                                     Clearable="true"
+                                     HelperText="اگر هنوز معلوم نیست، خالی بگذارید."
+                                     Error="HasError(nameof(CreateWorkerActivity.RatePerKg))"
+                                     ErrorText="@ErrorFor(nameof(CreateWorkerActivity.RatePerKg))" />
+                </div>
+            </MudItem>
+        }
+
+        <MudItem xs="12">
+            <div class="@(LiveAmount.HasValue || _model.IsFixedAmount ? "worker-activity-form__total" : "worker-activity-form__total worker-activity-form__total--unfinalized")"
+                 aria-live="polite">
+                <span class="worker-activity-form__total-label">دستمزد</span>
+                @if (LiveAmount.HasValue)
+                {
+                    <MoneyText Value="LiveAmount" />
+                }
+                else if (_model.IsFixedAmount)
+                {
+                    <span class="ws-amount ws-amount--empty">@EmptyValueText</span>
+                }
+                else
+                {
+                    <span class="worker-activity-form__pending">
+                        <MudIcon Icon="@Icons.Material.Rounded.PendingActions" Size="Size.Small" />
+                        نهایی‌نشده ذخیره می‌شود؛ هر وقت وزن و نرخ معلوم شد، با «تکمیل» کاملش کنید.
+                    </span>
+                }
+            </div>
+        </MudItem>
+
+        <MudItem xs="12">
+            <MudTextField @bind-Value="_model.Description"
+                          Label="توضیحات"
+                          Variant="Variant.Outlined"
+                          Lines="2"
+                          Immediate="true"
+                          Error="HasError(nameof(CreateWorkerActivity.Description))"
+                          ErrorText="@ErrorFor(nameof(CreateWorkerActivity.Description))" />
+        </MudItem>
+    </MudGrid>
+</FormDialogFrame>
+
+@code {
+    private const string AddTitle = "ثبت فعالیت کارگر";
+    private const string EditTitle = "ویرایش فعالیت کارگر";
+    private const string EmptyValueText = "—";
+
+    // Weights and amounts show a comma every three digits (see js/amount-input.js and PersonFormDialog).
+    private const string NumberFormat = "N0";
+
+    // Set by the wage ledger through FormDialogLauncher.Parameters.
+    [Parameter]
+    public long WorkerId { get; set; }
+
+    [Parameter]
+    public string WorkerName { get; set; }
+
+    private EditWorkerActivity _model = new EditWorkerActivity();
+    private List<ActivityTypeViewModel> _activityTypes = new List<ActivityTypeViewModel>();
+    private List<ProductTypeViewModel> _productTypes = new List<ProductTypeViewModel>();
+
+    public override string Title => IsEdit ? EditTitle : AddTitle;
+
+    protected override object FormModel => _model;
+
+    private decimal? LiveAmount => WorkerActivityApplication.Calculate(_model);
+
+    private bool NeedsProductType => SelectedActivityType() is { NeedsProductType: true };
+
+    protected override void OnInitialized()
+    {
+        _activityTypes = ActivityTypeApplication.GetActiveActivityTypes();
+        _productTypes = ProductTypeApplication.GetActiveProductTypes();
+
+        if (IsEdit)
+        {
+            _model = WorkerActivityApplication.GetDetails(Id) ?? new EditWorkerActivity { Id = Id, WorkerId = WorkerId };
+            KeepDeactivatedChoices();
+        }
+        else
+        {
+            _model = new EditWorkerActivity { Date = DateTime.Today, WorkerId = WorkerId };
+        }
+
+        MarkAsUnchanged();
+    }
+
+    protected override OperationResult SaveForm()
+    {
+        if (IsEdit)
+            return WorkerActivityApplication.Edit(_model);
+
+        return WorkerActivityApplication.Create(_model);
+    }
+
+    #region activity type
+    // A new type brings its default rate; a type without product type clears the product type.
+    private void OnActivityTypeChanged(long activityTypeId)
+    {
+        _model.ActivityTypeId = activityTypeId;
+        var activityType = SelectedActivityType();
+        if (activityType is null)
+            return;
+
+        _model.RatePerKg = activityType.DefaultRatePerKg;
+        if (!activityType.NeedsProductType)
+            _model.ProductTypeId = null;
+    }
+
+    private ActivityTypeViewModel SelectedActivityType() => _activityTypes.FirstOrDefault(x => x.Id == _model.ActivityTypeId);
+
+    private string ActivityTypeName(long id) => _activityTypes.FirstOrDefault(x => x.Id == id)?.Name;
+
+    private string ProductTypeName(long? id) => _productTypes.FirstOrDefault(x => x.Id == id)?.Name;
+    #endregion
+
+    #region keep deactivated choices
+    // An old activity may use a type that has been deactivated since; it stays in the dropdown so the form can show it.
+    private void KeepDeactivatedChoices()
+    {
+        if (_model.ActivityTypeId > 0 && SelectedActivityType() is null)
+        {
+            var activityType = ActivityTypeApplication.GetDetails(_model.ActivityTypeId);
+            if (activityType is not null)
+                _activityTypes.Add(new ActivityTypeViewModel { Id = activityType.Id, Name = activityType.Name, DefaultRatePerKg = activityType.DefaultRatePerKg, NeedsProductType = activityType.NeedsProductType });
+        }
+
+        if (_model.ProductTypeId.HasValue && ProductTypeName(_model.ProductTypeId) is null)
+        {
+            var productType = ProductTypeApplication.GetDetails(_model.ProductTypeId.Value);
+            if (productType is not null)
+                _productTypes.Add(new ProductTypeViewModel { Id = productType.Id, Name = productType.Name });
+        }
+    }
+    #endregion
+}

@@ -1,0 +1,66 @@
+/* Worker activity form. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+
+/* The worker is fixed by the ledger: shown as a quiet line above the fields. */
+.worker-activity-form__worker {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 2);
+    margin-bottom: calc(var(--ws-space) * 2);
+    padding: var(--ws-space) calc(var(--ws-space) * 1.5);
+    border-radius: var(--ws-radius-control);
+    background: var(--mud-palette-background-gray);
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+    .worker-activity-form__worker strong {
+        font-weight: 600;
+        color: var(--mud-palette-text-primary);
+    }
+
+/* By weight / Fixed amount switch: full width on phones. */
+.worker-activity-form__mode ::deep .mud-toggle-group {
+    width: 100%;
+    max-width: 360px;
+}
+
+    .worker-activity-form__mode ::deep .mud-toggle-item {
+        min-height: var(--ws-touch-target);
+    }
+
+/* Live wage: a quiet box with the amount at its end; amber edge while the activity would be unfinalized. */
+.worker-activity-form__total {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ws-space);
+    min-height: 56px;
+    padding: var(--ws-space) calc(var(--ws-space) * 2);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-control);
+    background: var(--mud-palette-background-gray);
+}
+
+.worker-activity-form__total--unfinalized {
+    border-inline-start: 4px solid var(--ws-unfinalized);
+}
+
+.worker-activity-form__total-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--mud-palette-text-secondary);
+}
+
+.worker-activity-form__total ::deep .ws-amount__value {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.worker-activity-form__pending {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 2);
+    font-size: 0.8125rem;
+    color: var(--ws-unfinalized);
+}
