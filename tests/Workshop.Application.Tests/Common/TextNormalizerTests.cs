@@ -38,5 +38,24 @@ namespace Workshop.Application.Tests.Common
         {
             Assert.Null(TextNormalizer.Normalize(null));
         }
+
+        [Fact]
+        public void ToLatinDigits_PersianAndArabicDigits_BecomeLatin()
+        {
+            // "۰۹۱۲" Persian digits (U+06F0...) and "٣٤" Arabic-Indic digits (U+0660...)
+            Assert.Equal("091234", TextNormalizer.ToLatinDigits("۰۹۱۲٣٤"));
+        }
+
+        [Fact]
+        public void ToLatinDigits_OtherCharacters_AreUnchanged()
+        {
+            Assert.Equal("021-55 a", TextNormalizer.ToLatinDigits("021-55 a"));
+        }
+
+        [Fact]
+        public void ToLatinDigits_Null_ReturnsNull()
+        {
+            Assert.Null(TextNormalizer.ToLatinDigits(null));
+        }
     }
 }

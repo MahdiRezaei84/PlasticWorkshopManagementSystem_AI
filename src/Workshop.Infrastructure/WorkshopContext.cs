@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Workshop.Domain.ActivityTypeAgg;
 using Workshop.Domain.AdvanceTypeAgg;
 using Workshop.Domain.ExpenseTypeAgg;
+using Workshop.Domain.PersonAgg;
 using Workshop.Domain.ProductTypeAgg;
 using Workshop.Infrastructure.Identity;
 
@@ -20,6 +21,7 @@ namespace Workshop.Infrastructure
         public DbSet<ProductType> ProductTypes { get; set; }
         public DbSet<AdvanceType> AdvanceTypes { get; set; }
         public DbSet<ExpenseType> ExpenseTypes { get; set; }
+        public DbSet<Person> Persons { get; set; }
         #endregion
 
         private readonly ICurrentUserService _currentUserService;

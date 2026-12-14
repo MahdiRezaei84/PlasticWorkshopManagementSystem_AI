@@ -7,10 +7,12 @@ using Workshop.Application.Contracts.Account;
 using Workshop.Application.Contracts.ActivityType;
 using Workshop.Application.Contracts.AdvanceType;
 using Workshop.Application.Contracts.ExpenseType;
+using Workshop.Application.Contracts.Person;
 using Workshop.Application.Contracts.ProductType;
 using Workshop.Domain.ActivityTypeAgg;
 using Workshop.Domain.AdvanceTypeAgg;
 using Workshop.Domain.ExpenseTypeAgg;
+using Workshop.Domain.PersonAgg;
 using Workshop.Domain.ProductTypeAgg;
 using Workshop.Domain.UserAgg;
 using Workshop.Infrastructure;
@@ -67,6 +69,11 @@ namespace Workshop.Infrastructure.Configuration
             #region expenseType
             services.AddTransient<IExpenseTypeRepository, ExpenseTypeRepository>();
             services.AddTransient<IExpenseTypeApplication, ExpenseTypeApplication>();
+            #endregion
+
+            #region person
+            services.AddTransient<IPersonRepository, PersonRepository>();
+            services.AddTransient<IPersonApplication, PersonApplication>();
             #endregion
         }
     }
