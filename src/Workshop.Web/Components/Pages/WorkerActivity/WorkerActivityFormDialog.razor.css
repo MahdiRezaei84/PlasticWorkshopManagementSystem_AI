@@ -64,3 +64,8 @@
     font-size: 0.8125rem;
     color: var(--ws-unfinalized);
 }
+
+/* Opened from the top of the workers list: the worker is chosen first. */
+.worker-activity-form__worker-select {
+    margin-bottom: calc(var(--ws-space) * 2);
+}

@@ -14,68 +14,25 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Activity type with its product type as a quiet second part. */
-.ledger__activity {
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--ws-space) / 4);
-}
-
-.ledger__product {
-    font-size: 0.75rem;
-    font-weight: 400;
-    color: var(--mud-palette-text-secondary);
-}
-
-.ledger__description {
-    display: inline-block;
-    max-width: 240px;
+/* Phones: the brought-forward line sits on top of the card sheet, with the sheet's rounded top. */
+.ledger__card-carry {
+    margin-bottom: var(--ws-space);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    color: var(--mud-palette-text-secondary);
 }
 
-/* Phone card: activity and wage (or the unfinalized badge) on top; date, weight and rate below. */
-.ledger__card {
-    display: flex;
-    flex-direction: column;
-    gap: calc(var(--ws-space) / 2);
+/* Ledger table: each column is as wide as its content (the shared fixed layout made amounts, balances and dates
+   spill into the next column). Long text (description, user name) wraps onto the next line instead of overlapping. */
+.ws-list-surface ::deep .ledger-grid .mud-table-root {
+    table-layout: auto;
 }
 
-.ledger__card-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ws-space);
+.ws-list-surface ::deep .ledger-grid .mud-table-body .mud-table-cell {
+    height: auto;
+    overflow-wrap: anywhere;
 }
 
-.ledger__card-title {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    color: var(--mud-palette-text-primary);
-}
-
-.ledger__card-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: calc(var(--ws-space) / 2) calc(var(--ws-space) * 1.5);
-    font-size: 0.8125rem;
-    color: var(--mud-palette-text-secondary);
-}
-
-.ledger__card-meta ::deep .ws-amount__value {
-    font-size: 0.8125rem;
-    font-weight: 500;
-}
-
-/* "Deleted on ... by ..." line of a deleted activity (status filter "Deleted"). */
-.ledger__deleted {
-    font-size: 0.75rem;
-    font-weight: 400;
-    color: var(--mud-palette-error);
+.ws-list-surface ::deep .ledger-grid .mud-table-cell.ws-grid__primary {
+    min-width: 220px;
 }

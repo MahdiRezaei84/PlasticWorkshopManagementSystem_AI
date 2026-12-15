@@ -1,0 +1,67 @@
+/* One ledger row's description: the type on the first line, details quiet on the second. */
+.ledger-row {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) / 4);
+    min-width: 0;
+}
+
+.ledger-row__title {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ws-space) * 0.75);
+    font-weight: 600;
+}
+
+.ledger-row ::deep .ledger-row__icon {
+    color: var(--mud-palette-text-secondary);
+}
+
+.ledger-row ::deep .ledger-row__icon--advance {
+    color: var(--ws-we-owed);
+}
+
+/* Read by screen readers so "activity" or "advance" is not only an icon. */
+.ledger-row__kind {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.ledger-row__details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: calc(var(--ws-space) / 2) calc(var(--ws-space) * 1.5);
+    padding-inline-start: calc(var(--ws-space) * 3);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ledger-row__weight {
+    display: inline-flex;
+    align-items: baseline;
+    gap: calc(var(--ws-space) / 2);
+}
+
+    .ledger-row__weight ::deep .ws-amount__value {
+        font-size: 0.8125rem;
+        font-weight: 500;
+    }
+
+/* Long notes wrap onto the next lines; they are never cut off or drawn over another column. */
+.ledger-row__description {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.ledger-row__deleted {
+    padding-inline-start: calc(var(--ws-space) * 3);
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--mud-palette-error);
+}

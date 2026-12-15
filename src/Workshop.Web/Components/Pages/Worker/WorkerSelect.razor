@@ -1,0 +1,45 @@
+@using Workshop.Application.Contracts.Person
+@inject IPersonApplication PersonApplication
+
+@* Worker dropdown of the activity and advance modals, used when they are opened from the top of the workers list
+   (no worker chosen yet). Lists the active workers only. *@
+<MudSelect T="long"
+           Value="Value"
+           ValueChanged="ValueChanged"
+           ToStringFunc="WorkerName"
+           Label="کارگر"
+           Variant="Variant.Outlined"
+           AutoFocus="AutoFocus"
+           Error="Error"
+           ErrorText="@ErrorText">
+    @foreach (var worker in _workers)
+    {
+        <MudSelectItem T="long" Value="worker.Id">@worker.FullName</MudSelectItem>
+    }
+</MudSelect>
+
+@code {
+    [Parameter]
+    public long Value { get; set; }
+
+    [Parameter]
+    public EventCallback<long> ValueChanged { get; set; }
+
+    [Parameter]
+    public bool AutoFocus { get; set; }
+
+    [Parameter]
+    public bool Error { get; set; }
+
+    [Parameter]
+    public string ErrorText { get; set; }
+
+    private List<PersonViewModel> _workers = new List<PersonViewModel>();
+
+    protected override void OnInitialized()
+    {
+        _workers = PersonApplication.GetActiveWorkers();
+    }
+
+    private string WorkerName(long id) => _workers.FirstOrDefault(x => x.Id == id)?.FullName;
+}

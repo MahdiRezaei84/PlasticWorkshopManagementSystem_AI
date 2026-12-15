@@ -1,20 +1,24 @@
 @* List toolbar (PRD §11.4, §11.7), at the top of the table card.
    Desktop: search, the page's filters and "Clear filters" in one row.
-   Phones: search, a "Filter" button with the active filter count (opens a bottom sheet) and the "Sort" dropdown. *@
+   Phones: search, a "Filter" button with the active filter count (opens a bottom sheet) and the "Sort" dropdown.
+   ShowSearch = false hides the search box (e.g. the wage ledger, which is read in date order). *@
 <div class="ws-list-toolbar">
-    <MudTextField T="string"
-                  Value="SearchText"
-                  ValueChanged="SearchTextChanged"
-                  Placeholder="@SearchPlaceholder"
-                  Adornment="Adornment.Start"
-                  AdornmentIcon="@Icons.Material.Rounded.Search"
-                  Variant="Variant.Outlined"
-                  Margin="Margin.Dense"
-                  Clearable="true"
-                  Immediate="true"
-                  DebounceInterval="ListDefaults.SearchDebounceMilliseconds"
-                  aria-label="@SearchPlaceholder"
-                  Class="ws-list-toolbar__search" />
+    @if (ShowSearch)
+    {
+        <MudTextField T="string"
+                      Value="SearchText"
+                      ValueChanged="SearchTextChanged"
+                      Placeholder="@SearchPlaceholder"
+                      Adornment="Adornment.Start"
+                      AdornmentIcon="@Icons.Material.Rounded.Search"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      Clearable="true"
+                      Immediate="true"
+                      DebounceInterval="ListDefaults.SearchDebounceMilliseconds"
+                      aria-label="@SearchPlaceholder"
+                      Class="ws-list-toolbar__search" />
+    }
 
     <MudHidden Breakpoint="Breakpoint.SmAndDown">
         <div class="ws-list-toolbar__filters">
@@ -92,6 +96,9 @@
     private const string FilterText = "فیلتر";
     private const string SortText = "مرتب‌سازی";
     private const string ShowResultsText = "نمایش نتایج";
+
+    [Parameter]
+    public bool ShowSearch { get; set; } = true;
 
     [Parameter]
     public string SearchText { get; set; }

@@ -1,0 +1,17 @@
+/* Balance of one worker in the list, with the amber "not final" marker after it. */
+.worker-balance {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: calc(var(--ws-space) / 2) var(--ws-space);
+}
+
+.worker-balance__not-final {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 4);
+    font-size: 0.75rem;
+    color: var(--ws-unfinalized);
+    white-space: nowrap;
+}

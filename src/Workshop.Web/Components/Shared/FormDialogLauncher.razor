@@ -10,7 +10,10 @@
    Put it once on a list page: <FormDialogLauncher TDialog="PersonFormDialog" Size="FormDialogSize.Small" OnSaved="Reload" @ref="_launcher" />
    and call _launcher.OpenCreate() / _launcher.OpenEdit(id). Direct links with the parameter open the modal too.
    The back button removes the parameter, which closes the modal (with the unsaved-changes question).
-   Parameters (optional) are passed to the dialog too, e.g. the worker of the wage ledger. *@
+   Parameters (optional) are passed to the dialog too, e.g. the worker of the wage ledger.
+   UrlKey (optional) is for a page with two kinds of modal: with UrlKey="advance" the URL uses
+   ?create-advance=1 and ?edit-advance={id}, so it never opens the page's other modal.
+   OpenCreate(parameters) adds parameters for this one "add" only, e.g. the worker of a row on the workers list. *@
 
 @code {
     public const string CreateParameter = "create";
@@ -28,15 +31,29 @@
     [Parameter]
     public Dictionary<string, object> Parameters { get; set; }
 
+    [Parameter]
+    public string UrlKey { get; set; }
+
+    private string CreateName => string.IsNullOrEmpty(UrlKey) ? CreateParameter : CreateParameter + "-" + UrlKey;
+
+    private string EditName => string.IsNullOrEmpty(UrlKey) ? EditParameter : EditParameter + "-" + UrlKey;
+
     private IDialogReference _dialog;
     private string _dialogUri;
+    private Dictionary<string, object> _createParameters;
 
     protected override void OnInitialized() => Navigation.LocationChanged += OnLocationChanged;
 
     public void Dispose() => Navigation.LocationChanged -= OnLocationChanged;
 
     #region open from buttons
-    public void OpenCreate() => Navigation.NavigateTo(UriWith(CreateValue, null));
+    public void OpenCreate() => OpenCreate(null);
+
+    public void OpenCreate(Dictionary<string, object> parameters)
+    {
+        _createParameters = parameters;
+        Navigation.NavigateTo(UriWith(CreateValue, null));
+    }
 
     public void OpenEdit(long id) => Navigation.NavigateTo(UriWith(null, id.ToString(CultureInfo.InvariantCulture)));
     #endregion
@@ -69,20 +86,28 @@
             { nameof(FormDialogBase.OnSaved), OnSaved },
         };
 
-        if (Parameters is not null)
-        {
-            foreach (var parameter in Parameters)
-                parameters.Add(parameter.Key, parameter.Value);
-        }
+        AddParameters(parameters, Parameters);
+        if (id == CreateId)
+            AddParameters(parameters, _createParameters);
 
         _dialogUri = Navigation.Uri;
         _dialog = await DialogService.ShowAsync<TDialog>(null, parameters, CreateOptions());
         await _dialog.Result;
         _dialog = null;
+        _createParameters = null;
 
         // Closed with Save, Cancel, × or Esc: take the parameter out of the URL without a new history entry.
         if (ReadRequestedId() != NoDialog)
             Navigation.NavigateTo(UriWith(null, null), replace: true);
+    }
+
+    private static void AddParameters(DialogParameters parameters, Dictionary<string, object> values)
+    {
+        if (values is null)
+            return;
+
+        foreach (var value in values)
+            parameters.Add(value.Key, value.Value);
     }
 
     // The back button already removed the parameter. If the user keeps editing, put it back.
@@ -102,10 +127,10 @@
     {
         var query = QueryHelpers.ParseQuery(new Uri(Navigation.Uri).Query);
 
-        if (query.TryGetValue(CreateParameter, out var create) && create == CreateValue)
+        if (query.TryGetValue(CreateName, out var create) && create == CreateValue)
             return CreateId;
 
-        if (query.TryGetValue(EditParameter, out var edit) && long.TryParse(edit, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0)
+        if (query.TryGetValue(EditName, out var edit) && long.TryParse(edit, NumberStyles.None, CultureInfo.InvariantCulture, out var id) && id > 0)
             return id;
 
         return NoDialog;
@@ -115,8 +140,8 @@
     {
         return Navigation.GetUriWithQueryParameters(new Dictionary<string, object>
         {
-            [CreateParameter] = create,
-            [EditParameter] = edit,
+            [CreateName] = create,
+            [EditName] = edit,
         });
     }
 

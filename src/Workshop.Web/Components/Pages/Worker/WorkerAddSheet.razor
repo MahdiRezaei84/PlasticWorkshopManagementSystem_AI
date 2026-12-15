@@ -1,0 +1,42 @@
+@* Phones (PRD §11.7): the floating "+" button of the wage ledger and the workers list asks what to record,
+   an activity or an advance. *@
+<MudDrawer Open="Open"
+           OpenChanged="OpenChanged"
+           Anchor="Anchor.Bottom"
+           Variant="DrawerVariant.Temporary"
+           Elevation="0"
+           Overlay="true"
+           Class="ws-filter-sheet">
+    <div class="ws-filter-sheet__handle" aria-hidden="true"></div>
+    <MudText Typo="Typo.subtitle1" Class="ws-filter-sheet__title">چه چیزی ثبت شود؟</MudText>
+    <div class="worker-add-sheet__options">
+        <button type="button" class="worker-add-sheet__option" @onclick="OnAddActivity">
+            <MudIcon Icon="@Icons.Material.Rounded.Handyman" />
+            <span class="worker-add-sheet__text">
+                <strong>ثبت فعالیت</strong>
+                <span>کاری که کارگر انجام داده و دستمزدش</span>
+            </span>
+        </button>
+        <button type="button" class="worker-add-sheet__option" @onclick="OnAddAdvance">
+            <MudIcon Icon="@Icons.Material.Rounded.Payments" />
+            <span class="worker-add-sheet__text">
+                <strong>ثبت مساعده</strong>
+                <span>پول یا چیزی که کارگر از حسابش گرفته</span>
+            </span>
+        </button>
+    </div>
+</MudDrawer>
+
+@code {
+    [Parameter]
+    public bool Open { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OpenChanged { get; set; }
+
+    [Parameter]
+    public EventCallback OnAddActivity { get; set; }
+
+    [Parameter]
+    public EventCallback OnAddAdvance { get; set; }
+}

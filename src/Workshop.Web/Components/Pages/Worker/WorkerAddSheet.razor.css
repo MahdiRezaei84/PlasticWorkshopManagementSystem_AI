@@ -1,0 +1,46 @@
+/* Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+
+/* "What to record?" bottom sheet of the floating button: two large choices. */
+.worker-add-sheet__options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ws-space);
+    padding: 0 calc(var(--ws-space) * 2) calc(var(--ws-space) * 3 + env(safe-area-inset-bottom));
+}
+
+.worker-add-sheet__option {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--ws-space) * 2);
+    min-height: 64px;
+    padding: var(--ws-space) calc(var(--ws-space) * 2);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-primary);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition: background-color var(--ws-transition);
+}
+
+    .worker-add-sheet__option:active {
+        background: var(--mud-palette-table-hover);
+    }
+
+    .worker-add-sheet__option:focus-visible {
+        outline: 2px solid var(--mud-palette-primary);
+        outline-offset: 2px;
+    }
+
+.worker-add-sheet__text {
+    display: flex;
+    flex-direction: column;
+    color: var(--mud-palette-text-secondary);
+    font-size: 0.8125rem;
+}
+
+    .worker-add-sheet__text strong {
+        font-size: 0.9375rem;
+        color: var(--mud-palette-text-primary);
+    }

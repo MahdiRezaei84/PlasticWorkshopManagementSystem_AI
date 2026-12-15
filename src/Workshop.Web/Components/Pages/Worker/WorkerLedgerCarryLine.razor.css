@@ -1,0 +1,21 @@
+/* Brought-forward / carried balance: a ledger line of its own, set apart by a dashed rule like a carried total. */
+.ledger-carry {
+    display: flex;
+    align-items: center;
+    gap: var(--ws-space);
+    min-height: 48px;
+    padding: var(--ws-space) calc(var(--ws-space) * 2);
+    border-bottom: 1px dashed var(--mud-palette-lines-inputs);
+    background: var(--mud-palette-background-gray);
+    font-size: 0.875rem;
+}
+
+.ledger-carry__text {
+    flex: 1 1 auto;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ledger-carry ::deep .ledger-carry__icon {
+    color: var(--mud-palette-text-secondary);
+    transform: scaleX(-1);
+}

@@ -88,7 +88,7 @@ namespace Workshop.Application.Tests.Worker
 
             Assert.Equal(400000m, ledger.CurrentBalance.Amount);
             Assert.True(ledger.HasUnfinalizedActivities);
-            var unfinalized = ledger.Rows.Items[1];
+            var unfinalized = ledger.Rows.Items[0];
             Assert.False(unfinalized.IsFinalized);
             Assert.Equal(UnfinalizedReason.RateMissing, unfinalized.UnfinalizedReason);
             Assert.Null(unfinalized.CreditAmount);
@@ -135,17 +135,16 @@ namespace Workshop.Application.Tests.Worker
 
             Assert.Equal(250000m, ledger.BroughtForward.Amount);
             Assert.False(ledger.BroughtForward.IsOwedToUs);
-            Assert.Equal(250000m, ledger.PreviousBalance.Amount);
             Assert.Equal(2, ledger.Rows.TotalCount);
 
-            var wage = ledger.Rows.Items[0];
+            var wage = ledger.Rows.Items[1];
             Assert.Equal(WorkerLedgerRowType.Activity, wage.RowType);
             Assert.Equal("بارگیری", wage.TypeName);
             Assert.Equal(200000m, wage.CreditAmount);
             Assert.Null(wage.DebitAmount);
             Assert.Equal(450000m, wage.Balance.Amount);
 
-            var advance = ledger.Rows.Items[1];
+            var advance = ledger.Rows.Items[0];
             Assert.Equal(WorkerLedgerRowType.Advance, advance.RowType);
             Assert.Equal("نقدی", advance.TypeName);
             Assert.Equal(400000m, advance.DebitAmount);
@@ -183,37 +182,43 @@ namespace Workshop.Application.Tests.Worker
         }
 
         [Fact]
-        public void GetLedger_SameDay_RowsKeepTheOrderTheyWereRecorded()
+        public void GetLedger_RowsAreNewestRecordedFirst_AndTheBalanceFollowsTheRecordedOrder()
         {
             var workerId = AddWorker("علی کارگر", 0);
-            AddAdvance(workerId, Today, 50000);
             AddActivity(workerId, Today, 100000);
-            AddAdvance(workerId, Today, 20000);
+            AddAdvance(workerId, Today.AddDays(-7), 30000);
+            AddAdvance(workerId, Today.AddDays(-3), 20000);
 
             var rows = _query.GetLedger(new WorkerLedgerSearchModel { WorkerId = workerId }).Rows.Items;
 
-            Assert.Equal(50000m, rows[0].DebitAmount);
-            Assert.Equal(100000m, rows[1].CreditAmount);
-            Assert.Equal(20000m, rows[2].DebitAmount);
-            Assert.Equal(30000m, rows[2].Balance.Amount);
+            Assert.Equal(20000m, rows[0].DebitAmount);
+            Assert.Equal(50000m, rows[0].Balance.Amount);
+            Assert.Equal(30000m, rows[1].DebitAmount);
+            Assert.Equal(70000m, rows[1].Balance.Amount);
+            Assert.Equal(100000m, rows[2].CreditAmount);
+            Assert.Equal(100000m, rows[2].Balance.Amount);
         }
 
         [Fact]
-        public void GetLedger_SecondPage_StartsFromTheBalanceAtTheEndOfTheFirstPage()
+        public void GetLedger_Pages_CountFromTheNewestRecordedRow()
         {
             var workerId = AddWorker("علی کارگر", 10000);
             for (var day = 1; day <= 5; day++)
                 AddActivity(workerId, Today.AddDays(day - 10), day * 1000);
 
-            var ledger = _query.GetLedger(new WorkerLedgerSearchModel { WorkerId = workerId, Page = 2, PageSize = 2 });
+            var firstPage = _query.GetLedger(new WorkerLedgerSearchModel { WorkerId = workerId, PageSize = 2 });
 
-            Assert.Equal(5, ledger.Rows.TotalCount);
-            Assert.Equal(2, ledger.Rows.Page);
-            Assert.Equal(10000m, ledger.BroughtForward.Amount);
-            Assert.Equal(13000m, ledger.PreviousBalance.Amount);
-            Assert.Equal(3000m, ledger.Rows.Items[0].CreditAmount);
-            Assert.Equal(16000m, ledger.Rows.Items[0].Balance.Amount);
-            Assert.Equal(20000m, ledger.Rows.Items[1].Balance.Amount);
+            Assert.Equal(5, firstPage.Rows.TotalCount);
+            Assert.Equal(5000m, firstPage.Rows.Items[0].CreditAmount);
+            Assert.Equal(25000m, firstPage.Rows.Items[0].Balance.Amount);
+            Assert.Equal(4000m, firstPage.Rows.Items[1].CreditAmount);
+            Assert.Equal(20000m, firstPage.Rows.Items[1].Balance.Amount);
+
+            var lastPage = _query.GetLedger(new WorkerLedgerSearchModel { WorkerId = workerId, Page = 3, PageSize = 2 });
+
+            var oldest = Assert.Single(lastPage.Rows.Items);
+            Assert.Equal(1000m, oldest.CreditAmount);
+            Assert.Equal(11000m, oldest.Balance.Amount);
         }
 
         [Fact]
@@ -229,6 +234,34 @@ namespace Workshop.Application.Tests.Worker
             Assert.Equal(2000m, row.RatePerKg);
             Assert.True(row.IsFinalized);
             Assert.Null(row.UnfinalizedReason);
+            Assert.False(row.IsDeleted);
+            Assert.True(row.Id > 0);
+            Assert.Equal(PersianDate.ToPersianString(DateTime.Now), row.CreatedAt);
+            Assert.Equal("test", row.CreatedBy);
+        }
+
+        [Fact]
+        public void GetLedger_Deleted_ListsOnlyDeletedActivitiesAndAdvancesOfTheWorker_WithoutBalance()
+        {
+            var workerId = AddWorker("علی کارگر", 0);
+            var otherWorkerId = AddWorker("رضا کارگر", 0);
+            AddActivity(workerId, Today.AddDays(-3), 100000);
+            AddActivity(workerId, Today.AddDays(-2), 200000).Delete();
+            AddAdvance(workerId, Today.AddDays(-1), 50000).Delete();
+            AddAdvance(otherWorkerId, Today, 70000).Delete();
+            _context.SaveChanges();
+
+            var ledger = _query.GetLedger(new WorkerLedgerSearchModel { WorkerId = workerId, IsDeleted = true });
+
+            Assert.Equal(2, ledger.Rows.TotalCount);
+            var advance = ledger.Rows.Items[0];
+            Assert.Equal(WorkerLedgerRowType.Advance, advance.RowType);
+            Assert.True(advance.IsDeleted);
+            Assert.Equal("test", advance.DeletedBy);
+            Assert.NotNull(advance.DeletedAt);
+            Assert.Null(advance.Balance);
+            Assert.Equal(200000m, ledger.Rows.Items[1].CreditAmount);
+            Assert.Equal(100000m, ledger.CurrentBalance.Amount);
         }
         #endregion
 

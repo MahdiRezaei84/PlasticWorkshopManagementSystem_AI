@@ -1,0 +1,28 @@
+@using _01_WorkshopQuery.Contracts.Worker
+
+@* The line above the ledger rows (PRD §11.8): the "brought forward" balance of everything before
+   the date filter ("طلب علی از حساب قبل" or "طلب کارگاه از حساب قبل"). Never stored: WorkerQuery calculates it. *@
+<div class="ledger-carry" role="note">
+    <MudIcon Icon="@Icons.Material.Rounded.Redo" Size="Size.Small" Class="ledger-carry__icon" />
+    <span class="ledger-carry__text">@Text</span>
+    <BalanceText Amount="Balance.Amount" IsOwedToUs="Balance.IsOwedToUs" />
+</div>
+
+@code {
+    [Parameter]
+    public WorkerBalanceQueryModel Balance { get; set; }
+
+    [Parameter]
+    public string WorkerName { get; set; }
+
+    private string Text
+    {
+        get
+        {
+            if (Balance.Amount == 0)
+                return "از حساب قبل چیزی باقی نمانده است";
+
+            return Balance.IsOwedToUs ? "طلب کارگاه از حساب قبل" : "طلب " + WorkerName + " از حساب قبل";
+        }
+    }
+}

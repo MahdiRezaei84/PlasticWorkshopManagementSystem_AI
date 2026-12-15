@@ -1,0 +1,144 @@
+@inherits FormDialogBase
+@using Workshop.Web.Components.Pages.Worker
+@using System.Globalization
+@using Workshop.Application.Contracts.AdvanceType
+@using Workshop.Application.Contracts.WorkerAdvance
+@inject IWorkerAdvanceApplication WorkerAdvanceApplication
+@inject IAdvanceTypeApplication AdvanceTypeApplication
+
+@* Small add/edit modal of a worker advance (PRD §8 Worker Advance, §11.5), opened from the wage ledger or the workers list.
+   The worker is fixed to the ledger's (or the row's) worker; from the top of the workers list it is chosen in the modal. Every advance has a type (food purchase, cash, card transfer, ...).
+   Paying off a worker's whole balance is an ordinary advance too; there is no separate settlement. *@
+<FormDialogFrame Form="this">
+    @if (IsWorkerFixed)
+    {
+        <div class="worker-advance-form__worker">
+            <MudIcon Icon="@Icons.Material.Rounded.Engineering" Size="Size.Small" />
+            <span>کارگر:</span>
+            <strong>@WorkerName</strong>
+        </div>
+    }
+    else
+    {
+        <div class="worker-advance-form__worker-select">
+            <WorkerSelect @bind-Value="_model.WorkerId"
+                          AutoFocus="true"
+                          Error="HasError(nameof(CreateWorkerAdvance.WorkerId))"
+                          ErrorText="@ErrorFor(nameof(CreateWorkerAdvance.WorkerId))" />
+        </div>
+    }
+
+    <MudGrid Spacing="2">
+        <MudItem xs="12" sm="6">
+            <MudSelect T="long"
+                       @bind-Value="_model.AdvanceTypeId"
+                       ToStringFunc="AdvanceTypeName"
+                       Label="نوع مساعده"
+                       Variant="Variant.Outlined"
+                       AutoFocus="IsWorkerFixed"
+                       Error="HasError(nameof(CreateWorkerAdvance.AdvanceTypeId))"
+                       ErrorText="@ErrorFor(nameof(CreateWorkerAdvance.AdvanceTypeId))">
+                @foreach (var advanceType in _advanceTypes)
+                {
+                    <MudSelectItem T="long" Value="advanceType.Id">@advanceType.Name</MudSelectItem>
+                }
+            </MudSelect>
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <PersianDatePicker Label="تاریخ"
+                               @bind-Date="_model.Date"
+                               Error="HasError(nameof(CreateWorkerAdvance.Date))"
+                               ErrorText="@ErrorFor(nameof(CreateWorkerAdvance.Date))" />
+        </MudItem>
+        <MudItem xs="12">
+            <div data-ws-amount>
+                <MudNumericField T="decimal?"
+                                 @bind-Value="_model.Amount"
+                                 Label="مبلغ"
+                                 Format="@NumberFormat"
+                                 Culture="@CultureInfo.InvariantCulture"
+                                 Variant="Variant.Outlined"
+                                 Adornment="Adornment.End"
+                                 AdornmentText="تومان"
+                                 HideSpinButtons="true"
+                                 InputMode="InputMode.numeric"
+                                 Immediate="true"
+                                 HelperText="برای تسویهٔ کامل، کل طلب کارگر را به‌عنوان مساعده ثبت کنید."
+                                 Error="HasError(nameof(CreateWorkerAdvance.Amount))"
+                                 ErrorText="@ErrorFor(nameof(CreateWorkerAdvance.Amount))" />
+            </div>
+        </MudItem>
+        <MudItem xs="12">
+            <MudTextField @bind-Value="_model.Description"
+                          Label="توضیحات"
+                          Variant="Variant.Outlined"
+                          Lines="2"
+                          Immediate="true"
+                          Error="HasError(nameof(CreateWorkerAdvance.Description))"
+                          ErrorText="@ErrorFor(nameof(CreateWorkerAdvance.Description))" />
+        </MudItem>
+    </MudGrid>
+</FormDialogFrame>
+
+@code {
+    private const string AddTitle = "ثبت مساعده";
+    private const string EditTitle = "ویرایش مساعده";
+
+    // Amounts show a comma every three digits (see js/amount-input.js and PersonFormDialog).
+    private const string NumberFormat = "N0";
+
+    // Set by the wage ledger (FormDialogLauncher.Parameters) or by a row of the workers list (OpenCreate(parameters)).
+    // Without them (the "add" buttons at the top of the workers list) the modal asks for the worker.
+    [Parameter]
+    public long WorkerId { get; set; }
+
+    [Parameter]
+    public string WorkerName { get; set; }
+
+    private bool IsWorkerFixed => !string.IsNullOrEmpty(WorkerName);
+
+    private EditWorkerAdvance _model = new EditWorkerAdvance();
+    private List<AdvanceTypeViewModel> _advanceTypes = new List<AdvanceTypeViewModel>();
+
+    public override string Title => IsEdit ? EditTitle : AddTitle;
+
+    protected override object FormModel => _model;
+
+    protected override void OnInitialized()
+    {
+        _advanceTypes = AdvanceTypeApplication.GetActiveAdvanceTypes();
+
+        if (IsEdit)
+        {
+            _model = WorkerAdvanceApplication.GetDetails(Id) ?? new EditWorkerAdvance { Id = Id, WorkerId = WorkerId };
+            KeepDeactivatedType();
+        }
+        else
+        {
+            _model = new EditWorkerAdvance { Date = DateTime.Today, WorkerId = WorkerId };
+        }
+
+        MarkAsUnchanged();
+    }
+
+    protected override OperationResult SaveForm()
+    {
+        if (IsEdit)
+            return WorkerAdvanceApplication.Edit(_model);
+
+        return WorkerAdvanceApplication.Create(_model);
+    }
+
+    private string AdvanceTypeName(long id) => _advanceTypes.FirstOrDefault(x => x.Id == id)?.Name;
+
+    // An old advance may use a type that has been deactivated since; it stays in the dropdown so the form can show it.
+    private void KeepDeactivatedType()
+    {
+        if (_model.AdvanceTypeId == 0 || AdvanceTypeName(_model.AdvanceTypeId) is not null)
+            return;
+
+        var advanceType = AdvanceTypeApplication.GetDetails(_model.AdvanceTypeId);
+        if (advanceType is not null)
+            _advanceTypes.Add(new AdvanceTypeViewModel { Id = advanceType.Id, Name = advanceType.Name });
+    }
+}

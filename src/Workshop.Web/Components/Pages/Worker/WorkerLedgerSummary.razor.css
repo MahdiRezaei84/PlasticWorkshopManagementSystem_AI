@@ -1,0 +1,89 @@
+/* Current balance of the wage ledger: the one strong element of the page.
+   The whole block takes the balance color (purple = we owe the worker, blue = the worker owes us) through
+   currentColor: a tinted edge, the direction word and the big amount. Settled = quiet grey. */
+.ledger-summary {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) / 2);
+    margin-bottom: calc(var(--ws-space) * 3);
+    padding: calc(var(--ws-space) * 2.5) calc(var(--ws-space) * 3);
+    padding-inline-start: calc(var(--ws-space) * 3.5);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    background: var(--mud-palette-surface);
+    overflow: hidden;
+}
+
+    .ledger-summary::before {
+        content: "";
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        width: 6px;
+        background: currentColor;
+    }
+
+.ledger-summary--settled {
+    color: var(--mud-palette-text-secondary);
+}
+
+.ledger-summary__balance {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--ws-space) calc(var(--ws-space) * 2);
+}
+
+.ledger-summary__direction {
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.ledger-summary__amount {
+    display: inline-flex;
+    align-items: baseline;
+    gap: var(--ws-space);
+}
+
+.ledger-summary__value {
+    font-size: 2.25rem;
+    font-weight: 800;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+}
+
+.ledger-summary__unit {
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ledger-summary__sentence {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ledger-summary__warning {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ws-space);
+    margin: calc(var(--ws-space) * 1.5) 0 0;
+    padding-top: calc(var(--ws-space) * 1.5);
+    border-top: 1px dashed var(--mud-palette-lines-default);
+    font-size: 0.8125rem;
+    color: var(--ws-unfinalized);
+}
+
+@media (max-width: 959.98px) {
+    .ledger-summary {
+        margin-bottom: calc(var(--ws-space) * 2);
+        padding: calc(var(--ws-space) * 2);
+        padding-inline-start: calc(var(--ws-space) * 2.5);
+    }
+
+    .ledger-summary__value {
+        font-size: 1.75rem;
+    }
+}

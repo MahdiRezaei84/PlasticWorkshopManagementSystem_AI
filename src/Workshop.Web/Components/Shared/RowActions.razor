@@ -44,6 +44,13 @@
     [Parameter]
     public EventCallback OnEdit { get; set; }
 
+    // Workers list: opens the activity / advance modal for the row's worker.
+    [Parameter]
+    public EventCallback OnRecordActivity { get; set; }
+
+    [Parameter]
+    public EventCallback OnRecordAdvance { get; set; }
+
     [Parameter]
     public EventCallback OnSetPrice { get; set; }
 
@@ -85,6 +92,10 @@
             _actions.Add(new RowAction("ثبت قیمت", Icons.Material.Rounded.Sell, Color.Warning, OnSetPrice));
         if (OnComplete.HasDelegate)
             _actions.Add(new RowAction("تکمیل", Icons.Material.Rounded.Sell, Color.Warning, OnComplete));
+        if (OnRecordActivity.HasDelegate)
+            _actions.Add(new RowAction("ثبت فعالیت", Icons.Material.Rounded.Handyman, Color.Primary, OnRecordActivity));
+        if (OnRecordAdvance.HasDelegate)
+            _actions.Add(new RowAction("ثبت مساعده", Icons.Material.Rounded.Payments, Color.Primary, OnRecordAdvance));
         if (OnEdit.HasDelegate)
             _actions.Add(new RowAction("ویرایش", Icons.Material.Rounded.Edit, Color.Default, OnEdit));
         if (OnDelete.HasDelegate)

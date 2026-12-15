@@ -1,5 +1,6 @@
 using _0_Framework.Application;
 using _01_WorkshopQuery.Contracts.Worker;
+using Microsoft.EntityFrameworkCore;
 using Workshop.Application.Contracts.WorkerActivity;
 using Workshop.Domain.PersonAgg;
 using Workshop.Infrastructure;
@@ -130,9 +131,12 @@ namespace _01_WorkshopQuery.Query
 
             var page = Math.Max(searchModel.Page, PagingDefaults.FirstPage);
             var pageSize = Math.Clamp(searchModel.PageSize, 1, PagingDefaults.MaxPageSize);
-            var skip = (page - 1) * pageSize;
-            var previousBalance = ApplyRunningBalance(rows, broughtForward, skip);
-            var pageRows = rows.Skip(skip).Take(pageSize).Select(x => x.Model).ToList();
+            if (!searchModel.IsDeleted)
+                ApplyRunningBalance(rows, broughtForward);
+
+            // Shown newest recorded first.
+            rows.Reverse();
+            var pageRows = rows.Skip((page - 1) * pageSize).Take(pageSize).Select(x => x.Model).ToList();
 
             return new WorkerLedgerQueryModel
             {
@@ -143,7 +147,6 @@ namespace _01_WorkshopQuery.Query
                 CurrentBalance = ToBalance(worker.OpeningBalance + SumOfRowsBefore(worker.Id, null)),
                 HasUnfinalizedActivities = _context.WorkerActivities.Any(x => x.WorkerId == worker.Id && !x.Amount.HasValue),
                 BroughtForward = ToBalance(broughtForward),
-                PreviousBalance = ToBalance(previousBalance),
                 Rows = new PagedResult<WorkerLedgerRowQueryModel>(pageRows, rows.Count, page, pageSize),
             };
         }
@@ -168,19 +171,22 @@ namespace _01_WorkshopQuery.Query
         #endregion
 
         #region get ledger rows
-        // Activities and advances of the date range, merged by date. Rows of the same day keep the order they were recorded.
+        // Activities and advances of the date range (filtered by their own date), merged in the order they were recorded,
+        // oldest first. The two tables count their Ids separately, so the time of recording (CreatedAt) orders them together.
         private List<LedgerRow> GetLedgerRows(WorkerLedgerSearchModel searchModel)
         {
-            return GetActivityRows(searchModel)
-                .Concat(GetAdvanceRows(searchModel))
-                .OrderBy(x => x.Date)
-                .ThenBy(x => x.CreatedAt)
-                .ToList();
+            var rows = GetActivityRows(searchModel).Concat(GetAdvanceRows(searchModel));
+            return rows.OrderBy(x => x.CreatedAt).ThenBy(x => x.Model.Id).ToList();
         }
 
+        // The query filter hides deleted rows; the deleted list turns it off and shows only those.
         private List<LedgerRow> GetActivityRows(WorkerLedgerSearchModel searchModel)
         {
-            var query = _context.WorkerActivities.Where(x => x.WorkerId == searchModel.WorkerId);
+            var activities = _context.WorkerActivities.AsQueryable();
+            if (searchModel.IsDeleted)
+                activities = _context.WorkerActivities.IgnoreQueryFilters().Where(x => x.IsDeleted);
+
+            var query = activities.Where(x => x.WorkerId == searchModel.WorkerId);
             if (searchModel.FromDate.HasValue)
                 query = query.Where(x => x.Date >= searchModel.FromDate.Value.Date);
             if (searchModel.ToDate.HasValue)
@@ -188,13 +194,14 @@ namespace _01_WorkshopQuery.Query
 
             return query.Select(x => new LedgerRow
             {
-                Date = x.Date,
                 CreatedAt = x.CreatedAt,
                 Model = new WorkerLedgerRowQueryModel
                 {
                     RowType = WorkerLedgerRowType.Activity,
                     Id = x.Id,
                     Date = PersianDate.ToPersianString(x.Date),
+                    CreatedAt = PersianDate.ToPersianString(x.CreatedAt),
+                    CreatedBy = x.CreatedBy,
                     TypeName = x.ActivityType.Name,
                     ProductTypeName = x.ProductType.Name,
                     Weight = x.Weight,
@@ -206,13 +213,20 @@ namespace _01_WorkshopQuery.Query
                         : UnfinalizedReason.RateMissing,
                     Description = x.Description,
                     CreditAmount = x.Amount,
+                    IsDeleted = x.IsDeleted,
+                    DeletedAt = x.DeletedAt.HasValue ? PersianDate.ToPersianString(x.DeletedAt.Value) : null,
+                    DeletedBy = x.DeletedBy,
                 },
             }).ToList();
         }
 
         private List<LedgerRow> GetAdvanceRows(WorkerLedgerSearchModel searchModel)
         {
-            var query = _context.WorkerAdvances.Where(x => x.WorkerId == searchModel.WorkerId);
+            var advances = _context.WorkerAdvances.AsQueryable();
+            if (searchModel.IsDeleted)
+                advances = _context.WorkerAdvances.IgnoreQueryFilters().Where(x => x.IsDeleted);
+
+            var query = advances.Where(x => x.WorkerId == searchModel.WorkerId);
             if (searchModel.FromDate.HasValue)
                 query = query.Where(x => x.Date >= searchModel.FromDate.Value.Date);
             if (searchModel.ToDate.HasValue)
@@ -220,41 +234,38 @@ namespace _01_WorkshopQuery.Query
 
             return query.Select(x => new LedgerRow
             {
-                Date = x.Date,
                 CreatedAt = x.CreatedAt,
                 Model = new WorkerLedgerRowQueryModel
                 {
                     RowType = WorkerLedgerRowType.Advance,
                     Id = x.Id,
                     Date = PersianDate.ToPersianString(x.Date),
+                    CreatedAt = PersianDate.ToPersianString(x.CreatedAt),
+                    CreatedBy = x.CreatedBy,
                     TypeName = x.AdvanceType.Name,
                     IsFinalized = true,
                     Description = x.Description,
                     DebitAmount = x.Amount,
+                    IsDeleted = x.IsDeleted,
+                    DeletedAt = x.DeletedAt.HasValue ? PersianDate.ToPersianString(x.DeletedAt.Value) : null,
+                    DeletedBy = x.DeletedBy,
                 },
             }).ToList();
         }
         #endregion
 
         #region apply running balance
-        // Starts from "brought forward" and gives every row the balance after it: + wage, − advance
-        // (an unfinalized activity adds nothing). Returns the balance before the first row of the page (after skip rows).
-        private static decimal ApplyRunningBalance(List<LedgerRow> rows, decimal broughtForward, int skip)
+        // The rows are in recorded order, oldest first. Starts from "brought forward" and gives every row the balance after it:
+        // + wage, − advance (an unfinalized activity adds nothing).
+        private static void ApplyRunningBalance(List<LedgerRow> rows, decimal broughtForward)
         {
             var balance = broughtForward;
-            var previousBalance = broughtForward;
 
-            for (var index = 0; index < rows.Count; index++)
+            foreach (var row in rows)
             {
-                var row = rows[index].Model;
-                balance = balance + (row.CreditAmount ?? 0) - (row.DebitAmount ?? 0);
-                row.Balance = ToBalance(balance);
-
-                if (index < skip)
-                    previousBalance = balance;
+                balance = balance + (row.Model.CreditAmount ?? 0) - (row.Model.DebitAmount ?? 0);
+                row.Model.Balance = ToBalance(balance);
             }
-
-            return previousBalance;
         }
         #endregion
 
@@ -283,10 +294,9 @@ namespace _01_WorkshopQuery.Query
             public bool HasUnfinalizedActivities { get; set; }
         }
 
-        // A ledger row with the real dates, used to merge and order activities and advances.
+        // A ledger row with the real time of recording, used to merge and order activities and advances.
         private sealed class LedgerRow
         {
-            public DateTime Date { get; set; }
             public DateTime CreatedAt { get; set; }
             public WorkerLedgerRowQueryModel Model { get; set; }
         }

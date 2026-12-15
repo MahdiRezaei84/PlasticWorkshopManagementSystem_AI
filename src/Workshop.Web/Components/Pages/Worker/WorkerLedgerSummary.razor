@@ -1,0 +1,69 @@
+@using _01_WorkshopQuery.Contracts.Worker
+
+@* Top of the wage ledger (PRD §8 Statements): the worker's current balance, like the closing line of the paper notebook.
+   The direction is a word and a color, never a minus sign. While some activities have no wage yet, an amber note says
+   the balance is not final (they count as zero). *@
+<section class="@CssClass" aria-label="مانده حساب">
+    <div class="ledger-summary__balance">
+        <span class="ledger-summary__direction">@DirectionText</span>
+        @if (Ledger.CurrentBalance.Amount != 0)
+        {
+            <span class="ledger-summary__amount">
+                <span class="ledger-summary__value">@PersianNumber.Format(decimal.ToInt64(Ledger.CurrentBalance.Amount))</span>
+                <span class="ledger-summary__unit">تومان</span>
+            </span>
+        }
+    </div>
+    <p class="ledger-summary__sentence">@Sentence</p>
+
+    @if (Ledger.HasUnfinalizedActivities)
+    {
+        <p class="ledger-summary__warning" role="status">
+            <MudIcon Icon="@Icons.Material.Rounded.PendingActions" Size="Size.Small" />
+            مانده نهایی نیست: دستمزد بعضی فعالیت‌ها هنوز معلوم نیست و صفر حساب شده است. ردیف‌های کهربایی را تکمیل کنید.
+        </p>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public WorkerLedgerQueryModel Ledger { get; set; }
+
+    private bool IsSettled => Ledger.CurrentBalance.Amount == 0;
+
+    private string CssClass
+    {
+        get
+        {
+            if (IsSettled)
+                return "ledger-summary ledger-summary--settled";
+
+            return Ledger.CurrentBalance.IsOwedToUs ? "ledger-summary ws-we-owed" : "ledger-summary ws-they-owed";
+        }
+    }
+
+    private string DirectionText
+    {
+        get
+        {
+            if (IsSettled)
+                return "تسویه";
+
+            return Ledger.CurrentBalance.IsOwedToUs ? "طلب ما" : "طلب او";
+        }
+    }
+
+    private string Sentence
+    {
+        get
+        {
+            if (IsSettled)
+                return "حساب " + Ledger.FullName + " با کارگاه صاف است.";
+
+            if (Ledger.CurrentBalance.IsOwedToUs)
+                return Ledger.FullName + " این مبلغ را به کارگاه بدهکار است.";
+
+            return "کارگاه این مبلغ را به " + Ledger.FullName + " بدهکار است.";
+        }
+    }
+}

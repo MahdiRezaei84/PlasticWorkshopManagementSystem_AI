@@ -1,0 +1,33 @@
+@using _01_WorkshopQuery.Contracts.Worker
+
+@* Row actions of one wage ledger row. Activity: "Complete" (amber, unfinalized only), Edit, Delete.
+   Advance: Edit, Delete. A deleted row (in the "deleted" view) has only "Restore". *@
+@if (Item.IsDeleted)
+{
+    <RowActions InMenu="InMenu" OnRestore="OnRestore" />
+}
+else if (Item.RowType == WorkerLedgerRowType.Activity && !Item.IsFinalized)
+{
+    <RowActions InMenu="InMenu" OnComplete="OnEdit" OnEdit="OnEdit" OnDelete="OnDelete" />
+}
+else
+{
+    <RowActions InMenu="InMenu" OnEdit="OnEdit" OnDelete="OnDelete" />
+}
+
+@code {
+    [Parameter]
+    public WorkerLedgerRowQueryModel Item { get; set; }
+
+    [Parameter]
+    public bool InMenu { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    [Parameter]
+    public EventCallback OnRestore { get; set; }
+}

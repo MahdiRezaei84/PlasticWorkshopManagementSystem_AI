@@ -1,0 +1,48 @@
+/* Phone card of a ledger row. */
+.ledger-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ws-space);
+}
+
+.ledger-card__top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--ws-space);
+}
+
+.ledger-card__amount {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    align-items: flex-end;
+}
+
+.ledger-card__amount-label {
+    font-size: 0.6875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ledger-card__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ws-space);
+    font-size: 0.8125rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ledger-card__balance {
+    display: inline-flex;
+    align-items: baseline;
+    gap: calc(var(--ws-space) / 2);
+}
+
+/* "Recorded on ... by ..." in small secondary text. */
+.ledger-card__recorded {
+    margin-top: calc(var(--ws-space) / 2);
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+}

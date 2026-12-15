@@ -1,0 +1,20 @@
+/* Balance: the label ("طلب او" / "طلب ما") and the amount, both in the balance color of the theme. */
+.ws-balance {
+    display: inline-flex;
+    align-items: baseline;
+    gap: calc(var(--ws-space) / 2);
+    white-space: nowrap;
+}
+
+.ws-balance__label {
+    font-size: 0.75rem;
+}
+
+.ws-balance ::deep .ws-amount__value {
+    color: inherit;
+}
+
+.ws-balance--settled {
+    font-size: 0.8125rem;
+    color: var(--mud-palette-text-secondary);
+}

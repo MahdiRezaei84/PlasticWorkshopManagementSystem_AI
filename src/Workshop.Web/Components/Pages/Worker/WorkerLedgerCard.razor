@@ -1,0 +1,39 @@
+@using _01_WorkshopQuery.Contracts.Worker
+@using Workshop.Web.Components.Pages.WorkerActivity
+
+@* Phone card of one ledger row: description and amount on top (wage or advance, labelled, never with a minus sign),
+   the date and the running balance below, then a quiet line with who recorded it when. *@
+<div class="ledger-card">
+    <div class="ledger-card__top">
+        <WorkerLedgerRowText Item="Item" />
+        <span class="ledger-card__amount">
+            @if (Item.UnfinalizedReason.HasValue)
+            {
+                <UnfinalizedReasonChip Reason="Item.UnfinalizedReason.Value" />
+            }
+            else
+            {
+                <span class="ledger-card__amount-label">@(Item.RowType == WorkerLedgerRowType.Advance ? "مساعده" : "دستمزد")</span>
+                <MoneyText Value="Item.RowType == WorkerLedgerRowType.Advance ? Item.DebitAmount : Item.CreditAmount" />
+            }
+        </span>
+    </div>
+    <div class="ledger-card__bottom">
+        <span class="ws-tabular">@Item.Date</span>
+        @if (Item.Balance is not null)
+        {
+            <span class="ledger-card__balance">
+                مانده
+                <BalanceText Amount="Item.Balance.Amount" IsOwedToUs="Item.Balance.IsOwedToUs" />
+            </span>
+        }
+    </div>
+    <div class="ledger-card__recorded">
+        <span>ثبت: <span class="ws-tabular">@Item.CreatedAt</span> @Item.CreatedBy</span>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public WorkerLedgerRowQueryModel Item { get; set; }
+}

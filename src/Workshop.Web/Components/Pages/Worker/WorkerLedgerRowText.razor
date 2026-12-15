@@ -1,0 +1,60 @@
+@using System.Globalization
+@using _01_WorkshopQuery.Contracts.Worker
+
+@* "Description" cell of one ledger row: an icon that tells activity from advance, the type name,
+   then a quiet second line with the product, weight × rate and notes (or "deleted on ... by ..."). *@
+<div class="ledger-row">
+    <span class="ledger-row__title">
+        <MudIcon Icon="@Icon" Size="Size.Small" Class="@IconClass" aria-hidden="true" />
+        <span>@Item.TypeName</span>
+        <span class="ledger-row__kind">@KindText</span>
+    </span>
+    @if (HasDetails)
+    {
+        <span class="ledger-row__details">
+            @if (Item.ProductTypeName is not null)
+            {
+                <span>@Item.ProductTypeName</span>
+            }
+            @if (Item.Weight.HasValue || Item.RatePerKg.HasValue)
+            {
+                <span class="ledger-row__weight">
+                    <MoneyText Value="Item.Weight" Unit="@KilogramUnit" EmptyText="@WeightMissingText" />
+                    <span aria-hidden="true">×</span>
+                    <MoneyText Value="Item.RatePerKg" Unit="@PerKilogramUnit" EmptyText="@RateMissingText" />
+                </span>
+            }
+            @if (Item.Description is not null)
+            {
+                <span class="ledger-row__description" title="@Item.Description">@Item.Description</span>
+            }
+        </span>
+    }
+    @if (Item.IsDeleted)
+    {
+        <span class="ledger-row__deleted">@DeletedText</span>
+    }
+</div>
+
+@code {
+    private const string KilogramUnit = "کیلو";
+    private const string PerKilogramUnit = "تومان";
+    private const string WeightMissingText = "وزن؟";
+    private const string RateMissingText = "نرخ؟";
+    private const string DeletedTextFormat = "حذف‌شده در {0} توسط {1}";
+
+    [Parameter]
+    public WorkerLedgerRowQueryModel Item { get; set; }
+
+    private bool IsAdvance => Item.RowType == WorkerLedgerRowType.Advance;
+
+    private string Icon => IsAdvance ? Icons.Material.Rounded.Payments : Icons.Material.Rounded.Handyman;
+
+    private string IconClass => IsAdvance ? "ledger-row__icon ledger-row__icon--advance" : "ledger-row__icon";
+
+    private string KindText => IsAdvance ? "مساعده" : "فعالیت";
+
+    private bool HasDetails => Item.ProductTypeName is not null || Item.Weight.HasValue || Item.RatePerKg.HasValue || Item.Description is not null;
+
+    private string DeletedText => string.Format(CultureInfo.InvariantCulture, DeletedTextFormat, Item.DeletedAt, Item.DeletedBy);
+}

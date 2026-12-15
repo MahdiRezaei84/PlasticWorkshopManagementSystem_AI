@@ -1,0 +1,19 @@
+@* Empty state of the wage ledger, shared by the table (desktop) and the cards (phones). *@
+<EmptyState Icon="@Icons.Material.Rounded.MenuBook"
+            Title="در این بازه چیزی ثبت نشده است."
+            Text="کارهای این کارگر (آسیاب، بارگیری، پاداش و …) و مساعده‌هایش را ثبت کنید تا حسابش این‌جا جمع شود. بازهٔ زمانی را هم می‌توانید بزرگ‌تر کنید."
+            AddText="ثبت فعالیت"
+            OnAdd="OnAdd"
+            IsFiltered="IsFiltered"
+            OnClearFilters="OnClearFilters" />
+
+@code {
+    [Parameter]
+    public bool IsFiltered { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+}

@@ -1,4 +1,5 @@
 @inherits FormDialogBase
+@using Workshop.Web.Components.Pages.Worker
 @using System.Globalization
 @using Workshop.Application.Contracts.ActivityType
 @using Workshop.Application.Contracts.ProductType
@@ -7,16 +8,28 @@
 @inject IActivityTypeApplication ActivityTypeApplication
 @inject IProductTypeApplication ProductTypeApplication
 
-@* Small add/edit modal of a worker activity (PRD §8 Worker Activity, §11.5), opened from the wage ledger.
-   The worker is fixed to the ledger's worker. Choosing an activity type fills in its default rate.
+@* Small add/edit modal of a worker activity (PRD §8 Worker Activity, §11.5), opened from the wage ledger or the workers list.
+   The worker is fixed to the ledger's (or the row's) worker; from the top of the workers list it is chosen in the modal. Choosing an activity type fills in its default rate.
    By weight: weight and rate may stay empty; the activity is then saved unfinalized and completed later.
    Fixed amount (e.g. a bonus): only the amount. The wage shown at the bottom comes from WorkerActivityApplication.Calculate. *@
 <FormDialogFrame Form="this">
-    <div class="worker-activity-form__worker">
-        <MudIcon Icon="@Icons.Material.Rounded.Engineering" Size="Size.Small" />
-        <span>کارگر:</span>
-        <strong>@WorkerName</strong>
-    </div>
+    @if (IsWorkerFixed)
+    {
+        <div class="worker-activity-form__worker">
+            <MudIcon Icon="@Icons.Material.Rounded.Engineering" Size="Size.Small" />
+            <span>کارگر:</span>
+            <strong>@WorkerName</strong>
+        </div>
+    }
+    else
+    {
+        <div class="worker-activity-form__worker-select">
+            <WorkerSelect @bind-Value="_model.WorkerId"
+                          AutoFocus="true"
+                          Error="HasError(nameof(CreateWorkerActivity.WorkerId))"
+                          ErrorText="@ErrorFor(nameof(CreateWorkerActivity.WorkerId))" />
+        </div>
+    }
 
     <MudGrid Spacing="2">
         <MudItem xs="12" sm="6">
@@ -26,7 +39,7 @@
                        ToStringFunc="ActivityTypeName"
                        Label="نوع فعالیت"
                        Variant="Variant.Outlined"
-                       AutoFocus="true"
+                       AutoFocus="IsWorkerFixed"
                        Error="HasError(nameof(CreateWorkerActivity.ActivityTypeId))"
                        ErrorText="@ErrorFor(nameof(CreateWorkerActivity.ActivityTypeId))">
                 @foreach (var activityType in _activityTypes)
@@ -180,12 +193,15 @@
     // Weights and amounts show a comma every three digits (see js/amount-input.js and PersonFormDialog).
     private const string NumberFormat = "N0";
 
-    // Set by the wage ledger through FormDialogLauncher.Parameters.
+    // Set by the wage ledger (FormDialogLauncher.Parameters) or by a row of the workers list (OpenCreate(parameters)).
+    // Without them (the "add" buttons at the top of the workers list) the modal asks for the worker.
     [Parameter]
     public long WorkerId { get; set; }
 
     [Parameter]
     public string WorkerName { get; set; }
+
+    private bool IsWorkerFixed => !string.IsNullOrEmpty(WorkerName);
 
     private EditWorkerActivity _model = new EditWorkerActivity();
     private List<ActivityTypeViewModel> _activityTypes = new List<ActivityTypeViewModel>();

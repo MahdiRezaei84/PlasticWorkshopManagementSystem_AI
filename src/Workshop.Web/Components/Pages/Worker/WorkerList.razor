@@ -1,14 +1,42 @@
 @page "/workers"
-@using Workshop.Application.Contracts.Person
-@inject IPersonApplication PersonApplication
+@using _01_WorkshopQuery.Contracts.Worker
+@using Workshop.Web.Components.Pages.WorkerActivity
+@using Workshop.Web.Components.Pages.WorkerAdvance
+@inject IWorkerQuery WorkerQuery
 @inject NavigationManager Navigation
 
 <PageTitle>کارگران</PageTitle>
 
-@* Workers (PRD §10 /workers, §11.4): persons with the worker role. Details opens the worker's wage ledger.
-   Desktop: table with server-side search, filter, sort and paging. Phones: cards with "Show more".
-   The balance column comes with advances (T08). Workers are added and edited on the persons page. *@
-<PageHeader Title="کارگران" TotalCount="_totalCount" />
+@* Workers (PRD §10 /workers, §11.4): persons with the worker role and their balances. Details opens the wage ledger.
+   Desktop: table with server-side search, filter, sort (also by balance) and paging. Phones: cards with "Show more".
+   Balances come from IWorkerQuery, calculated in the same query as the page; a worker with unfinalized activities
+   gets an amber "not final" marker. Workers are added and edited on the persons page.
+   "Record activity" / "Record advance" at the top open their modal with a worker dropdown; the same buttons
+   in a row (or the "⋮" menu of a card) open it for that row's worker. *@
+<PageHeader Title="کارگران"
+            TotalCount="_totalCount"
+            AddText="ثبت فعالیت"
+            OnAdd="() => _activityLauncher.OpenCreate()">
+    <SecondaryActions>
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Rounded.Payments"
+                   Class="ws-page-header__add"
+                   OnClick="() => _advanceLauncher.OpenCreate()">
+            ثبت مساعده
+        </MudButton>
+    </SecondaryActions>
+</PageHeader>
+
+<FormDialogLauncher TDialog="WorkerActivityFormDialog"
+                    Size="FormDialogSize.Small"
+                    OnSaved="Reload"
+                    @ref="_activityLauncher" />
+<FormDialogLauncher TDialog="WorkerAdvanceFormDialog"
+                    Size="FormDialogSize.Small"
+                    UrlKey="@AdvanceUrlKey"
+                    OnSaved="Reload"
+                    @ref="_advanceLauncher" />
 
 <div class="ws-list-surface">
     <ListToolbar SearchText="@_searchText"
@@ -35,7 +63,7 @@
     <FilterChips Chips="_chips" OnRemove="RemoveChip" />
 
     <MudHidden Breakpoint="Breakpoint.SmAndDown">
-        <MudDataGrid T="PersonViewModel"
+        <MudDataGrid T="WorkerQueryModel"
                      @ref="_grid"
                      ServerData="LoadGridData"
                      SortMode="SortMode.Single"
@@ -67,6 +95,11 @@
                         <span class="worker__description">@(context.Item.Description ?? EmptyValueText)</span>
                     </CellTemplate>
                 </TemplateColumn>
+                <PropertyColumn Property="x => x.Balance" Title="مانده" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                    <CellTemplate>
+                        <WorkerBalance Item="context.Item" />
+                    </CellTemplate>
+                </PropertyColumn>
                 <TemplateColumn Title="وضعیت" Sortable="false" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit">
                     <CellTemplate>
                         <StatusChip IsActive="context.Item.IsActive" />
@@ -78,7 +111,9 @@
                                 HeaderClass="@ListDefaults.ActionsColumnClass"
                                 CellClass="@ListDefaults.ActionsColumnClass">
                     <CellTemplate>
-                        <RowActions OnDetails="() => OpenLedger(context.Item)" />
+                        <RowActions OnDetails="() => OpenLedger(context.Item)"
+                                    OnRecordActivity="RecordActivityFor(context.Item)"
+                                    OnRecordAdvance="RecordAdvanceFor(context.Item)" />
                     </CellTemplate>
                 </TemplateColumn>
             </Columns>
@@ -89,13 +124,13 @@
                 <WorkerEmptyState IsFiltered="_chips.Count > 0" OnAdd="AddPerson" OnClearFilters="ClearFilters" />
             </NoRecordsContent>
             <PagerContent>
-                <ListPager TItem="PersonViewModel" />
+                <ListPager TItem="WorkerQueryModel" />
             </PagerContent>
         </MudDataGrid>
     </MudHidden>
 
     <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
-        <CardList TItem="PersonViewModel"
+        <CardList TItem="WorkerQueryModel"
                   Items="_cards"
                   IsLoading="_isLoadingCards"
                   HasMore="_hasMoreCards"
@@ -106,10 +141,7 @@
                         <div class="@(context.IsActive ? "worker__card" : "worker__card worker__card--inactive")">
                             <div class="worker__card-text">
                                 <span class="worker__card-name">@context.FullName</span>
-                                @if (!string.IsNullOrEmpty(context.Phone))
-                                {
-                                    <span class="worker__phone" dir="ltr">@context.Phone</span>
-                                }
+                                <WorkerBalance Item="context" />
                             </div>
                             @if (!context.IsActive)
                             {
@@ -118,6 +150,11 @@
                             <MudIcon Icon="@Icons.Material.Rounded.ChevronLeft" Class="worker__card-chevron" aria-hidden="true" />
                         </div>
                     </ChildContent>
+                    <Actions>
+                        <RowActions InMenu="true"
+                                    OnRecordActivity="RecordActivityFor(context)"
+                                    OnRecordAdvance="RecordAdvanceFor(context)" />
+                    </Actions>
                 </ListCard>
             </ItemTemplate>
             <EmptyContent>
@@ -127,9 +164,13 @@
     </MudHidden>
 </div>
 
+<FloatingAddButton Label="ثبت فعالیت یا مساعده" OnClick="() => _addSheetOpen = true" />
+<WorkerAddSheet @bind-Open="_addSheetOpen" OnAddActivity="AddActivityFromSheet" OnAddAdvance="AddAdvanceFromSheet" />
+
 @code {
     private const string LedgerHrefPrefix = "workers/";
     private const string AddPersonHref = "persons?create=1";
+    private const string AdvanceUrlKey = "advance";
     private const string StatusAll = "all";
     private const string StatusActive = "active";
     private const string StatusInactive = "inactive";
@@ -143,11 +184,16 @@
     private static readonly List<SortOption> SortOptions = new List<SortOption>
     {
         new SortOption(DefaultSort, "پیش‌فرض (فعال‌ها اول)"),
-        new SortOption(PersonSearchModel.SortByFullName, "نام (الف تا ی)"),
-        new SortOption(PersonSearchModel.SortByFullName + "-desc", "نام (ی تا الف)"),
+        new SortOption(WorkerSearchModel.SortByFullName, "نام (الف تا ی)"),
+        new SortOption(WorkerSearchModel.SortByFullName + "-desc", "نام (ی تا الف)"),
+        new SortOption(WorkerSearchModel.SortByBalance + "-desc", "بیشترین طلب کارگر"),
+        new SortOption(WorkerSearchModel.SortByBalance, "بیشترین طلب کارگاه"),
     };
 
-    private MudDataGrid<PersonViewModel> _grid;
+    private MudDataGrid<WorkerQueryModel> _grid;
+    private FormDialogLauncher<WorkerActivityFormDialog> _activityLauncher;
+    private FormDialogLauncher<WorkerAdvanceFormDialog> _advanceLauncher;
+    private bool _addSheetOpen;
 
     private string _searchText;
     private string _status = StatusAll;
@@ -155,7 +201,7 @@
     private List<FilterChip> _chips = new List<FilterChip>();
     private int _totalCount;
 
-    private List<PersonViewModel> _cards = new List<PersonViewModel>();
+    private List<WorkerQueryModel> _cards = new List<WorkerQueryModel>();
     private int _cardPage = PagingDefaults.FirstPage;
     private bool _hasMoreCards;
     private bool _isLoadingCards;
@@ -167,7 +213,7 @@
 
     #region load
     // ServerData is one of the allowed async exceptions; inside it only the synchronous service is called.
-    private Task<GridData<PersonViewModel>> LoadGridData(GridState<PersonViewModel> state, CancellationToken cancellationToken)
+    private Task<GridData<WorkerQueryModel>> LoadGridData(GridState<WorkerQueryModel> state, CancellationToken cancellationToken)
     {
         var searchModel = CreateSearchModel();
         searchModel.Page = GridDataHelper.GetPage(state);
@@ -175,7 +221,7 @@
         searchModel.SortBy = GridDataHelper.GetSortBy(state);
         searchModel.IsSortDescending = GridDataHelper.IsSortDescending(state);
 
-        var result = PersonApplication.Search(searchModel);
+        var result = WorkerQuery.Search(searchModel);
         _totalCount = result.TotalCount;
         return Task.FromResult(GridDataHelper.ToGridData(result));
     }
@@ -188,7 +234,7 @@
         searchModel.SortBy = _mobileSort.Split(SortSeparator)[0];
         searchModel.IsSortDescending = _mobileSort.EndsWith(DescendingSuffix, StringComparison.Ordinal);
 
-        var result = PersonApplication.Search(searchModel);
+        var result = WorkerQuery.Search(searchModel);
         if (page == PagingDefaults.FirstPage)
             _cards = result.Items;
         else
@@ -202,13 +248,12 @@
 
     private void ShowMoreCards() => LoadCards(_cardPage + 1);
 
-    // Always only persons with the worker role.
-    private PersonSearchModel CreateSearchModel()
+    // WorkerQuery lists only persons with the worker role.
+    private WorkerSearchModel CreateSearchModel()
     {
-        return new PersonSearchModel
+        return new WorkerSearchModel
         {
             Text = _searchText,
-            Role = PersonRole.Worker,
             IsActive = _status == StatusAll ? null : _status == StatusActive,
         };
     }
@@ -281,14 +326,54 @@
     #endregion
 
     #region navigation
-    private static string LedgerHref(PersonViewModel item) => LedgerHrefPrefix + item.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    private static string LedgerHref(WorkerQueryModel item) => LedgerHrefPrefix + item.Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    private void OpenLedger(PersonViewModel item) => Navigation.NavigateTo(LedgerHref(item));
+    private void OpenLedger(WorkerQueryModel item) => Navigation.NavigateTo(LedgerHref(item));
 
     private void AddPerson() => Navigation.NavigateTo(AddPersonHref);
     #endregion
 
+    #region record activity or advance
+    // A row's buttons open the modal with the row's worker fixed. An inactive worker cannot be chosen, so it gets no buttons.
+    private EventCallback RecordActivityFor(WorkerQueryModel item)
+    {
+        if (!item.IsActive)
+            return default;
+
+        return EventCallback.Factory.Create(this, () => _activityLauncher.OpenCreate(WorkerParameters(item)));
+    }
+
+    private EventCallback RecordAdvanceFor(WorkerQueryModel item)
+    {
+        if (!item.IsActive)
+            return default;
+
+        return EventCallback.Factory.Create(this, () => _advanceLauncher.OpenCreate(WorkerParameters(item)));
+    }
+
+    private static Dictionary<string, object> WorkerParameters(WorkerQueryModel item)
+    {
+        return new Dictionary<string, object>
+        {
+            [nameof(WorkerAdvanceFormDialog.WorkerId)] = item.Id,
+            [nameof(WorkerAdvanceFormDialog.WorkerName)] = item.FullName,
+        };
+    }
+
+    private void AddActivityFromSheet()
+    {
+        _addSheetOpen = false;
+        _activityLauncher.OpenCreate();
+    }
+
+    private void AddAdvanceFromSheet()
+    {
+        _addSheetOpen = false;
+        _advanceLauncher.OpenCreate();
+    }
+    #endregion
+
     #region display
-    private string RowClass(PersonViewModel item, int index) => item.IsActive ? string.Empty : "ws-row--inactive";
+    private string RowClass(WorkerQueryModel item, int index) => item.IsActive ? string.Empty : "ws-row--inactive";
     #endregion
 }

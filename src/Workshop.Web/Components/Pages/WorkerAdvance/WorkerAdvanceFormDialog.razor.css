@@ -1,0 +1,24 @@
+/* Worker advance form. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+
+/* The worker is fixed by the ledger: shown as a quiet line above the fields. */
+.worker-advance-form__worker {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 2);
+    margin-bottom: calc(var(--ws-space) * 2);
+    padding: var(--ws-space) calc(var(--ws-space) * 1.5);
+    border-radius: var(--ws-radius-control);
+    background: var(--mud-palette-background-gray);
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+    .worker-advance-form__worker strong {
+        font-weight: 600;
+        color: var(--mud-palette-text-primary);
+    }
+
+/* Opened from the top of the workers list: the worker is chosen first. */
+.worker-advance-form__worker-select {
+    margin-bottom: calc(var(--ws-space) * 2);
+}

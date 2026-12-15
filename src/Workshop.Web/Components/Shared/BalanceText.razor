@@ -1,0 +1,26 @@
+@* A balance (PRD §6, §11.8): never a minus sign; a label and a color instead.
+   Purple "طلب او" = the workshop owes them, blue "طلب ما" = they owe the workshop, zero = a quiet "تسویه".
+   Amount is always positive; IsOwedToUs says the direction. *@
+@if (Amount == 0)
+{
+    <span class="ws-balance ws-balance--settled">@SettledText</span>
+}
+else
+{
+    <span class="@(IsOwedToUs ? "ws-balance ws-we-owed" : "ws-balance ws-they-owed")">
+        <span class="ws-balance__label">@(IsOwedToUs ? WeAreOwedText : TheyAreOwedText)</span>
+        <MoneyText Value="Amount" />
+    </span>
+}
+
+@code {
+    private const string SettledText = "تسویه";
+    private const string TheyAreOwedText = "طلب او";
+    private const string WeAreOwedText = "طلب ما";
+
+    [Parameter]
+    public decimal Amount { get; set; }
+
+    [Parameter]
+    public bool IsOwedToUs { get; set; }
+}

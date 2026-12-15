@@ -1,26 +1,32 @@
 @page "/workers/{WorkerId:long}"
 @using System.Globalization
-@using Workshop.Application.Contracts.Person
+@using _01_WorkshopQuery.Contracts.Worker
 @using Workshop.Application.Contracts.WorkerActivity
+@using Workshop.Application.Contracts.WorkerAdvance
 @using Workshop.Web.Components.Pages.WorkerActivity
-@inject IPersonApplication PersonApplication
+@using Workshop.Web.Components.Pages.WorkerAdvance
+@inject IWorkerQuery WorkerQuery
 @inject IWorkerActivityApplication WorkerActivityApplication
+@inject IWorkerAdvanceApplication WorkerAdvanceApplication
 @inject IDialogService DialogService
 @inject UiNotifier Notifier
 
 <PageTitle>@PageTitleText</PageTitle>
 
-@* Wage ledger of one worker (PRD §8 Statements, §10 /workers/{id}). This is the skeleton of T07:
-   worker header, date filter (default: last 3 months) and the worker's activities with server-side sort and paging.
-   Advances, the balance and "brought forward" come with T08.
-   Unfinalized activities have an amber bar, a reason badge and a "Complete" action that opens their edit modal.
-   Status "Deleted" lists the worker's deleted activities, each with a "Restore" action (besides the Snackbar's button). *@
+@* Wage ledger of one worker (PRD §8 Statements, §10 /workers/{id}, §11.8).
+   Summary on top (current balance, "not final" warning), date filter (default: last 3 months), the "brought forward" line,
+   then activities and advances with recorded at/by, description, wage, advance, running balance and date, 20 rows a page.
+   Rows are shown in the order they were recorded, newest first; the running balance follows that order.
+   The "brought forward" line (the balance before the date filter) is always on top of the table.
+   Everything is calculated by IWorkerQuery; this page only shows it.
+   "Record activity" and "Record advance" open their modals (?create=1 / ?create-advance=1).
+   The "Deleted" view lists deleted activities and advances so they can be restored later. *@
 <MudLink Href="@WorkersHref" Class="ws-back-link" Typo="Typo.body2">
     <MudIcon Icon="@Icons.Material.Rounded.ArrowForward" Size="Size.Small" />
     کارگران
 </MudLink>
 
-@if (_worker is null)
+@if (_ledger is null)
 {
     <div class="ws-list-surface">
         <EmptyState Icon="@Icons.Material.Rounded.PersonOff"
@@ -30,34 +36,47 @@
 }
 else
 {
-    <PageHeader Title="@_worker.FullName"
+    <PageHeader Title="@_ledger.FullName"
                 TotalCount="_totalCount"
                 AddText="ثبت فعالیت"
-                OnAdd="() => _launcher.OpenCreate()" />
+                OnAdd="() => _activityLauncher.OpenCreate()">
+        <SecondaryActions>
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Rounded.Payments"
+                       Class="ws-page-header__add"
+                       OnClick="() => _advanceLauncher.OpenCreate()">
+                ثبت مساعده
+            </MudButton>
+        </SecondaryActions>
+    </PageHeader>
 
-    @if (!string.IsNullOrEmpty(_worker.Phone))
+    @if (!string.IsNullOrEmpty(_ledger.Phone))
     {
         <div class="ledger__worker">
             <MudIcon Icon="@Icons.Material.Rounded.Phone" Size="Size.Small" />
-            <span class="ledger__phone" dir="ltr">@_worker.Phone</span>
+            <span class="ledger__phone" dir="ltr">@_ledger.Phone</span>
         </div>
     }
+
+    <WorkerLedgerSummary Ledger="_ledger" />
 
     <FormDialogLauncher TDialog="WorkerActivityFormDialog"
                         Size="FormDialogSize.Small"
                         Parameters="_dialogParameters"
                         OnSaved="Reload"
-                        @ref="_launcher" />
+                        @ref="_activityLauncher" />
+    <FormDialogLauncher TDialog="WorkerAdvanceFormDialog"
+                        Size="FormDialogSize.Small"
+                        UrlKey="@AdvanceUrlKey"
+                        Parameters="_dialogParameters"
+                        OnSaved="Reload"
+                        @ref="_advanceLauncher" />
 
     <div class="ws-list-surface">
-        <ListToolbar SearchText="@_searchText"
-                     SearchTextChanged="OnSearchTextChanged"
-                     SearchPlaceholder="جستجوی نوع فعالیت، محصول یا توضیحات"
+        <ListToolbar ShowSearch="false"
                      ActiveFilterCount="_chips.Count"
-                     OnClearFilters="ClearFilters"
-                     SortOptions="SortOptions"
-                     SelectedSort="@_mobileSort"
-                     SelectedSortChanged="OnMobileSortChanged">
+                     OnClearFilters="ClearFilters">
             <Filters>
                 <MudSelect T="DateRangePreset"
                            Value="_period"
@@ -71,59 +90,46 @@ else
                         <MudSelectItem T="DateRangePreset" Value="period.Key">@period.Value</MudSelectItem>
                     }
                 </MudSelect>
-                <MudSelect T="string"
-                           Value="@_status"
-                           ValueChanged="OnStatusChanged"
-                           Label="وضعیت"
+                <MudSelect T="bool"
+                           Value="_isDeletedView"
+                           ValueChanged="OnViewChanged"
+                           Label="نمایش"
                            Variant="Variant.Outlined"
                            Margin="Margin.Dense">
-                    <MudSelectItem Value="@StatusAll">همه</MudSelectItem>
-                    <MudSelectItem Value="@StatusFinalized">نهایی</MudSelectItem>
-                    <MudSelectItem Value="@StatusUnfinalized">نهایی‌نشده</MudSelectItem>
-                    <MudSelectItem Value="@StatusDeleted">حذف‌شده</MudSelectItem>
+                    <MudSelectItem T="bool" Value="false">دفتر حساب</MudSelectItem>
+                    <MudSelectItem T="bool" Value="true">حذف‌شده‌ها</MudSelectItem>
                 </MudSelect>
             </Filters>
         </ListToolbar>
         <FilterChips Chips="_chips" OnRemove="RemoveChip" />
 
         <MudHidden Breakpoint="Breakpoint.SmAndDown">
-            <MudDataGrid T="WorkerActivityViewModel"
+            @if (!_isDeletedView)
+            {
+                <WorkerLedgerCarryLine Balance="_ledger.BroughtForward" WorkerName="@_ledger.FullName" />
+            }
+            <MudDataGrid T="WorkerLedgerRowQueryModel"
                          @ref="_grid"
                          ServerData="LoadGridData"
-                         SortMode="SortMode.Single"
+                         SortMode="SortMode.None"
                          ShowColumnOptions="false"
-                         Class="ws-grid"
+                         Class="ws-grid ledger-grid"
                          RowClassFunc="RowClass"
                          Hover="true"
                          Elevation="0">
                 <Columns>
-                    <PropertyColumn Property="x => x.Date" Title="تاریخ" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit ws-tabular" />
-                    <TemplateColumn Title="فعالیت" Sortable="false" CellClass="ws-grid__primary">
+                    <TemplateColumn Title="تاریخ ثبت" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit ws-tabular">
+                        <CellTemplate>@context.Item.CreatedAt</CellTemplate>
+                    </TemplateColumn>
+                    <TemplateColumn Title="ثبت‌کننده">
+                        <CellTemplate>@(context.Item.CreatedBy ?? EmptyValueText)</CellTemplate>
+                    </TemplateColumn>
+                    <TemplateColumn Title="شرح" CellClass="ws-grid__primary">
                         <CellTemplate>
-                            <div class="ledger__activity">
-                                <span>@context.Item.ActivityTypeName</span>
-                                @if (context.Item.ProductTypeName is not null)
-                                {
-                                    <span class="ledger__product">@context.Item.ProductTypeName</span>
-                                }
-                                @if (context.Item.IsDeleted)
-                                {
-                                    <span class="ledger__deleted">@DeletedText(context.Item)</span>
-                                }
-                            </div>
+                            <WorkerLedgerRowText Item="context.Item" />
                         </CellTemplate>
                     </TemplateColumn>
-                    <PropertyColumn Property="x => x.Weight" Title="وزن" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
-                        <CellTemplate>
-                            <MoneyText Value="context.Item.Weight" Unit="@KilogramUnit" EmptyText="@EmptyValueText" />
-                        </CellTemplate>
-                    </PropertyColumn>
-                    <TemplateColumn Title="نرخ هر کیلو" Sortable="false" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
-                        <CellTemplate>
-                            <MoneyText Value="context.Item.RatePerKg" EmptyText="@EmptyValueText" />
-                        </CellTemplate>
-                    </TemplateColumn>
-                    <PropertyColumn Property="x => x.Amount" Title="دستمزد" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                    <TemplateColumn Title="دستمزد" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
                         <CellTemplate>
                             @if (context.Item.UnfinalizedReason.HasValue)
                             {
@@ -131,25 +137,33 @@ else
                             }
                             else
                             {
-                                <MoneyText Value="context.Item.Amount" />
+                                <MoneyText Value="context.Item.CreditAmount" />
                             }
                         </CellTemplate>
-                    </PropertyColumn>
-                    <TemplateColumn Title="توضیحات" Sortable="false">
+                    </TemplateColumn>
+                    <TemplateColumn Title="مساعده" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
                         <CellTemplate>
-                            <span class="ledger__description" title="@context.Item.Description">@(context.Item.Description ?? EmptyValueText)</span>
+                            <MoneyText Value="context.Item.DebitAmount" />
                         </CellTemplate>
                     </TemplateColumn>
+                    <TemplateColumn Title="مانده" Hidden="_isDeletedView" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                        <CellTemplate>
+                            @if (context.Item.Balance is not null)
+                            {
+                                <BalanceText Amount="context.Item.Balance.Amount" IsOwedToUs="context.Item.Balance.IsOwedToUs" />
+                            }
+                        </CellTemplate>
+                    </TemplateColumn>
+                    <PropertyColumn Property="x => x.Date" Title="تاریخ" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit ws-tabular" />
                     <TemplateColumn Title="@ListDefaults.ActionsColumnTitle"
-                                    Sortable="false"
                                     StickyRight="true"
                                     HeaderClass="@ListDefaults.ActionsColumnClass"
                                     CellClass="@ListDefaults.ActionsColumnClass">
                         <CellTemplate>
-                            <WorkerActivityRowActions Item="context.Item"
-                                                      OnEdit="() => _launcher.OpenEdit(context.Item.Id)"
-                                                      OnDelete="() => ConfirmDelete(context.Item)"
-                                                      OnRestore="() => RestoreFromList(context.Item)" />
+                            <WorkerLedgerRowActions Item="context.Item"
+                                                    OnEdit="() => OpenEdit(context.Item)"
+                                                    OnDelete="() => ConfirmDelete(context.Item)"
+                                                    OnRestore="() => RestoreFromList(context.Item)" />
                         </CellTemplate>
                     </TemplateColumn>
                 </Columns>
@@ -157,96 +171,63 @@ else
                     <ListSkeleton />
                 </LoadingContent>
                 <NoRecordsContent>
-                    <WorkerActivityEmptyState IsFiltered="_chips.Count > 0" OnAdd="() => _launcher.OpenCreate()" OnClearFilters="ClearFilters" />
+                    <WorkerLedgerEmptyState IsFiltered="_chips.Count > 0" OnAdd="() => _activityLauncher.OpenCreate()" OnClearFilters="ClearFilters" />
                 </NoRecordsContent>
                 <PagerContent>
-                    <ListPager TItem="WorkerActivityViewModel" />
+                    <ListPager TItem="WorkerLedgerRowQueryModel" />
                 </PagerContent>
             </MudDataGrid>
         </MudHidden>
 
         <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
-            <CardList TItem="WorkerActivityViewModel"
+            @if (!_isDeletedView)
+            {
+                <div class="ledger__card-carry">
+                    <WorkerLedgerCarryLine Balance="_ledger.BroughtForward" WorkerName="@_ledger.FullName" />
+                </div>
+            }
+            <CardList TItem="WorkerLedgerRowQueryModel"
                       Items="_cards"
                       IsLoading="_isLoadingCards"
                       HasMore="_hasMoreCards"
                       OnShowMore="ShowMoreCards">
                 <ItemTemplate>
-                    <ListCard IsUnfinalized="!context.IsFinalized && !context.IsDeleted" OnClick="() => OpenCard(context)">
+                    <ListCard IsUnfinalized="context.UnfinalizedReason.HasValue && !context.IsDeleted" OnClick="() => OpenCard(context)">
                         <ChildContent>
-                            <div class="ledger__card">
-                                <div class="ledger__card-top">
-                                    <span class="ledger__card-title">
-                                        @context.ActivityTypeName
-                                        @if (context.ProductTypeName is not null)
-                                        {
-                                            <span class="ledger__product">@context.ProductTypeName</span>
-                                        }
-                                        @if (context.IsDeleted)
-                                        {
-                                            <span class="ledger__deleted">@DeletedText(context)</span>
-                                        }
-                                    </span>
-                                    @if (context.UnfinalizedReason.HasValue)
-                                    {
-                                        <UnfinalizedReasonChip Reason="context.UnfinalizedReason.Value" />
-                                    }
-                                    else
-                                    {
-                                        <MoneyText Value="context.Amount" />
-                                    }
-                                </div>
-                                <div class="ledger__card-meta">
-                                    <span class="ws-tabular">@context.Date</span>
-                                    @if (context.Weight.HasValue)
-                                    {
-                                        <MoneyText Value="context.Weight" Unit="@KilogramUnit" />
-                                    }
-                                    @if (context.RatePerKg.HasValue)
-                                    {
-                                        <MoneyText Value="context.RatePerKg" Unit="@PerKilogramUnit" />
-                                    }
-                                </div>
-                            </div>
+                            <WorkerLedgerCard Item="context" />
                         </ChildContent>
                         <Actions>
-                            <WorkerActivityRowActions Item="context"
-                                                      InMenu="true"
-                                                      OnEdit="() => _launcher.OpenEdit(context.Id)"
-                                                      OnDelete="() => ConfirmDelete(context)"
-                                                      OnRestore="() => RestoreFromList(context)" />
+                            <WorkerLedgerRowActions Item="context"
+                                                    InMenu="true"
+                                                    OnEdit="() => OpenEdit(context)"
+                                                    OnDelete="() => ConfirmDelete(context)"
+                                                    OnRestore="() => RestoreFromList(context)" />
                         </Actions>
                     </ListCard>
                 </ItemTemplate>
                 <EmptyContent>
-                    <WorkerActivityEmptyState IsFiltered="_chips.Count > 0" OnAdd="() => _launcher.OpenCreate()" OnClearFilters="ClearFilters" />
+                    <WorkerLedgerEmptyState IsFiltered="_chips.Count > 0" OnAdd="() => _activityLauncher.OpenCreate()" OnClearFilters="ClearFilters" />
                 </EmptyContent>
             </CardList>
         </MudHidden>
     </div>
 
-    <FloatingAddButton Label="ثبت فعالیت" OnClick="() => _launcher.OpenCreate()" />
+    <FloatingAddButton Label="ثبت فعالیت یا مساعده" OnClick="() => _addSheetOpen = true" />
+
+    <WorkerAddSheet @bind-Open="_addSheetOpen" OnAddActivity="AddActivityFromSheet" OnAddAdvance="AddAdvanceFromSheet" />
 }
 
 @code {
     private const string WorkersHref = "workers";
     private const string PageTitleSuffix = "دفتر دستمزد";
-    private const string StatusAll = "all";
-    private const string StatusFinalized = "finalized";
-    private const string StatusUnfinalized = "unfinalized";
-    private const string StatusDeleted = "deleted";
-    private const string DeletedTextFormat = "حذف‌شده در {0} توسط {1}";
-    private const string SearchChipKey = "Search";
+    private const string AdvanceUrlKey = "advance";
     private const string PeriodChipKey = "Period";
-    private const string StatusChipKey = "Status";
-    private const string DefaultSort = "";
-    private const char SortSeparator = '-';
-    private const string DescendingSuffix = "desc";
+    private const string ViewChipKey = "View";
+    private const string DeleteActivityTitle = "حذف فعالیت";
+    private const string DeleteAdvanceTitle = "حذف مساعده";
+    private const string DeleteActivityMessageFormat = "فعالیت «{0}» تاریخ {1} حذف شود؟ تا چند ثانیه بعد می‌توانید آن را برگردانید.";
     private const string EmptyValueText = "—";
-    private const string KilogramUnit = "کیلو";
-    private const string PerKilogramUnit = "تومان برای هر کیلو";
-    private const string DeleteTitle = "حذف فعالیت";
-    private const string DeleteMessageFormat = "فعالیت «{0}» تاریخ {1} حذف شود؟ تا چند ثانیه بعد می‌توانید آن را برگردانید.";
+    private const string DeleteAdvanceMessageFormat = "مساعدهٔ «{0}» تاریخ {1} حذف شود؟ تا چند ثانیه بعد می‌توانید آن را برگردانید.";
 
     private static readonly Dictionary<DateRangePreset, string> PeriodTexts = new Dictionary<DateRangePreset, string>
     {
@@ -256,37 +237,29 @@ else
         [DateRangePreset.All] = "همه",
     };
 
-    private static readonly List<SortOption> SortOptions = new List<SortOption>
-    {
-        new SortOption(DefaultSort, "تازه‌ترین"),
-        new SortOption(WorkerActivitySearchModel.SortByDate, "قدیمی‌ترین"),
-        new SortOption(WorkerActivitySearchModel.SortByWeight + "-desc", "بیشترین وزن"),
-        new SortOption(WorkerActivitySearchModel.SortByAmount + "-desc", "بیشترین دستمزد"),
-    };
-
     [Parameter]
     public long WorkerId { get; set; }
 
-    private EditPerson _worker;
+    private WorkerLedgerQueryModel _ledger;
     private long _loadedWorkerId;
     private Dictionary<string, object> _dialogParameters = new Dictionary<string, object>();
 
-    private FormDialogLauncher<WorkerActivityFormDialog> _launcher;
-    private MudDataGrid<WorkerActivityViewModel> _grid;
+    private FormDialogLauncher<WorkerActivityFormDialog> _activityLauncher;
+    private FormDialogLauncher<WorkerAdvanceFormDialog> _advanceLauncher;
+    private MudDataGrid<WorkerLedgerRowQueryModel> _grid;
 
-    private string _searchText;
     private DateRangePreset _period = DateRangePresets.Default;
-    private string _status = StatusAll;
-    private string _mobileSort = DefaultSort;
+    private bool _isDeletedView;
     private List<FilterChip> _chips = new List<FilterChip>();
     private int _totalCount;
+    private bool _addSheetOpen;
 
-    private List<WorkerActivityViewModel> _cards = new List<WorkerActivityViewModel>();
+    private List<WorkerLedgerRowQueryModel> _cards = new List<WorkerLedgerRowQueryModel>();
     private int _cardPage = PagingDefaults.FirstPage;
     private bool _hasMoreCards;
     private bool _isLoadingCards;
 
-    private string PageTitleText => _worker is null ? PageTitleSuffix : PageTitleSuffix + " " + _worker.FullName;
+    private string PageTitleText => _ledger is null ? PageTitleSuffix : PageTitleSuffix + " " + _ledger.FullName;
 
     // The page is reused when the address moves to another worker, so the worker is loaded here, not in OnInitialized.
     protected override void OnParametersSet()
@@ -295,34 +268,36 @@ else
             return;
 
         _loadedWorkerId = WorkerId;
-        var person = PersonApplication.GetDetails(WorkerId);
-        _worker = person is not null && person.IsWorker ? person : null;
-        if (_worker is null)
+        LoadCards(PagingDefaults.FirstPage);
+        if (_ledger is null)
             return;
 
         _dialogParameters = new Dictionary<string, object>
         {
-            [nameof(WorkerActivityFormDialog.WorkerId)] = WorkerId,
-            [nameof(WorkerActivityFormDialog.WorkerName)] = _worker.FullName,
+            [nameof(WorkerAdvanceFormDialog.WorkerId)] = WorkerId,
+            [nameof(WorkerAdvanceFormDialog.WorkerName)] = _ledger.FullName,
         };
-        LoadCards(PagingDefaults.FirstPage);
         if (_grid is not null)
             _ = _grid.ReloadServerData();
     }
 
     #region load
-    // ServerData is one of the allowed async exceptions; inside it only the synchronous service is called.
-    private Task<GridData<WorkerActivityViewModel>> LoadGridData(GridState<WorkerActivityViewModel> state, CancellationToken cancellationToken)
+    // ServerData is one of the allowed async exceptions; inside it only the synchronous query is called.
+    // The summary and the carried balance of this page come with the rows.
+    private Task<GridData<WorkerLedgerRowQueryModel>> LoadGridData(GridState<WorkerLedgerRowQueryModel> state, CancellationToken cancellationToken)
     {
         var searchModel = CreateSearchModel();
         searchModel.Page = GridDataHelper.GetPage(state);
         searchModel.PageSize = state.PageSize;
-        searchModel.SortBy = GridDataHelper.GetSortBy(state);
-        searchModel.IsSortDescending = GridDataHelper.IsSortDescending(state);
 
-        var result = WorkerActivityApplication.Search(searchModel);
-        _totalCount = result.TotalCount;
-        return Task.FromResult(GridDataHelper.ToGridData(result));
+        var ledger = WorkerQuery.GetLedger(searchModel);
+        if (ledger is null)
+            return Task.FromResult(new GridData<WorkerLedgerRowQueryModel> { Items = new List<WorkerLedgerRowQueryModel>() });
+
+        _ledger = ledger;
+        _totalCount = ledger.Rows.TotalCount;
+        StateHasChanged();
+        return Task.FromResult(GridDataHelper.ToGridData(ledger.Rows));
     }
 
     private void LoadCards(int page)
@@ -330,36 +305,35 @@ else
         _isLoadingCards = true;
         var searchModel = CreateSearchModel();
         searchModel.Page = page;
-        searchModel.SortBy = _mobileSort.Split(SortSeparator)[0];
-        searchModel.IsSortDescending = _mobileSort.EndsWith(DescendingSuffix, StringComparison.Ordinal);
 
-        var result = WorkerActivityApplication.Search(searchModel);
+        _ledger = WorkerQuery.GetLedger(searchModel);
+        _isLoadingCards = false;
+        if (_ledger is null)
+            return;
+
         if (page == PagingDefaults.FirstPage)
-            _cards = result.Items;
+            _cards = _ledger.Rows.Items;
         else
-            _cards.AddRange(result.Items);
+            _cards.AddRange(_ledger.Rows.Items);
 
         _cardPage = page;
-        _hasMoreCards = result.HasNextPage;
-        _totalCount = result.TotalCount;
-        _isLoadingCards = false;
+        _hasMoreCards = _ledger.Rows.HasNextPage;
+        _totalCount = _ledger.Rows.TotalCount;
     }
 
     private void ShowMoreCards() => LoadCards(_cardPage + 1);
 
-    private WorkerActivitySearchModel CreateSearchModel()
+    private WorkerLedgerSearchModel CreateSearchModel()
     {
-        return new WorkerActivitySearchModel
+        return new WorkerLedgerSearchModel
         {
             WorkerId = WorkerId,
             FromDate = DateRangePresets.GetFromDate(_period, DateTime.Today),
-            Text = _searchText,
-            IsFinalized = _status == StatusFinalized || _status == StatusUnfinalized ? _status == StatusFinalized : null,
-            IsDeleted = _status == StatusDeleted,
+            IsDeleted = _isDeletedView,
         };
     }
 
-    // After a save, a delete, a restore or a filter change: back to the first page of both lists.
+    // After a save, a delete, a restore or a filter change: back to the first page of both lists (and a new summary).
     // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
     private async Task Reload()
     {
@@ -375,13 +349,6 @@ else
     #endregion
 
     #region filters
-    private Task OnSearchTextChanged(string text)
-    {
-        _searchText = text;
-        UpdateChips();
-        return Reload();
-    }
-
     private Task OnPeriodChanged(DateRangePreset period)
     {
         _period = period;
@@ -389,27 +356,19 @@ else
         return Reload();
     }
 
-    private Task OnStatusChanged(string status)
+    private Task OnViewChanged(bool isDeletedView)
     {
-        _status = status;
+        _isDeletedView = isDeletedView;
         UpdateChips();
         return Reload();
     }
 
-    private void OnMobileSortChanged(string sort)
-    {
-        _mobileSort = sort;
-        LoadCards(PagingDefaults.FirstPage);
-    }
-
     private Task RemoveChip(FilterChip chip)
     {
-        if (chip.Key == SearchChipKey)
-            _searchText = null;
-        else if (chip.Key == PeriodChipKey)
+        if (chip.Key == PeriodChipKey)
             _period = DateRangePresets.Default;
         else
-            _status = StatusAll;
+            _isDeletedView = false;
 
         UpdateChips();
         return Reload();
@@ -417,73 +376,102 @@ else
 
     private Task ClearFilters()
     {
-        _searchText = null;
         _period = DateRangePresets.Default;
-        _status = StatusAll;
+        _isDeletedView = false;
         UpdateChips();
         return Reload();
     }
 
-    // The default period (last 3 months) is not shown as a chip; any other period is.
+    // The default period (last 3 months) and the normal ledger view are not shown as chips.
     private void UpdateChips()
     {
         _chips = new List<FilterChip>();
-        if (!string.IsNullOrWhiteSpace(_searchText))
-            _chips.Add(new FilterChip(SearchChipKey, "جستجو: " + _searchText));
         if (_period != DateRangePresets.Default)
             _chips.Add(new FilterChip(PeriodChipKey, "بازه: " + PeriodTexts[_period]));
-        if (_status == StatusFinalized)
-            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: نهایی"));
-        if (_status == StatusUnfinalized)
-            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: نهایی‌نشده"));
-        if (_status == StatusDeleted)
-            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: حذف‌شده"));
+        if (_isDeletedView)
+            _chips.Add(new FilterChip(ViewChipKey, "نمایش: حذف‌شده‌ها"));
     }
     #endregion
 
     #region actions
-    // The confirmation is a MudDialog call, one of the allowed async exceptions.
-    private async Task ConfirmDelete(WorkerActivityViewModel item)
+    private void OpenEdit(WorkerLedgerRowQueryModel item)
     {
-        var message = string.Format(CultureInfo.InvariantCulture, DeleteMessageFormat, item.ActivityTypeName, item.Date);
-        if (!await ConfirmDialog.ShowDelete(DialogService, DeleteTitle, message))
-            return;
-
-        Notifier.ShowDeleted(WorkerActivityApplication.Delete(item.Id), () => Restore(item.Id));
-        await Reload();
-    }
-
-    // Called from the "Restore" button of the delete Snackbar, outside the page's own events.
-    private void Restore(long id)
-    {
-        Notifier.ShowResult(WorkerActivityApplication.Restore(id));
-        _ = InvokeAsync(Reload);
-    }
-
-    // "Restore" of a row in the "deleted" list.
-    private Task RestoreFromList(WorkerActivityViewModel item)
-    {
-        Notifier.ShowResult(WorkerActivityApplication.Restore(item.Id));
-        return Reload();
+        if (item.RowType == WorkerLedgerRowType.Advance)
+            _advanceLauncher.OpenEdit(item.Id);
+        else
+            _activityLauncher.OpenEdit(item.Id);
     }
 
     // A deleted card cannot be edited; tapping it does nothing (its "⋮" menu has "Restore").
-    private void OpenCard(WorkerActivityViewModel item)
+    private void OpenCard(WorkerLedgerRowQueryModel item)
     {
         if (!item.IsDeleted)
-            _launcher.OpenEdit(item.Id);
+            OpenEdit(item);
+    }
+
+    // The confirmation is a MudDialog call, one of the allowed async exceptions.
+    private async Task ConfirmDelete(WorkerLedgerRowQueryModel item)
+    {
+        var isAdvance = item.RowType == WorkerLedgerRowType.Advance;
+        var format = isAdvance ? DeleteAdvanceMessageFormat : DeleteActivityMessageFormat;
+        var message = string.Format(CultureInfo.InvariantCulture, format, item.TypeName, item.Date);
+        if (!await ConfirmDialog.ShowDelete(DialogService, isAdvance ? DeleteAdvanceTitle : DeleteActivityTitle, message))
+            return;
+
+        Notifier.ShowDeleted(Delete(item), () => Restore(item));
+        await Reload();
+    }
+
+    private OperationResult Delete(WorkerLedgerRowQueryModel item)
+    {
+        if (item.RowType == WorkerLedgerRowType.Advance)
+            return WorkerAdvanceApplication.Delete(item.Id);
+
+        return WorkerActivityApplication.Delete(item.Id);
+    }
+
+    private OperationResult RestoreRow(WorkerLedgerRowQueryModel item)
+    {
+        if (item.RowType == WorkerLedgerRowType.Advance)
+            return WorkerAdvanceApplication.Restore(item.Id);
+
+        return WorkerActivityApplication.Restore(item.Id);
+    }
+
+    // Called from the "Restore" button of the delete Snackbar, outside the page's own events.
+    private void Restore(WorkerLedgerRowQueryModel item)
+    {
+        Notifier.ShowResult(RestoreRow(item));
+        _ = InvokeAsync(Reload);
+    }
+
+    // "Restore" of a row in the "deleted" view.
+    private Task RestoreFromList(WorkerLedgerRowQueryModel item)
+    {
+        Notifier.ShowResult(RestoreRow(item));
+        return Reload();
+    }
+
+    private void AddActivityFromSheet()
+    {
+        _addSheetOpen = false;
+        _activityLauncher.OpenCreate();
+    }
+
+    private void AddAdvanceFromSheet()
+    {
+        _addSheetOpen = false;
+        _advanceLauncher.OpenCreate();
     }
     #endregion
 
     #region display
-    private string RowClass(WorkerActivityViewModel item, int index)
+    private string RowClass(WorkerLedgerRowQueryModel item, int index)
     {
         if (item.IsDeleted)
             return "ws-row--inactive";
 
-        return item.IsFinalized ? string.Empty : "ws-row--unfinalized";
+        return item.UnfinalizedReason.HasValue ? "ws-row--unfinalized" : string.Empty;
     }
-
-    private static string DeletedText(WorkerActivityViewModel item) => string.Format(CultureInfo.InvariantCulture, DeletedTextFormat, item.DeletedAt, item.DeletedBy);
     #endregion
 }
