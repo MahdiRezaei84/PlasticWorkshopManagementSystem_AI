@@ -553,6 +553,27 @@ namespace Workshop.Application.Tests.IncomingLoad
         }
 
         [Fact]
+        public void Edit_Unticked_ActivityStaysLinkedToTheLoad_SoItCannotBeRestoredAlone()
+        {
+            _application.Create(WithWage(Load(500, null, null, null), _loadingId, 2_000m));
+            var id = SingleItem().Id;
+            var edit = _application.GetDetails(id);
+            edit.WorkerWage.HasWorkerWage = false;
+            _application.Edit(edit);
+
+            var unticked = Assert.Single(DeletedActivities());
+            Assert.Equal(id, unticked.IncomingLoadId);
+
+            var activityApplication = new WorkerActivityApplication(new WorkerActivityRepository(_context),
+                new PersonRepository(_context), new ActivityTypeRepository(_context), new ProductTypeRepository(_context));
+            var restored = activityApplication.Restore(unticked.Id);
+
+            Assert.False(restored.IsSucceeded);
+            Assert.Equal(WorkerActivityMessages.RestoreBelongsToLoad, restored.Message);
+            Assert.Empty(Activities());
+        }
+
+        [Fact]
         public void Edit_TickingAgainAfterUnticking_AddsANewActivity()
         {
             _application.Create(WithWage(Load(500, null, null, null), _loadingId, 2_000m));

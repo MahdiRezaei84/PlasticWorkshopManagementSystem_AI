@@ -15,8 +15,8 @@ namespace Workshop.Domain.IncomingLoadAgg
     // Loads are transactions: they are soft-deleted (IsDeleted) and can be restored.
     // A load may have one worker wage activity ("this load has worker wages"). It is added, edited and removed only through
     // the load, always with the load's date and net weight, and is deleted and restored together with the load, so both are
-    // saved with one SaveChanges. WorkerActivities holds it as a list because that is how EF Core keeps the relation;
-    // GetWorkerActivity() returns the one that is not deleted.
+    // saved with one SaveChanges. WorkerActivities is a list because an unticked (deleted) activity stays linked to the load
+    // and a new one can be added later; GetWorkerActivity() returns the one that is not deleted.
     public class IncomingLoad : EntityBase, ISoftDeletable
     {
         public const int DescriptionMaxLength = 500;
@@ -97,14 +97,19 @@ namespace Workshop.Domain.IncomingLoadAgg
         #endregion
 
         #region restore
-        // The activities still linked to a deleted load were deleted with it (an unticked one is unlinked), so all come back.
+        // Only the activity deleted together with the load comes back (same DeletedAt, see WorkshopContext.SaveChanges);
+        // an activity unticked earlier was deleted at another time and stays deleted.
         public void Restore()
         {
+            foreach (var activity in WorkerActivities)
+            {
+                if (activity.IsDeleted && activity.DeletedAt == DeletedAt)
+                    activity.Restore();
+            }
+
             IsDeleted = false;
             DeletedAt = null;
             DeletedBy = null;
-            foreach (var activity in WorkerActivities)
-                activity.Restore();
         }
         #endregion
 
@@ -128,8 +133,8 @@ namespace Workshop.Domain.IncomingLoadAgg
             activity.Edit(Date, workerId, activityTypeId, productTypeId, NetWeight, ratePerKg, amount, activity.Description);
         }
 
-        // "This load has worker wages" was unticked: the activity is soft-deleted and unlinked from the load,
-        // so restoring the load later never brings it back.
+        // "This load has worker wages" was unticked: the activity is soft-deleted. It stays linked to the load, so it can
+        // never be restored on its own from the wage ledger, and restoring the load later does not bring it back either.
         public void RemoveWorkerActivity()
         {
             var activity = GetWorkerActivity();
@@ -137,16 +142,15 @@ namespace Workshop.Domain.IncomingLoadAgg
                 return;
 
             activity.Delete();
-            WorkerActivities.Remove(activity);
         }
         #endregion
 
         #region set deleted
-        // Called only by WorkshopContext.SaveChanges, with the current user's name.
-        public void SetDeleted(string userName)
+        // Called only by WorkshopContext.SaveChanges, with the current user's name and the time of that save.
+        public void SetDeleted(string userName, DateTime deletedAt)
         {
             IsDeleted = true;
-            DeletedAt = DateTime.Now;
+            DeletedAt = deletedAt;
             DeletedBy = userName;
         }
         #endregion

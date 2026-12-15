@@ -97,6 +97,7 @@ namespace Workshop.Application
             return operation;
         }
 
+        // The activity type is needed by the validator and again when saving, so it is read once.
         private ActivityType GetActivityType(WorkerWage workerWage)
         {
             if (workerWage == null || !workerWage.HasWorkerWage)
@@ -122,15 +123,9 @@ namespace Workshop.Application
             if (activityType.NeedsProductType)
                 productTypeId = workerWage.ProductTypeId;
 
-            decimal? ratePerKg = null;
-            decimal? amount = null;
-            if (workerWage.RatePerKg.HasValue)
-            {
-                ratePerKg = MoneyRounding.Round(workerWage.RatePerKg.Value);
-                amount = MoneyRounding.AmountOf(load.NetWeight, ratePerKg.Value);
-            }
-
-            load.SetWorkerActivity(workerWage.WorkerId, workerWage.ActivityTypeId, productTypeId, ratePerKg, amount);
+            var ratePerKg = MoneyRounding.Round(workerWage.RatePerKg);
+            load.SetWorkerActivity(workerWage.WorkerId, workerWage.ActivityTypeId, productTypeId, ratePerKg,
+                MoneyRounding.AmountOf(load.NetWeight, ratePerKg));
         }
 
         // An empty form: today, and the worker wage preselected with "Sorting" and its default rate (not ticked).

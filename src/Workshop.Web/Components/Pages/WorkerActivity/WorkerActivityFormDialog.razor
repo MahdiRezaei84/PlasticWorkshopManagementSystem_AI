@@ -18,7 +18,7 @@
     {
         <div class="worker-activity-form__load-note">
             <MudIcon Icon="@Icons.Material.Rounded.MoveToInbox" Size="Size.Small" />
-            <span>این دستمزدِ یک بار ورودی است؛ اینجا فقط نرخ را تکمیل کنید. بقیهٔ موارد را از خود بار تغییر دهید.</span>
+            <span>@FromLoadText</span>
         </div>
     }
 
@@ -205,6 +205,7 @@
     private const string AddTitle = "ثبت فعالیت کارگر";
     private const string EditTitle = "ویرایش فعالیت کارگر";
     private const string EmptyValueText = "—";
+    private const string FromLoadText = "این دستمزدِ یک بار ورودی است؛ اینجا فقط نرخ را تکمیل کنید. بقیهٔ موارد را از خود بار تغییر دهید.";
 
     // Weights and amounts show a comma every three digits (see js/amount-input.js and PersonFormDialog).
     private const string NumberFormat = "N0";

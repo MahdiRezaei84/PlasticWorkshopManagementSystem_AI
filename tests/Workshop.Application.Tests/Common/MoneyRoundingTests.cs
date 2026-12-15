@@ -43,6 +43,16 @@ namespace Workshop.Application.Tests.Common
         }
 
         [Fact]
+        public void RoundAndAmountOf_EmptyRate_StayEmpty()
+        {
+            decimal? noRate = null;
+
+            Assert.Null(MoneyRounding.Round(noRate));
+            Assert.Null(MoneyRounding.AmountOf(100, noRate));
+            Assert.Equal(1_000m, MoneyRounding.AmountOf(2, (decimal?)499.5m));
+        }
+
+        [Fact]
         public void PercentOf_DecimalPercent_IsRounded()
         {
             // 2.5% of 1,000 = 25; 12.25% of 300 = 36.75 → 37

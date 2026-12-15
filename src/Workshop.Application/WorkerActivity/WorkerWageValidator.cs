@@ -33,7 +33,7 @@ namespace Workshop.Application
         #endregion
 
         #region field name
-        public static string FieldName(string fieldName, string propertyName)
+        private static string FieldName(string fieldName, string propertyName)
         {
             return fieldName + "." + propertyName;
         }

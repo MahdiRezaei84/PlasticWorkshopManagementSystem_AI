@@ -65,11 +65,11 @@ namespace Workshop.Domain.WorkerAdvanceAgg
         #endregion
 
         #region set deleted
-        // Called only by WorkshopContext.SaveChanges, with the current user's name.
-        public void SetDeleted(string userName)
+        // Called only by WorkshopContext.SaveChanges, with the current user's name and the time of that save.
+        public void SetDeleted(string userName, DateTime deletedAt)
         {
             IsDeleted = true;
-            DeletedAt = DateTime.Now;
+            DeletedAt = deletedAt;
             DeletedBy = userName;
         }
         #endregion

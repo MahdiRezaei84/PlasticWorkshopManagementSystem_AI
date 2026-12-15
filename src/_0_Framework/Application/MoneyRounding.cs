@@ -7,6 +7,15 @@ namespace _0_Framework.Application
             return Math.Round(value, 0, MidpointRounding.AwayFromZero);
         }
 
+        // For a value that may still be empty (e.g. a rate not known yet): empty stays empty.
+        public static decimal? Round(decimal? value)
+        {
+            if (!value.HasValue)
+                return null;
+
+            return Round(value.Value);
+        }
+
         public static int RoundToInt(decimal value)
         {
             return decimal.ToInt32(Round(value));
@@ -16,6 +25,15 @@ namespace _0_Framework.Application
         public static decimal AmountOf(int weight, decimal ratePerKg)
         {
             return Round(weight * Round(ratePerKg));
+        }
+
+        // Empty while the rate is not known yet (an unfinalized worker activity).
+        public static decimal? AmountOf(int weight, decimal? ratePerKg)
+        {
+            if (!ratePerKg.HasValue)
+                return null;
+
+            return AmountOf(weight, ratePerKg.Value);
         }
 
         public static int PercentOf(int value, decimal percent)

@@ -26,6 +26,7 @@ namespace Workshop.Domain.WorkerActivityAgg
         public int? Weight { get; private set; }
         public decimal? RatePerKg { get; private set; }
         public decimal? Amount { get; private set; }
+        // Not set by the constructor: EF Core fills it when IncomingLoad.SetWorkerActivity adds the activity to the load.
         public long? IncomingLoadId { get; private set; }
         public string Description { get; private set; }
         public bool IsDeleted { get; private set; }
@@ -85,11 +86,11 @@ namespace Workshop.Domain.WorkerActivityAgg
         #endregion
 
         #region set deleted
-        // Called only by WorkshopContext.SaveChanges, with the current user's name.
-        public void SetDeleted(string userName)
+        // Called only by WorkshopContext.SaveChanges, with the current user's name and the time of that save.
+        public void SetDeleted(string userName, DateTime deletedAt)
         {
             IsDeleted = true;
-            DeletedAt = DateTime.Now;
+            DeletedAt = deletedAt;
             DeletedBy = userName;
         }
         #endregion

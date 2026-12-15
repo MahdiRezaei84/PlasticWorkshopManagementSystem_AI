@@ -79,15 +79,8 @@ namespace Workshop.Application
             if (operation.FieldErrors.Count > 0)
                 return operation.Failed(WorkerActivityMessages.EditFormHasErrors);
 
-            decimal? ratePerKg = null;
-            decimal? amount = null;
-            if (command.RatePerKg.HasValue)
-            {
-                ratePerKg = MoneyRounding.Round(command.RatePerKg.Value);
-                amount = MoneyRounding.AmountOf(activity.Weight.Value, ratePerKg.Value);
-            }
-
-            activity.CompleteRate(ratePerKg, amount);
+            var ratePerKg = MoneyRounding.Round(command.RatePerKg);
+            activity.CompleteRate(ratePerKg, MoneyRounding.AmountOf(activity.Weight.Value, ratePerKg));
             _workerActivityRepository.SaveChanges();
 
             return operation.Succeeded(WorkerActivityMessages.EditSucceeded);

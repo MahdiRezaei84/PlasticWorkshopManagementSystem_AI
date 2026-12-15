@@ -56,9 +56,11 @@ namespace Workshop.Infrastructure
         // Added row: CreatedAt/By. Changed row: UpdatedAt/By.
         // A transaction whose Delete() was just called (IsDeleted is true but DeletedAt is still empty) gets
         // DeletedAt/By instead of UpdatedAt/By. A removed transaction is never really deleted: it becomes a soft delete.
+        // Every row deleted in this save gets the same DeletedAt, so e.g. a load knows which worker activity was deleted with it.
         private void FillAuditAndSoftDeleteFields()
         {
             var userName = _currentUserService.UserName;
+            var now = DateTime.Now;
 
             foreach (var entry in ChangeTracker.Entries<EntityBase>())
             {
@@ -68,7 +70,7 @@ namespace Workshop.Infrastructure
                 if (entry.State == EntityState.Modified)
                 {
                     if (entry.Entity is ISoftDeletable deletedNow && deletedNow.IsDeleted && !deletedNow.DeletedAt.HasValue)
-                        deletedNow.SetDeleted(userName);
+                        deletedNow.SetDeleted(userName, now);
                     else
                         entry.Entity.SetUpdated(userName);
                 }
@@ -76,7 +78,7 @@ namespace Workshop.Infrastructure
                 if (entry.State == EntityState.Deleted && entry.Entity is ISoftDeletable softDeletable)
                 {
                     entry.State = EntityState.Modified;
-                    softDeletable.SetDeleted(userName);
+                    softDeletable.SetDeleted(userName, now);
                 }
             }
         }

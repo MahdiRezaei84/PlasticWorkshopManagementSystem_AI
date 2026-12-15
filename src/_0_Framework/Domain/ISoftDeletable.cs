@@ -6,6 +6,7 @@ namespace _0_Framework.Domain
         DateTime? DeletedAt { get; }
         string DeletedBy { get; }
 
-        void SetDeleted(string userName);
+        // deletedAt is the same for every row deleted in one SaveChanges, so rows deleted together can be found again.
+        void SetDeleted(string userName, DateTime deletedAt);
     }
 }
