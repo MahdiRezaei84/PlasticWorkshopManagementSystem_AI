@@ -1,0 +1,42 @@
+@using _0_Framework.Application
+@using Workshop.Application.Contracts.IncomingLoad
+
+@* Waste cell: the deducted kilograms, with how they were set below it (percent, by hand or no deduction).
+   "Not determined" is a quiet dash; the status badge says it is missing. *@
+@if (Item.WasteWeight.HasValue)
+{
+    <span class="incoming-waste">
+        <MoneyText Value="Item.WasteWeight" Unit="@KilogramUnit" />
+        <span class="incoming-waste__mode">@ModeText</span>
+    </span>
+}
+else
+{
+    <span class="ws-amount ws-amount--empty">@EmptyValueText</span>
+}
+
+@code {
+    private const string KilogramUnit = "کیلو";
+    private const string EmptyValueText = "—";
+    private const string NoneText = "بدون کسر";
+    private const string ManualText = "دستی";
+    private const string PercentFormat = "{0}٪";
+
+    [Parameter]
+    public IncomingLoadViewModel Item { get; set; }
+
+    private string ModeText
+    {
+        get
+        {
+            if (Item.WasteMode == WasteMode.None)
+                return NoneText;
+
+            if (Item.WasteMode == WasteMode.Manual)
+                return ManualText;
+
+            return string.Format(System.Globalization.CultureInfo.InvariantCulture, PercentFormat,
+                PersianNumber.FormatDecimal(Item.WasteValue.Value));
+        }
+    }
+}

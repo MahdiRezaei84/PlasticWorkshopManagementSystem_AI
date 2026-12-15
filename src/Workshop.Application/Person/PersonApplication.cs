@@ -139,5 +139,13 @@ namespace Workshop.Application
             return _personRepository.GetActiveWorkers();
         }
         #endregion
+
+        #region get suppliers
+        // Every supplier, also the inactive ones, for filters on lists that hold their old loads.
+        public List<PersonViewModel> GetSuppliers()
+        {
+            return _personRepository.GetSuppliers();
+        }
+        #endregion
     }
 }

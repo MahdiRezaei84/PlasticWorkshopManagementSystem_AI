@@ -1,0 +1,76 @@
+/* Summary card: a quiet surface with a strong number; amber edge and text only when it is about unfinalized records.
+   Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+.summary-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) / 2);
+    min-width: 0;
+    margin: 0;
+    padding: calc(var(--ws-space) * 2) calc(var(--ws-space) * 2.5);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    background: var(--mud-palette-surface);
+    color: var(--mud-palette-text-primary);
+    font: inherit;
+    text-align: start;
+    overflow: hidden;
+}
+
+.summary-card--button {
+    cursor: pointer;
+    transition: border-color var(--ws-transition), background-color var(--ws-transition);
+}
+
+    .summary-card--button:hover {
+        background: var(--mud-palette-table-hover);
+    }
+
+    .summary-card--button:focus-visible {
+        outline: 2px solid var(--mud-palette-primary);
+        outline-offset: 2px;
+    }
+
+.summary-card--warning::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: 4px;
+    background: var(--ws-unfinalized);
+}
+
+.summary-card__label {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ws-space);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--mud-palette-text-secondary);
+}
+
+.summary-card--warning .summary-card__label,
+.summary-card--warning .summary-card__value {
+    color: var(--ws-unfinalized);
+}
+
+.summary-card__value {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--ws-space);
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+}
+
+    .summary-card__value ::deep .ws-amount__value {
+        font-size: 1.5rem;
+        font-weight: 800;
+    }
+
+.summary-card__hint {
+    font-size: 0.8125rem;
+    color: var(--mud-palette-text-secondary);
+}

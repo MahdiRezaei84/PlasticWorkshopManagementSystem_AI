@@ -1,0 +1,5 @@
+/* Incoming loads table: the supplier's name may wrap onto a second line, but never runs into the next column. */
+.incoming-grid__supplier {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

@@ -1,0 +1,40 @@
+/* Phone card of one incoming load. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+.incoming-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ws-space);
+    min-width: 0;
+}
+
+.incoming-card__top,
+.incoming-card__bottom {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ws-space);
+}
+
+.incoming-card__supplier {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.incoming-card__bottom {
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.incoming-card__weight {
+    display: inline-flex;
+    align-items: baseline;
+    gap: calc(var(--ws-space) / 2);
+}
+
+.incoming-card__status {
+    display: flex;
+}
+
+    .incoming-card__status ::deep .mud-chip {
+        margin: 0;
+    }

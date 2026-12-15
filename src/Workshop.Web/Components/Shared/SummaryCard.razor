@@ -1,0 +1,59 @@
+@* One summary card above a list (PRD §11.4, §11.8): an icon, a label, the value and a quiet hint line.
+   IsWarning paints it amber (only for "unfinalized"). With OnClick it is a button, e.g. "show the unfinalized loads". *@
+@if (OnClick.HasDelegate)
+{
+    <button type="button" class="@CssClass" @onclick="OnClick" aria-label="@AriaLabel">
+        @Content
+    </button>
+}
+else
+{
+    <section class="@CssClass" aria-label="@Label">
+        @Content
+    </section>
+}
+
+@code {
+    [Parameter]
+    public string Icon { get; set; }
+
+    [Parameter]
+    public string Label { get; set; }
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    [Parameter]
+    public string Hint { get; set; }
+
+    [Parameter]
+    public bool IsWarning { get; set; }
+
+    [Parameter]
+    public EventCallback OnClick { get; set; }
+
+    // Read by screen readers for a clickable card, e.g. "show the unfinalized loads".
+    [Parameter]
+    public string AriaLabel { get; set; }
+
+    private string CssClass
+    {
+        get
+        {
+            var cssClass = IsWarning ? "summary-card summary-card--warning" : "summary-card";
+            return OnClick.HasDelegate ? cssClass + " summary-card--button" : cssClass;
+        }
+    }
+
+    private RenderFragment Content => @<text>
+        <span class="summary-card__label">
+            <MudIcon Icon="@Icon" Size="Size.Small" aria-hidden="true" />
+            <span>@Label</span>
+        </span>
+        <span class="summary-card__value">@ChildContent</span>
+        @if (!string.IsNullOrEmpty(Hint))
+        {
+            <span class="summary-card__hint">@Hint</span>
+        }
+    </text>;
+}

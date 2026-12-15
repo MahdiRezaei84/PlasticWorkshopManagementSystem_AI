@@ -1,0 +1,12 @@
+/* Waste kilograms, with the way they were set as a quiet second line. */
+.incoming-waste {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: calc(var(--ws-space) / 4);
+}
+
+.incoming-waste__mode {
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+}

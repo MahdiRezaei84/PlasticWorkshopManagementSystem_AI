@@ -12,5 +12,6 @@ namespace Workshop.Application.Contracts.IncomingLoad
         EditIncomingLoad GetDefaults();
         PagedResult<IncomingLoadViewModel> Search(IncomingLoadSearchModel searchModel);
         LoadCalculation Calculate(CreateIncomingLoad command);
+        IncomingLoadSummaryViewModel GetSummary(DateTime today);
     }
 }

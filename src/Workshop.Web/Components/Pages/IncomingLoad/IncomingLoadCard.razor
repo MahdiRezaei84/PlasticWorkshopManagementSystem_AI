@@ -1,0 +1,28 @@
+@using Workshop.Application.Contracts.IncomingLoad
+
+@* Phone card of one incoming load (PRD §11.7): supplier and amount on top, then date, net weight and the status badge.
+   ListCard around it draws the amber bar of an unfinalized load. *@
+<div class="incoming-card">
+    <div class="incoming-card__top">
+        <span class="incoming-card__supplier">@Item.PersonName</span>
+        <MoneyText Value="Item.TotalAmount" EmptyText="@EmptyValueText" />
+    </div>
+    <div class="incoming-card__bottom">
+        <span class="ws-tabular">@Item.Date</span>
+        <span class="incoming-card__weight">
+            خالص
+            <MoneyText Value="Item.NetWeight" Unit="@KilogramUnit" />
+        </span>
+    </div>
+    <div class="incoming-card__status">
+        <IncomingLoadStatus Item="Item" />
+    </div>
+</div>
+
+@code {
+    private const string KilogramUnit = "کیلو";
+    private const string EmptyValueText = "—";
+
+    [Parameter]
+    public IncomingLoadViewModel Item { get; set; }
+}

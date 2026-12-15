@@ -1,0 +1,16 @@
+@using Workshop.Application.Contracts.IncomingLoad
+
+@* Status of one load: the amber reason badge while unfinalized, otherwise a quiet "final" badge. *@
+@if (Item.UnfinalizedReason.HasValue)
+{
+    <IncomingLoadReasonChip Reason="Item.UnfinalizedReason.Value" />
+}
+else
+{
+    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Default" Icon="@Icons.Material.Rounded.TaskAlt">نهایی</MudChip>
+}
+
+@code {
+    [Parameter]
+    public IncomingLoadViewModel Item { get; set; }
+}

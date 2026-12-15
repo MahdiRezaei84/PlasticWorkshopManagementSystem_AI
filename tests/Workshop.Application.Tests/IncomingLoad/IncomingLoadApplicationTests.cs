@@ -609,6 +609,40 @@ namespace Workshop.Application.Tests.IncomingLoad
         }
         #endregion
 
+        #region summary
+        [Fact]
+        public void GetSummary_CountsTodayTotalsThisPersianMonthAndUnfinalizedLoads()
+        {
+            // Today is 24 Azar 1405; this Persian month started on 22 November 2026.
+            _application.Create(Load(1_000, WasteMode.None, null, 1_000m, Today));
+            _application.Create(Load(500, null, null, null, Today));
+            _application.Create(Load(200, WasteMode.None, null, 2_000m, new DateTime(2026, 11, 22)));
+            _application.Create(Load(300, WasteMode.None, null, 5_000m, new DateTime(2026, 11, 21)));
+            _application.Create(Load(400, null, null, 9_000m, new DateTime(2026, 10, 1)));
+            _application.Create(Load(700, WasteMode.None, null, 1_000m, Today));
+            _application.Delete(_application.Search(new IncomingLoadSearchModel { SortBy = IncomingLoadSearchModel.SortByNetWeight,
+                IsSortDescending = true }).Items[0].Id);
+
+            var summary = _application.GetSummary(Today.AddHours(15));
+
+            Assert.Equal(2, summary.TodayCount);
+            Assert.Equal(1_200, summary.TodayNetWeight);
+            Assert.Equal(1_100_000m, summary.MonthTotalAmount);
+            Assert.Equal(2, summary.UnfinalizedCount);
+        }
+
+        [Fact]
+        public void GetSummary_WithoutLoads_IsAllZero()
+        {
+            var summary = _application.GetSummary(Today);
+
+            Assert.Equal(0, summary.TodayCount);
+            Assert.Equal(0, summary.TodayNetWeight);
+            Assert.Equal(0m, summary.MonthTotalAmount);
+            Assert.Equal(0, summary.UnfinalizedCount);
+        }
+        #endregion
+
         #region normalization
         [Fact]
         public void Create_DescriptionIsNormalized_AndSearchTextToo()

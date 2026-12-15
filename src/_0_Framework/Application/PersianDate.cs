@@ -50,6 +50,14 @@ namespace _0_Framework.Application
         }
         #endregion
 
+        #region start of month
+        // The 1st of the Persian month the date is in, e.g. for "this month" totals.
+        public static DateTime StartOfMonth(DateTime date)
+        {
+            return ToGregorian(_calendar.GetYear(date), _calendar.GetMonth(date), 1);
+        }
+        #endregion
+
         #region to gregorian
         public static DateTime ToGregorian(int year, int month, int day)
         {

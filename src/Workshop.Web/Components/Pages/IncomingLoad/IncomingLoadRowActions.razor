@@ -1,0 +1,27 @@
+@using Workshop.Application.Contracts.IncomingLoad
+
+@* Row actions of one incoming load (PRD §11.4): "Set price" (amber, unfinalized only), Edit, Delete.
+   "Set price" opens the same edit modal, where the waste and the price are filled in.
+   Details (the details panel) comes with the load modal (T09.4). *@
+@if (Item.IsFinalized)
+{
+    <RowActions InMenu="InMenu" OnEdit="OnEdit" OnDelete="OnDelete" />
+}
+else
+{
+    <RowActions InMenu="InMenu" OnSetPrice="OnEdit" OnEdit="OnEdit" OnDelete="OnDelete" />
+}
+
+@code {
+    [Parameter]
+    public IncomingLoadViewModel Item { get; set; }
+
+    [Parameter]
+    public bool InMenu { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+}

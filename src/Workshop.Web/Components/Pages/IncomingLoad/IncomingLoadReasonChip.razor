@@ -1,0 +1,24 @@
+@using Workshop.Application.Contracts.IncomingLoad
+
+@* Amber badge of an unfinalized incoming load (PRD §11.8): says what is still missing. *@
+<MudChip T="string"
+         Color="Color.Warning"
+         Variant="Variant.Outlined"
+         Size="Size.Small"
+         Icon="@Icons.Material.Rounded.PendingActions">
+    @Text
+</MudChip>
+
+@code {
+    private static readonly Dictionary<IncomingLoadUnfinalizedReason, string> Texts = new Dictionary<IncomingLoadUnfinalizedReason, string>
+    {
+        [IncomingLoadUnfinalizedReason.WasteMissing] = "بدون ضایعات",
+        [IncomingLoadUnfinalizedReason.PriceMissing] = "بدون قیمت",
+        [IncomingLoadUnfinalizedReason.WasteAndPriceMissing] = "بدون ضایعات و قیمت",
+    };
+
+    [Parameter]
+    public IncomingLoadUnfinalizedReason Reason { get; set; }
+
+    private string Text => Texts[Reason];
+}

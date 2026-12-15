@@ -1,0 +1,19 @@
+@* Empty state of the incoming loads list, shared by the table (desktop) and the cards (phones). *@
+<EmptyState Icon="@Icons.Material.Rounded.MoveToInbox"
+            Title="هنوز بار ورودی ثبت نکرده‌اید."
+            Text="هر باری که تأمین‌کننده‌ای به کارگاه می‌آورد را اینجا ثبت کنید: وزن باسکول، ضایعات و قیمت. اگر قیمت یا ضایعات هنوز معلوم نیست، بعداً هم می‌توانید کاملش کنید."
+            AddText="افزودن بار ورودی"
+            OnAdd="OnAdd"
+            IsFiltered="IsFiltered"
+            OnClearFilters="OnClearFilters" />
+
+@code {
+    [Parameter]
+    public bool IsFiltered { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+}

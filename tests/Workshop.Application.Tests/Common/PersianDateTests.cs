@@ -29,6 +29,13 @@ namespace Workshop.Application.Tests.Common
         }
 
         [Fact]
+        public void StartOfMonth_IsTheFirstDayOfThePersianMonth()
+        {
+            // 24 Azar 1405 -> 1 Azar 1405 (22 November 2026), at midnight
+            Assert.Equal(new DateTime(2026, 11, 22), PersianDate.StartOfMonth(new DateTime(2026, 12, 15, 15, 30, 0)));
+        }
+
+        [Fact]
         public void ToGregorian_InvalidDay_Throws()
         {
             // 1404 is not a leap year, so Esfand has 29 days

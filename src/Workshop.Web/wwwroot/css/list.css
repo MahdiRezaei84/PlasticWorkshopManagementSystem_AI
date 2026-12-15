@@ -53,6 +53,15 @@
     gap: var(--ws-space);
 }
 
+/* ---------- Summary cards (between the page header and the list) ---------- */
+
+.ws-summary-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: calc(var(--ws-space) * 2);
+    margin-bottom: calc(var(--ws-space) * 3);
+}
+
 /* ---------- Surface holding toolbar, chips and table ---------- */
 
 .ws-list-surface {
@@ -545,6 +554,21 @@
     .ws-card-list {
         padding-bottom: calc(var(--ws-space) * 9);
     }
+
+    /* On phones the summary cards are one row that scrolls sideways (PRD §11.7). */
+    .ws-summary-cards {
+        display: flex;
+        gap: calc(var(--ws-space) * 1.5);
+        margin-bottom: calc(var(--ws-space) * 2);
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scrollbar-width: none;
+    }
+
+        .ws-summary-cards > * {
+            flex: 0 0 72%;
+            scroll-snap-align: start;
+        }
 
     /* On phones the toolbar and chips sit on the page background, above the cards. */
     .ws-list-surface {

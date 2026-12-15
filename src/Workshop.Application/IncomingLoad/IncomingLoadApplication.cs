@@ -255,6 +255,14 @@ namespace Workshop.Application
         }
         #endregion
 
+        #region get summary
+        // The summary cards of the list: today's loads, this Persian month's total amount and the unfinalized loads.
+        public IncomingLoadSummaryViewModel GetSummary(DateTime today)
+        {
+            return _incomingLoadRepository.GetSummary(today.Date, PersianDate.StartOfMonth(today));
+        }
+        #endregion
+
         #region search
         public PagedResult<IncomingLoadViewModel> Search(IncomingLoadSearchModel searchModel)
         {
