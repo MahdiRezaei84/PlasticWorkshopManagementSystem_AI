@@ -100,6 +100,10 @@ dotnet_diagnostic.CA1707.severity = none
 # The project name _0_Framework is the user's own naming (from the course project)
 dotnet_diagnostic.CA1707.severity = none
 
+[src/01_WorkshopQuery/**/*.cs]
+# The project name 01_WorkshopQuery is the user's own naming (from the course's 01_LampshadeQuery)
+dotnet_diagnostic.CA1707.severity = none
+
 [src/Workshop.Web/Components/Shared/*.{cs,razor}]
 # "Shared" is a VB keyword; the folder name comes from the PRD and this code is never used from VB
 dotnet_diagnostic.CA1716.severity = none

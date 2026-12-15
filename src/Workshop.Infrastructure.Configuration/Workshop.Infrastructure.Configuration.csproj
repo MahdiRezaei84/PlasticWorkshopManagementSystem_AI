@@ -4,6 +4,7 @@
     <ProjectReference Include="..\_0_Framework\_0_Framework.csproj" />
     <ProjectReference Include="..\Workshop.Application\Workshop.Application.csproj" />
     <ProjectReference Include="..\Workshop.Infrastructure\Workshop.Infrastructure.csproj" />
+    <ProjectReference Include="..\01_WorkshopQuery\01_WorkshopQuery.csproj" />
   </ItemGroup>
 
   <ItemGroup>

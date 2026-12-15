@@ -1,4 +1,6 @@
 using _0_Framework.Application;
+using _01_WorkshopQuery.Contracts.Worker;
+using _01_WorkshopQuery.Query;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -88,6 +90,10 @@ namespace Workshop.Infrastructure.Configuration
             #region workerAdvance
             services.AddTransient<IWorkerAdvanceRepository, WorkerAdvanceRepository>();
             services.AddTransient<IWorkerAdvanceApplication, WorkerAdvanceApplication>();
+            #endregion
+
+            #region workerQuery
+            services.AddTransient<IWorkerQuery, WorkerQuery>();
             #endregion
         }
     }

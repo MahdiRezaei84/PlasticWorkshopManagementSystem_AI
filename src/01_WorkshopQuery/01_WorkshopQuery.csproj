@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\_0_Framework\_0_Framework.csproj" />
+    <ProjectReference Include="..\Workshop.Application.Contracts\Workshop.Application.Contracts.csproj" />
+    <ProjectReference Include="..\Workshop.Infrastructure\Workshop.Infrastructure.csproj" />
+  </ItemGroup>
+
+</Project>

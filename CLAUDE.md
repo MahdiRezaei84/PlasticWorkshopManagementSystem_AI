@@ -39,8 +39,9 @@ Projects and references (dependencies point inward):
 | `Workshop.Application.Contracts` | `Xxx/` → `CreateXxx`, `EditXxx`, `XxxSearchModel`, `XxxViewModel`, `IXxxApplication` | `_0_Framework` |
 | `Workshop.Application` | `XxxApplication` (business logic), `XxxValidator`, `XxxMessages` | `_0_Framework`, Contracts, Domain |
 | `Workshop.Infrastructure` | `WorkshopContext`, `Mapping/XxxMapping`, `Repository/XxxRepository`, `Migrations/`, seed, Identity | `_0_Framework`, Contracts, Domain |
-| `Workshop.Infrastructure.Configuration` | `WorkshopBootstrapper.Configure(services, connectionString)` — all DI registrations | Application, Infrastructure |
-| `Workshop.Web` | Blazor pages/components, layout, theme; calls `IXxxApplication` only | Contracts, Configuration |
+| `01_WorkshopQuery` | Read-only queries that span several aggregates (like the course's `01_LampshadeQuery`): `Contracts/Xxx/` → `IXxxQuery`, `XxxQueryModel`, search models; `Query/XxxQuery` reads `WorkshopContext` directly (e.g. worker balance and wage ledger). Never writes | `_0_Framework`, Contracts, Infrastructure |
+| `Workshop.Infrastructure.Configuration` | `WorkshopBootstrapper.Configure(services, connectionString)` — all DI registrations | Application, Infrastructure, `01_WorkshopQuery` |
+| `Workshop.Web` | Blazor pages/components, layout, theme; calls `IXxxApplication` (writes, single-aggregate reads) and `IXxxQuery` (cross-aggregate reads) only | Contracts, Configuration |
 
 - Follow `docs/coding-style.md` and `reference/` for every class. Do not reference or change `reference/`.
 - Shared code goes in `_0_Framework` (not in `Common/` folders of the Workshop projects).

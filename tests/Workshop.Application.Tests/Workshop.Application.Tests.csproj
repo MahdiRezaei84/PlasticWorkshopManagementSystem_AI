@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\Workshop.Application\Workshop.Application.csproj" />
     <ProjectReference Include="..\..\src\Workshop.Domain\Workshop.Domain.csproj" />
     <ProjectReference Include="..\..\src\Workshop.Infrastructure\Workshop.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\01_WorkshopQuery\01_WorkshopQuery.csproj" />
   </ItemGroup>
 
 </Project>
