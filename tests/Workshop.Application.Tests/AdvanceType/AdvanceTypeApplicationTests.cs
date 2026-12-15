@@ -195,6 +195,20 @@ namespace Workshop.Application.Tests.AdvanceType
             Assert.Equal("الف", items[1].Name);
         }
 
+        [Fact]
+        public void GetActiveAdvanceTypes_ReturnsActiveTypesByName()
+        {
+            CreateAndGetId("نقدی");
+            CreateAndGetId("خرید غذا");
+            _application.Deactivate(CreateAndGetId("نوع قدیمی"));
+
+            var items = _application.GetActiveAdvanceTypes();
+
+            Assert.Equal(2, items.Count);
+            Assert.Equal("خرید غذا", items[0].Name);
+            Assert.Equal("نقدی", items[1].Name);
+        }
+
         private long CreateAndGetId(string name)
         {
             _application.Create(new CreateAdvanceType { Name = name });

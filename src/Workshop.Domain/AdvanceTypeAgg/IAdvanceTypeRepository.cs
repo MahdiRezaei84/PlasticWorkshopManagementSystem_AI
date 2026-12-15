@@ -8,5 +8,6 @@ namespace Workshop.Domain.AdvanceTypeAgg
     {
         EditAdvanceType GetDetails(long id);
         PagedResult<AdvanceTypeViewModel> Search(AdvanceTypeSearchModel searchModel);
+        List<AdvanceTypeViewModel> GetActiveAdvanceTypes();
     }
 }

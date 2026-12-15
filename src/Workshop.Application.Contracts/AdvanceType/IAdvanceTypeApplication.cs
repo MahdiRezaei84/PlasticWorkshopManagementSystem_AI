@@ -10,5 +10,6 @@ namespace Workshop.Application.Contracts.AdvanceType
         OperationResult Activate(long id);
         EditAdvanceType GetDetails(long id);
         PagedResult<AdvanceTypeViewModel> Search(AdvanceTypeSearchModel searchModel);
+        List<AdvanceTypeViewModel> GetActiveAdvanceTypes();
     }
 }

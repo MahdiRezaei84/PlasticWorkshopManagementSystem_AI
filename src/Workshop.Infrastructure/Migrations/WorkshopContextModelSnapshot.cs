@@ -466,6 +466,63 @@ namespace Workshop.Infrastructure.Migrations
                     b.ToTable("WorkerActivities", (string)null);
                 });
 
+            modelBuilder.Entity("Workshop.Domain.WorkerAdvanceAgg.WorkerAdvance", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long>("AdvanceTypeId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<long>("WorkerId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AdvanceTypeId");
+
+                    b.HasIndex("WorkerId", "Date");
+
+                    b.ToTable("WorkerAdvances", (string)null);
+                });
+
             modelBuilder.Entity("Workshop.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.Property<long>("Id")
@@ -612,6 +669,25 @@ namespace Workshop.Infrastructure.Migrations
                     b.Navigation("ActivityType");
 
                     b.Navigation("ProductType");
+
+                    b.Navigation("Worker");
+                });
+
+            modelBuilder.Entity("Workshop.Domain.WorkerAdvanceAgg.WorkerAdvance", b =>
+                {
+                    b.HasOne("Workshop.Domain.AdvanceTypeAgg.AdvanceType", "AdvanceType")
+                        .WithMany()
+                        .HasForeignKey("AdvanceTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Workshop.Domain.PersonAgg.Person", "Worker")
+                        .WithMany()
+                        .HasForeignKey("WorkerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("AdvanceType");
 
                     b.Navigation("Worker");
                 });

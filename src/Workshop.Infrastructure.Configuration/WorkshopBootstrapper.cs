@@ -10,6 +10,7 @@ using Workshop.Application.Contracts.ExpenseType;
 using Workshop.Application.Contracts.Person;
 using Workshop.Application.Contracts.ProductType;
 using Workshop.Application.Contracts.WorkerActivity;
+using Workshop.Application.Contracts.WorkerAdvance;
 using Workshop.Domain.ActivityTypeAgg;
 using Workshop.Domain.AdvanceTypeAgg;
 using Workshop.Domain.ExpenseTypeAgg;
@@ -17,6 +18,7 @@ using Workshop.Domain.PersonAgg;
 using Workshop.Domain.ProductTypeAgg;
 using Workshop.Domain.UserAgg;
 using Workshop.Domain.WorkerActivityAgg;
+using Workshop.Domain.WorkerAdvanceAgg;
 using Workshop.Infrastructure;
 using Workshop.Infrastructure.Identity;
 using Workshop.Infrastructure.Repository;
@@ -81,6 +83,11 @@ namespace Workshop.Infrastructure.Configuration
             #region workerActivity
             services.AddTransient<IWorkerActivityRepository, WorkerActivityRepository>();
             services.AddTransient<IWorkerActivityApplication, WorkerActivityApplication>();
+            #endregion
+
+            #region workerAdvance
+            services.AddTransient<IWorkerAdvanceRepository, WorkerAdvanceRepository>();
+            services.AddTransient<IWorkerAdvanceApplication, WorkerAdvanceApplication>();
             #endregion
         }
     }

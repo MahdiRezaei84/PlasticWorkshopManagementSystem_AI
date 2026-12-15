@@ -62,6 +62,23 @@ namespace Workshop.Infrastructure.Repository
         }
         #endregion
 
+        #region get active advance types
+        // For the dropdown of the worker advance form: active types only, by name.
+        public List<AdvanceTypeViewModel> GetActiveAdvanceTypes()
+        {
+            return _context.AdvanceTypes
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .Select(x => new AdvanceTypeViewModel
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    IsActive = x.IsActive,
+                })
+                .ToList();
+        }
+        #endregion
+
         #region sort
         // Without a chosen column: active types first, then by name. Id is the last key so paging is stable.
         private static IOrderedQueryable<AdvanceType> Sort(IQueryable<AdvanceType> query, AdvanceTypeSearchModel searchModel)

@@ -9,6 +9,7 @@ using Workshop.Domain.ExpenseTypeAgg;
 using Workshop.Domain.PersonAgg;
 using Workshop.Domain.ProductTypeAgg;
 using Workshop.Domain.WorkerActivityAgg;
+using Workshop.Domain.WorkerAdvanceAgg;
 using Workshop.Infrastructure.Identity;
 
 namespace Workshop.Infrastructure
@@ -24,6 +25,7 @@ namespace Workshop.Infrastructure
         public DbSet<ExpenseType> ExpenseTypes { get; set; }
         public DbSet<Person> Persons { get; set; }
         public DbSet<WorkerActivity> WorkerActivities { get; set; }
+        public DbSet<WorkerAdvance> WorkerAdvances { get; set; }
         #endregion
 
         private readonly ICurrentUserService _currentUserService;

@@ -103,5 +103,12 @@ namespace Workshop.Application
             return _advanceTypeRepository.Search(searchModel);
         }
         #endregion
+
+        #region get active advance types
+        public List<AdvanceTypeViewModel> GetActiveAdvanceTypes()
+        {
+            return _advanceTypeRepository.GetActiveAdvanceTypes();
+        }
+        #endregion
     }
 }
