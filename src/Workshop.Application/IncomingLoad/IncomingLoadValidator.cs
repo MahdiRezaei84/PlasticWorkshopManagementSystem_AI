@@ -103,7 +103,7 @@ namespace Workshop.Application
             }
 
             var wasteKilograms = MoneyRounding.Round(command.WasteValue.Value);
-            var netWeight = LoadCalculator.Calculate(command.GrossWeight, command.TareWeight, command.NetWeight, null, null, null).NetWeight;
+            var netWeight = LoadCalculator.NetWeight(command.GrossWeight, command.TareWeight, command.NetWeight);
             if (wasteKilograms < 0 || (netWeight.HasValue && wasteKilograms > netWeight.Value))
                 operation.AddFieldError(nameof(CreateIncomingLoad.WasteValue), IncomingLoadMessages.WasteKilogramsOutOfRange);
         }

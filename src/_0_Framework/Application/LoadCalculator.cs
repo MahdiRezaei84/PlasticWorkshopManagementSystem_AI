@@ -25,7 +25,7 @@ namespace _0_Framework.Application
 
         #region net weight
         // From the truck scale when both gross and tare are entered; otherwise the net weight typed in the form.
-        private static int? NetWeight(int? grossWeight, int? tareWeight, int? enteredNetWeight)
+        public static int? NetWeight(int? grossWeight, int? tareWeight, int? enteredNetWeight)
         {
             if (grossWeight.HasValue && tareWeight.HasValue)
                 return grossWeight.Value - tareWeight.Value;
