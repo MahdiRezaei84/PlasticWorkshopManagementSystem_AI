@@ -266,7 +266,7 @@ WorkerBalance = OpeningBalance + Sum(WorkerActivity.Amount) - Sum(WorkerAdvance.
 
 ## 7. Data Model
 
-11 tables (excluding Identity tables). All primary and foreign keys are `long`; weights are `int`; amounts and rates are `decimal(18,0)`; the only field with decimal places is `WasteValue` with `decimal(5,2)`. Dates are stored in Gregorian and displayed in the Persian (Solar Hijri) calendar.
+11 tables (excluding Identity tables). All primary and foreign keys are `long`; weights are `int`; amounts and rates are `decimal(18,0)`; the only field with decimal places is `WasteValue` with `decimal(9,2)` (wide enough for manual waste of 1,000 kg or more; decided in T09.1). Dates are stored in Gregorian and displayed in the Persian (Solar Hijri) calendar.
 
 **Base classes:**
 
@@ -300,11 +300,12 @@ Audit and soft-delete fields are filled automatically in `WorkshopContext.SaveCh
 | TareWeight | int? | Empty truck weight |
 | NetWeight | int | Net weight |
 | WasteMode | enum? | None, Manual, Percent; empty = not determined |
-| WasteValue | decimal(5,2)? | Kilograms or percent (e.g. 4.5) |
+| WasteValue | decimal(9,2)? | Kilograms (Manual, whole numbers) or percent with at most two decimals (e.g. 4.5) |
 | WasteWeight | int? | Waste weight, calculated and stored |
 | PayableWeight | int? | Net weight − waste weight |
 | PricePerKg | decimal(18,0)? | Empty = not determined |
 | TotalAmount | decimal(18,0)? | Payable weight × price; can be corrected manually |
+| IsTotalAmountManual | bool | The total was corrected by hand; kept on later edits until unticked. Only on a final load (decided in T09.1) |
 | Description | string? | Notes |
 
 ### OutgoingLoad (outgoing load / sale)

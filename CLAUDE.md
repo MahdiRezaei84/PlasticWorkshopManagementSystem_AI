@@ -84,7 +84,7 @@ Projects and references (dependencies point inward):
 - Worker wages are based on **net weight**, not weight after waste/loss.
 - Rounding: weights and amounts are integers; round **only** via `MoneyRounding` (`MidpointRounding.AwayFromZero`). Example: 5% of 695 → 35 kg waste, 660 kg payable.
 - Text normalization (Arabic ي/ك → Persian ی/ک) **only** via `TextNormalizer`, on save and on search.
-- Types: keys `long`, weights `int`, money/rates `decimal(18,0)`, `WasteValue` `decimal(5,2)`. Dates stored Gregorian, displayed Solar Hijri.
+- Types: keys `long`, weights `int`, money/rates `decimal(18,0)`, `WasteValue` `decimal(9,2)`. Dates stored Gregorian, displayed Solar Hijri.
 - "Sorting" activity type is a system row with a fixed Id, referenced only via `ActivityTypeIds.Sorting`; editable, never deactivatable.
 - Soft-deleted records take part in no calculation. Deleting a load/sale also soft-deletes its worker activity; restore mirrors this.
 - There is **no** worker "settlement" operation; paying off a worker is an ordinary advance.

@@ -1,0 +1,161 @@
+using _0_Framework.Application;
+using _0_Framework.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Workshop.Application.Contracts.IncomingLoad;
+using Workshop.Domain.IncomingLoadAgg;
+
+namespace Workshop.Infrastructure.Repository
+{
+    public class IncomingLoadRepository : RepositoryBase<long, IncomingLoad>, IIncomingLoadRepository
+    {
+        #region constructor
+        private readonly WorkshopContext _context;
+
+        public IncomingLoadRepository(WorkshopContext context) : base(context)
+        {
+            _context = context;
+        }
+        #endregion
+
+        #region get details
+        public EditIncomingLoad GetDetails(long id)
+        {
+            return _context.IncomingLoads.Select(x => new EditIncomingLoad
+            {
+                Id = x.Id,
+                Date = x.Date,
+                PersonId = x.PersonId,
+                GrossWeight = x.GrossWeight,
+                TareWeight = x.TareWeight,
+                NetWeight = x.NetWeight,
+                WasteMode = x.WasteMode,
+                WasteValue = x.WasteValue,
+                PricePerKg = x.PricePerKg,
+                IsTotalAmountManual = x.IsTotalAmountManual,
+                TotalAmount = x.TotalAmount,
+                Description = x.Description,
+            }).FirstOrDefault(x => x.Id == id);
+        }
+        #endregion
+
+        #region get deleted
+        // The query filter hides deleted rows, so restoring needs IgnoreQueryFilters to find the row.
+        public IncomingLoad GetDeleted(long id)
+        {
+            return _context.IncomingLoads.IgnoreQueryFilters().FirstOrDefault(x => x.Id == id && x.IsDeleted);
+        }
+        #endregion
+
+        #region search
+        // Filtering, sorting and paging are all done in the database, so the whole list is sorted, not only one page.
+        // Deleted loads are hidden by the query filter; the "deleted" list turns it off and shows only those.
+        public PagedResult<IncomingLoadViewModel> Search(IncomingLoadSearchModel searchModel)
+        {
+            var loads = _context.IncomingLoads.AsQueryable();
+            if (searchModel.IsDeleted)
+                loads = _context.IncomingLoads.IgnoreQueryFilters().Where(x => x.IsDeleted);
+
+            var query = Filter(loads, searchModel);
+
+            var totalCount = query.Count();
+            var page = Math.Max(searchModel.Page, PagingDefaults.FirstPage);
+            var pageSize = Math.Clamp(searchModel.PageSize, 1, PagingDefaults.MaxPageSize);
+
+            var items = Sort(query, searchModel)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(x => new IncomingLoadViewModel
+                {
+                    Id = x.Id,
+                    Date = PersianDate.ToPersianString(x.Date),
+                    PersonId = x.PersonId,
+                    PersonName = x.Person.FullName,
+                    GrossWeight = x.GrossWeight,
+                    TareWeight = x.TareWeight,
+                    NetWeight = x.NetWeight,
+                    WasteMode = x.WasteMode,
+                    WasteValue = x.WasteValue,
+                    WasteWeight = x.WasteWeight,
+                    PayableWeight = x.PayableWeight,
+                    PricePerKg = x.PricePerKg,
+                    TotalAmount = x.TotalAmount,
+                    IsTotalAmountManual = x.IsTotalAmountManual,
+                    IsFinalized = x.WasteMode.HasValue && x.PricePerKg.HasValue,
+                    UnfinalizedReason = x.WasteMode.HasValue && x.PricePerKg.HasValue ? null
+                        : !x.WasteMode.HasValue && !x.PricePerKg.HasValue ? IncomingLoadUnfinalizedReason.WasteAndPriceMissing
+                        : !x.WasteMode.HasValue ? IncomingLoadUnfinalizedReason.WasteMissing
+                        : IncomingLoadUnfinalizedReason.PriceMissing,
+                    Description = x.Description,
+                    CreatedAt = PersianDate.ToPersianString(x.CreatedAt),
+                    CreatedBy = x.CreatedBy,
+                    UpdatedAt = x.UpdatedAt.HasValue ? PersianDate.ToPersianString(x.UpdatedAt.Value) : null,
+                    UpdatedBy = x.UpdatedBy,
+                    IsDeleted = x.IsDeleted,
+                    DeletedAt = x.DeletedAt.HasValue ? PersianDate.ToPersianString(x.DeletedAt.Value) : null,
+                    DeletedBy = x.DeletedBy,
+                })
+                .ToList();
+
+            return new PagedResult<IncomingLoadViewModel>(items, totalCount, page, pageSize);
+        }
+        #endregion
+
+        #region filter
+        // Text is looked for in the notes and in the supplier's name. Both dates include their own day.
+        private static IQueryable<IncomingLoad> Filter(IQueryable<IncomingLoad> query, IncomingLoadSearchModel searchModel)
+        {
+            if (searchModel.PersonId.HasValue)
+                query = query.Where(x => x.PersonId == searchModel.PersonId.Value);
+
+            if (searchModel.FromDate.HasValue)
+                query = query.Where(x => x.Date >= searchModel.FromDate.Value.Date);
+
+            if (searchModel.ToDate.HasValue)
+                query = query.Where(x => x.Date < searchModel.ToDate.Value.Date.AddDays(1));
+
+            if (!string.IsNullOrWhiteSpace(searchModel.Text))
+                query = query.Where(x => x.Description.Contains(searchModel.Text) || x.Person.FullName.Contains(searchModel.Text));
+
+            if (searchModel.IsFinalized.HasValue)
+                query = query.Where(x => (x.WasteMode.HasValue && x.PricePerKg.HasValue) == searchModel.IsFinalized.Value);
+
+            return query;
+        }
+        #endregion
+
+        #region sort
+        // Without a chosen column: newest first. Id is the last key so paging is stable.
+        private static IOrderedQueryable<IncomingLoad> Sort(IQueryable<IncomingLoad> query, IncomingLoadSearchModel searchModel)
+        {
+            if (searchModel.SortBy == IncomingLoadSearchModel.SortByNetWeight)
+            {
+                if (searchModel.IsSortDescending)
+                    return query.OrderByDescending(x => x.NetWeight).ThenBy(x => x.Id);
+
+                return query.OrderBy(x => x.NetWeight).ThenBy(x => x.Id);
+            }
+
+            if (searchModel.SortBy == IncomingLoadSearchModel.SortByPricePerKg)
+            {
+                if (searchModel.IsSortDescending)
+                    return query.OrderByDescending(x => x.PricePerKg).ThenBy(x => x.Id);
+
+                return query.OrderBy(x => x.PricePerKg).ThenBy(x => x.Id);
+            }
+
+            if (searchModel.SortBy == IncomingLoadSearchModel.SortByTotalAmount)
+            {
+                if (searchModel.IsSortDescending)
+                    return query.OrderByDescending(x => x.TotalAmount).ThenBy(x => x.Id);
+
+                return query.OrderBy(x => x.TotalAmount).ThenBy(x => x.Id);
+            }
+
+            if (searchModel.SortBy == IncomingLoadSearchModel.SortByDate && !searchModel.IsSortDescending)
+                return query.OrderBy(x => x.Date).ThenBy(x => x.Id);
+
+            return query.OrderByDescending(x => x.Date).ThenByDescending(x => x.Id);
+        }
+        #endregion
+    }
+}

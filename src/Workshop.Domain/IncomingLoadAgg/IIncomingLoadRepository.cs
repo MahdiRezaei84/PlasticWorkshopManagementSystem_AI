@@ -1,0 +1,13 @@
+using _0_Framework.Application;
+using _0_Framework.Domain;
+using Workshop.Application.Contracts.IncomingLoad;
+
+namespace Workshop.Domain.IncomingLoadAgg
+{
+    public interface IIncomingLoadRepository : IRepository<long, IncomingLoad>
+    {
+        EditIncomingLoad GetDetails(long id);
+        PagedResult<IncomingLoadViewModel> Search(IncomingLoadSearchModel searchModel);
+        IncomingLoad GetDeleted(long id);
+    }
+}

@@ -303,6 +303,85 @@ namespace Workshop.Infrastructure.Migrations
                     b.ToTable("ExpenseTypes", (string)null);
                 });
 
+            modelBuilder.Entity("Workshop.Domain.IncomingLoadAgg.IncomingLoad", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CreatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DeletedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int?>("GrossWeight")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsTotalAmountManual")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("NetWeight")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("PayableWeight")
+                        .HasColumnType("int");
+
+                    b.Property<long>("PersonId")
+                        .HasColumnType("bigint");
+
+                    b.Property<decimal?>("PricePerKg")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<int?>("TareWeight")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("TotalAmount")
+                        .HasColumnType("decimal(18,0)");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UpdatedBy")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<int?>("WasteMode")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("WasteValue")
+                        .HasColumnType("decimal(9,2)");
+
+                    b.Property<int?>("WasteWeight")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PersonId", "Date");
+
+                    b.ToTable("IncomingLoads", (string)null);
+                });
+
             modelBuilder.Entity("Workshop.Domain.PersonAgg.Person", b =>
                 {
                     b.Property<long>("Id")
@@ -645,6 +724,17 @@ namespace Workshop.Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Workshop.Domain.IncomingLoadAgg.IncomingLoad", b =>
+                {
+                    b.HasOne("Workshop.Domain.PersonAgg.Person", "Person")
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Person");
                 });
 
             modelBuilder.Entity("Workshop.Domain.WorkerActivityAgg.WorkerActivity", b =>
