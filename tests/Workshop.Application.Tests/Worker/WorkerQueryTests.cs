@@ -241,6 +241,23 @@ namespace Workshop.Application.Tests.Worker
         }
 
         [Fact]
+        public void GetLedger_ActivityOfAnIncomingLoad_ShowsTheLoadsSupplier()
+        {
+            var workerId = AddWorker("علی کارگر", 0);
+            var supplierId = AddPerson("حسن تأمین‌کننده", 0, isWorker: false);
+            var load = new Domain.IncomingLoadAgg.IncomingLoad(Today, supplierId, null, null, 600, null, null, null, null, null,
+                null, false, null);
+            load.SetWorkerActivity(workerId, _activityTypeId, null, 2000, 1_200_000);
+            _context.IncomingLoads.Add(load);
+            AddActivity(workerId, Today, 200000);
+
+            var rows = _query.GetLedger(new WorkerLedgerSearchModel { WorkerId = workerId }).Rows.Items;
+
+            Assert.Equal("حسن تأمین‌کننده", Assert.Single(rows, x => x.IncomingLoadId.HasValue).IncomingLoadSupplierName);
+            Assert.Null(Assert.Single(rows, x => !x.IncomingLoadId.HasValue).IncomingLoadSupplierName);
+        }
+
+        [Fact]
         public void GetLedger_Deleted_ListsOnlyDeletedActivitiesAndAdvancesOfTheWorker_WithoutBalance()
         {
             var workerId = AddWorker("علی کارگر", 0);

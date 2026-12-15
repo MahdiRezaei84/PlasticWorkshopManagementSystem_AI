@@ -260,6 +260,27 @@
     box-shadow: inset -4px 0 0 var(--ws-unfinalized);
 }
 
+/* The row or card just edited (PRD §10 "After saving"): a soft green that fades back to normal in a few seconds.
+   Only the start color is given, so the animation ends on the element's own background. */
+@keyframes ws-highlight-fade {
+    from {
+        background-color: color-mix(in srgb, var(--mud-palette-primary) 16%, var(--mud-palette-surface));
+    }
+}
+
+.ws-grid .mud-table-body .ws-highlighted > .mud-table-cell,
+.ws-list-card.ws-highlighted {
+    animation: ws-highlight-fade 4s ease-out;
+}
+
+/* Reduced motion: the color stays still and goes away at once, without fading. */
+@media (prefers-reduced-motion: reduce) {
+    .ws-grid .mud-table-body .ws-highlighted > .mud-table-cell,
+    .ws-list-card.ws-highlighted {
+        animation-timing-function: steps(1, end);
+    }
+}
+
 /* Inactive persons and types stay in the list but step back. */
 .ws-grid .mud-table-body .ws-row--inactive > .mud-table-cell:not(.ws-grid__actions) {
     color: var(--mud-palette-text-secondary);

@@ -110,6 +110,9 @@ namespace Workshop.Infrastructure.Repository
             if (searchModel.ActivityTypeId.HasValue)
                 query = query.Where(x => x.ActivityTypeId == searchModel.ActivityTypeId.Value);
 
+            if (searchModel.IncomingLoadId.HasValue)
+                query = query.Where(x => x.IncomingLoadId == searchModel.IncomingLoadId.Value);
+
             if (searchModel.FromDate.HasValue)
                 query = query.Where(x => x.Date >= searchModel.FromDate.Value.Date);
 

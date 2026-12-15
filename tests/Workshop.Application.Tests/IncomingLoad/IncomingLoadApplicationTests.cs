@@ -427,6 +427,20 @@ namespace Workshop.Application.Tests.IncomingLoad
         }
 
         [Fact]
+        public void Search_ShowsTheWorkerOfTheWage_EmptyWithoutOrAfterUnticking()
+        {
+            _application.Create(WithWage(Load(500, null, null, null), _loadingId, 2_000m));
+            Assert.Equal("علی کارگر", SingleItem().WorkerName);
+
+            var command = _application.GetDetails(SingleItem().Id);
+            command.WorkerWage.HasWorkerWage = false;
+            _application.Edit(command);
+            _context.ChangeTracker.Clear();
+
+            Assert.Null(SingleItem().WorkerName);
+        }
+
+        [Fact]
         public void Create_WithoutWorkerWage_AddsNoActivity()
         {
             var command = WithWage(Load(500, null, null, null), _loadingId, 2_000m);

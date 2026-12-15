@@ -1,0 +1,14 @@
+/* Worker wage group of a load modal. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+
+/* The checkbox is a big touch target; the revealed fields sit in a quiet box under it. */
+.worker-wage ::deep .mud-checkbox {
+    min-height: var(--ws-touch-target);
+}
+
+.worker-wage__fields {
+    margin-top: var(--ws-space);
+    padding: calc(var(--ws-space) * 2);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-control);
+    background: var(--mud-palette-background-gray);
+}

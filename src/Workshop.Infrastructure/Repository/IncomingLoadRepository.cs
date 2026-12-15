@@ -79,6 +79,8 @@ namespace Workshop.Infrastructure.Repository
         #region search
         // Filtering, sorting and paging are all done in the database, so the whole list is sorted, not only one page.
         // Deleted loads are hidden by the query filter; the "deleted" list turns it off and shows only those.
+        // WorkerName: the worker of the load's wage activity. An unticked (deleted) activity does not count; a deleted
+        // load shows the activity deleted together with it (same DeletedAt, as in IncomingLoad.Restore).
         public PagedResult<IncomingLoadViewModel> Search(IncomingLoadSearchModel searchModel)
         {
             var loads = _context.IncomingLoads.AsQueryable();
@@ -100,6 +102,10 @@ namespace Workshop.Infrastructure.Repository
                     Date = PersianDate.ToPersianString(x.Date),
                     PersonId = x.PersonId,
                     PersonName = x.Person.FullName,
+                    WorkerName = x.WorkerActivities
+                        .Where(a => !a.IsDeleted || (x.IsDeleted && a.DeletedAt == x.DeletedAt))
+                        .Select(a => a.Worker.FullName)
+                        .FirstOrDefault(),
                     GrossWeight = x.GrossWeight,
                     TareWeight = x.TareWeight,
                     NetWeight = x.NetWeight,

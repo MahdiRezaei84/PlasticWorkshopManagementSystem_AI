@@ -1,0 +1,98 @@
+/* Live amount summary of the incoming load modal. Colors only from theme variables; spacing on the 8 px grid. */
+.incoming-summary {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) * 1.5);
+    padding: calc(var(--ws-space) * 2);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    background: var(--mud-palette-background-gray);
+}
+
+/* Unfinalized: the amber edge, as on the list rows. */
+.incoming-summary--unfinalized {
+    border-inline-start: 4px solid var(--ws-unfinalized);
+}
+
+.incoming-summary__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ws-space);
+}
+
+.incoming-summary__title {
+    font-weight: 700 !important;
+    color: var(--mud-palette-text-secondary);
+}
+
+.incoming-summary__rows {
+    margin: 0;
+}
+
+.incoming-summary__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ws-space);
+    padding: calc(var(--ws-space) / 2) 0;
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+    .incoming-summary__row dd {
+        margin: 0;
+        color: var(--mud-palette-text-primary);
+        font-variant-numeric: tabular-nums;
+    }
+
+.incoming-summary__row--strong {
+    margin-top: calc(var(--ws-space) / 2);
+    padding-top: var(--ws-space);
+    border-top: 1px dashed var(--mud-palette-lines-default);
+    font-weight: 600;
+}
+
+/* The total: the biggest number of the modal. */
+.incoming-summary__total {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) / 2);
+    padding: calc(var(--ws-space) * 1.5) calc(var(--ws-space) * 2);
+    border-radius: var(--ws-radius-control);
+    background: var(--mud-palette-surface);
+}
+
+.incoming-summary__total-label {
+    display: flex;
+    align-items: center;
+    gap: var(--ws-space);
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--mud-palette-text-secondary);
+}
+
+.incoming-summary__total ::deep .ws-amount__value {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--mud-palette-text-primary);
+}
+
+.incoming-summary__manual {
+    padding: 0 var(--ws-space);
+    border-radius: var(--ws-radius-control);
+    background: var(--mud-palette-background-gray);
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.incoming-summary__pending {
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    color: var(--ws-unfinalized);
+}
+
+.incoming-summary__wage {
+    padding-top: var(--ws-space);
+    border-top: 1px solid var(--mud-palette-lines-default);
+}

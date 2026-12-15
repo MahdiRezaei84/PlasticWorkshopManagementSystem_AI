@@ -1,0 +1,85 @@
+@using _0_Framework.Application
+
+@* Live amount summary of the incoming load modal (PRD §5.4, §11.5): net weight, waste, payable weight and total amount.
+   Every value comes from IIncomingLoadApplication.Calculate (and the wage from IWorkerActivityApplication.Calculate);
+   this component only shows them. Beside the form on desktop, below it on phones.
+   Without a total the load is saved unfinalized: an amber "not final" badge says so. *@
+<section class="@CssClass" aria-live="polite" aria-label="خلاصهٔ محاسبه">
+    <div class="incoming-summary__header">
+        <MudText Typo="Typo.subtitle2" Class="incoming-summary__title">خلاصهٔ محاسبه</MudText>
+        @if (IsFinal)
+        {
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Icon="@Icons.Material.Rounded.TaskAlt">نهایی</MudChip>
+        }
+        else
+        {
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Warning" Icon="@Icons.Material.Rounded.PendingActions">نهایی‌نشده</MudChip>
+        }
+    </div>
+
+    <dl class="incoming-summary__rows">
+        <div class="incoming-summary__row">
+            <dt>وزن خالص</dt>
+            <dd><MoneyText Value="Calculation.NetWeight" Unit="@KilogramUnit" EmptyText="@EmptyValueText" /></dd>
+        </div>
+        <div class="incoming-summary__row">
+            <dt>ضایعات</dt>
+            <dd><MoneyText Value="Calculation.WasteWeight" Unit="@KilogramUnit" EmptyText="@NotDeterminedText" /></dd>
+        </div>
+        <div class="incoming-summary__row incoming-summary__row--strong">
+            <dt>وزن قابل پرداخت</dt>
+            <dd><MoneyText Value="Calculation.PayableWeight" Unit="@KilogramUnit" EmptyText="@EmptyValueText" /></dd>
+        </div>
+    </dl>
+
+    <div class="incoming-summary__total">
+        <span class="incoming-summary__total-label">
+            مبلغ کل
+            @if (IsTotalAmountManual)
+            {
+                <span class="incoming-summary__manual">اصلاح دستی</span>
+            }
+        </span>
+        @if (IsFinal)
+        {
+            <MoneyText Value="Calculation.TotalAmount" />
+        }
+        else
+        {
+            <span class="incoming-summary__pending">
+                ضایعات یا قیمت هنوز معلوم نیست؛ بار نهایی‌نشده ذخیره می‌شود و بعداً با «ثبت قیمت» کامل می‌شود.
+            </span>
+        }
+    </div>
+
+    @if (HasWorkerWage)
+    {
+        <div class="incoming-summary__row incoming-summary__wage">
+            <span>دستمزد کارگر</span>
+            <MoneyText Value="WorkerWageAmount" EmptyText="@NoRateText" />
+        </div>
+    }
+</section>
+
+@code {
+    private const string KilogramUnit = "کیلو";
+    private const string EmptyValueText = "—";
+    private const string NotDeterminedText = "تعیین نشده";
+    private const string NoRateText = "بدون نرخ";
+
+    [Parameter]
+    public LoadCalculation Calculation { get; set; }
+
+    [Parameter]
+    public bool IsTotalAmountManual { get; set; }
+
+    [Parameter]
+    public bool HasWorkerWage { get; set; }
+
+    [Parameter]
+    public decimal? WorkerWageAmount { get; set; }
+
+    private bool IsFinal => Calculation.TotalAmount.HasValue;
+
+    private string CssClass => IsFinal ? "incoming-summary" : "incoming-summary incoming-summary--unfinalized";
+}

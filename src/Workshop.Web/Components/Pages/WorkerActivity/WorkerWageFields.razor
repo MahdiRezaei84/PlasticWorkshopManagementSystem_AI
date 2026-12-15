@@ -1,0 +1,197 @@
+@using System.Globalization
+@using Workshop.Application.Contracts.ActivityType
+@using Workshop.Application.Contracts.Person
+@using Workshop.Application.Contracts.ProductType
+@using Workshop.Application.Contracts.WorkerActivity
+@inject IPersonApplication PersonApplication
+@inject IActivityTypeApplication ActivityTypeApplication
+@inject IProductTypeApplication ProductTypeApplication
+
+@* "This load has worker wages" group of a load modal (PRD §8 Incoming Load, §11.5).
+   The checkbox reveals worker, activity type (preselected with "Sorting" by the service), the product type (only for a
+   type that needs one) and the rate. Choosing a type fills in its default rate (editable). The rate may stay empty:
+   the activity is then saved unfinalized. The wage itself is shown in the modal's live summary.
+   Usage: <WorkerWageFields Model="_model.WorkerWage" Form="this" FieldName="@nameof(CreateIncomingLoad.WorkerWage)"
+                            Label="این بار دستمزد کارگر دارد" OnChanged="StateHasChanged" />
+   Field errors come from the form, named "WorkerWage.WorkerId", "WorkerWage.RatePerKg", ... (see WorkerWageValidator).
+   OnChanged lets the modal redraw its live summary after every change here. *@
+<div class="worker-wage">
+    <MudCheckBox T="bool"
+                 @bind-Value="Model.HasWorkerWage"
+                 @bind-Value:after="NotifyChanged"
+                 Color="Color.Primary"
+                 Label="@Label" />
+
+    @if (Model.HasWorkerWage)
+    {
+        <div class="worker-wage__fields">
+            <MudGrid Spacing="2">
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="long"
+                               @bind-Value="Model.WorkerId"
+                               @bind-Value:after="NotifyChanged"
+                               ToStringFunc="WorkerName"
+                               Label="کارگر"
+                               Variant="Variant.Outlined"
+                               Error="HasError(nameof(WorkerWage.WorkerId))"
+                               ErrorText="@ErrorFor(nameof(WorkerWage.WorkerId))">
+                        @foreach (var worker in _workers)
+                        {
+                            <MudSelectItem T="long" Value="worker.Id">@worker.FullName</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudSelect T="long"
+                               Value="Model.ActivityTypeId"
+                               ValueChanged="OnActivityTypeChanged"
+                               ToStringFunc="ActivityTypeName"
+                               Label="نوع فعالیت"
+                               Variant="Variant.Outlined"
+                               Error="HasError(nameof(WorkerWage.ActivityTypeId))"
+                               ErrorText="@ErrorFor(nameof(WorkerWage.ActivityTypeId))">
+                        @foreach (var activityType in _activityTypes)
+                        {
+                            <MudSelectItem T="long" Value="activityType.Id">@activityType.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                </MudItem>
+
+                @if (NeedsProductType)
+                {
+                    <MudItem xs="12" sm="6">
+                        <MudSelect T="long?"
+                                   @bind-Value="Model.ProductTypeId"
+                                   @bind-Value:after="NotifyChanged"
+                                   ToStringFunc="ProductTypeName"
+                                   Label="نوع محصول"
+                                   Variant="Variant.Outlined"
+                                   Error="HasError(nameof(WorkerWage.ProductTypeId))"
+                                   ErrorText="@ErrorFor(nameof(WorkerWage.ProductTypeId))">
+                            @foreach (var productType in _productTypes)
+                            {
+                                <MudSelectItem T="long?" Value="productType.Id">@productType.Name</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                }
+
+                <MudItem xs="12" sm="6">
+                    <div data-ws-amount>
+                        <MudNumericField T="decimal?"
+                                         @bind-Value="Model.RatePerKg"
+                                         @bind-Value:after="NotifyChanged"
+                                         Label="نرخ هر کیلو"
+                                         Format="@NumberFormat"
+                                         Culture="@CultureInfo.InvariantCulture"
+                                         Variant="Variant.Outlined"
+                                         Adornment="Adornment.End"
+                                         AdornmentText="تومان"
+                                         HideSpinButtons="true"
+                                         InputMode="InputMode.numeric"
+                                         Immediate="true"
+                                         Clearable="true"
+                                         HelperText="روی وزن خالص حساب می‌شود. اگر معلوم نیست، خالی بگذارید."
+                                         Error="HasError(nameof(WorkerWage.RatePerKg))"
+                                         ErrorText="@ErrorFor(nameof(WorkerWage.RatePerKg))" />
+                    </div>
+                </MudItem>
+            </MudGrid>
+        </div>
+    }
+</div>
+
+@code {
+    // Rates show a comma every three digits (see js/amount-input.js).
+    private const string NumberFormat = "N0";
+
+    [Parameter]
+    public WorkerWage Model { get; set; }
+
+    [Parameter]
+    public FormDialogBase Form { get; set; }
+
+    [Parameter]
+    public string FieldName { get; set; }
+
+    [Parameter]
+    public string Label { get; set; }
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private List<PersonViewModel> _workers = new List<PersonViewModel>();
+    private List<ActivityTypeViewModel> _activityTypes = new List<ActivityTypeViewModel>();
+    private List<ProductTypeViewModel> _productTypes = new List<ProductTypeViewModel>();
+
+    private bool NeedsProductType => SelectedActivityType() is { NeedsProductType: true };
+
+    protected override void OnInitialized()
+    {
+        _workers = PersonApplication.GetActiveWorkers();
+        _activityTypes = ActivityTypeApplication.GetActiveActivityTypes();
+        _productTypes = ProductTypeApplication.GetActiveProductTypes();
+        KeepDeactivatedChoices();
+    }
+
+    private void NotifyChanged() => OnChanged.InvokeAsync();
+
+    private bool HasError(string propertyName) => Form.HasError(FieldName + "." + propertyName);
+
+    private string ErrorFor(string propertyName) => Form.ErrorFor(FieldName + "." + propertyName);
+
+    #region activity type
+    // A new type brings its default rate; a type without product type clears the product type.
+    private void OnActivityTypeChanged(long activityTypeId)
+    {
+        Model.ActivityTypeId = activityTypeId;
+        var activityType = SelectedActivityType();
+        if (activityType is not null)
+        {
+            Model.RatePerKg = activityType.DefaultRatePerKg;
+            if (!activityType.NeedsProductType)
+                Model.ProductTypeId = null;
+        }
+
+        NotifyChanged();
+    }
+
+    private ActivityTypeViewModel SelectedActivityType() => _activityTypes.FirstOrDefault(x => x.Id == Model.ActivityTypeId);
+
+    private string WorkerName(long id) => _workers.FirstOrDefault(x => x.Id == id)?.FullName;
+
+    private string ActivityTypeName(long id) => _activityTypes.FirstOrDefault(x => x.Id == id)?.Name;
+
+    private string ProductTypeName(long? id) => _productTypes.FirstOrDefault(x => x.Id == id)?.Name;
+    #endregion
+
+    #region keep deactivated choices
+    // An old load may have a worker or type deactivated since; they stay in the dropdowns so the form can show them.
+    private void KeepDeactivatedChoices()
+    {
+        if (!Model.HasWorkerWage)
+            return;
+
+        if (Model.WorkerId > 0 && WorkerName(Model.WorkerId) is null)
+        {
+            var worker = PersonApplication.GetDetails(Model.WorkerId);
+            if (worker is not null)
+                _workers.Add(new PersonViewModel { Id = worker.Id, FullName = worker.FullName });
+        }
+
+        if (Model.ActivityTypeId > 0 && SelectedActivityType() is null)
+        {
+            var activityType = ActivityTypeApplication.GetDetails(Model.ActivityTypeId);
+            if (activityType is not null)
+                _activityTypes.Add(new ActivityTypeViewModel { Id = activityType.Id, Name = activityType.Name, DefaultRatePerKg = activityType.DefaultRatePerKg, NeedsProductType = activityType.NeedsProductType });
+        }
+
+        if (Model.ProductTypeId.HasValue && ProductTypeName(Model.ProductTypeId) is null)
+        {
+            var productType = ProductTypeApplication.GetDetails(Model.ProductTypeId.Value);
+            if (productType is not null)
+                _productTypes.Add(new ProductTypeViewModel { Id = productType.Id, Name = productType.Name });
+        }
+    }
+    #endregion
+}

@@ -1,5 +1,6 @@
-/* Incoming loads table: the supplier's name may wrap onto a second line, but never runs into the next column. */
-.incoming-grid__supplier {
+/* Incoming loads table: the supplier's and the worker's names may wrap onto a second line, but never runs into the next column. */
+.incoming-grid__supplier,
+.incoming-grid__worker {
     white-space: normal;
     overflow-wrap: anywhere;
 }

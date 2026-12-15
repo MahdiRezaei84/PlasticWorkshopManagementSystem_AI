@@ -1,5 +1,6 @@
 @* One card of a mobile list (PRD §11.7). Tapping it opens the details; the "⋮" menu (Actions) holds edit, delete, set price.
-   IsUnfinalized draws the amber bar along the card's side. *@
+   IsUnfinalized draws the amber bar along the card's side. IsHighlighted gives the card just edited a soft color that
+   fades away (PRD §10 "After saving"). *@
 <article class="@CssClass"
          tabindex="0"
          role="button"
@@ -29,9 +30,24 @@
     public bool IsUnfinalized { get; set; }
 
     [Parameter]
+    public bool IsHighlighted { get; set; }
+
+    [Parameter]
     public EventCallback OnClick { get; set; }
 
-    private string CssClass => IsUnfinalized ? "ws-list-card ws-list-card--unfinalized" : "ws-list-card";
+    private string CssClass
+    {
+        get
+        {
+            var cssClass = "ws-list-card";
+            if (IsUnfinalized)
+                cssClass += " ws-list-card--unfinalized";
+            if (IsHighlighted)
+                cssClass += " " + ListDefaults.HighlightedClass;
+
+            return cssClass;
+        }
+    }
 
     private void OnKeyDown(KeyboardEventArgs e)
     {

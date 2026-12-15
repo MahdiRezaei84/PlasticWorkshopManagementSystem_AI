@@ -16,8 +16,17 @@
 /* The "load" badge sits on the title line and stays small, like the reason badges. */
 .ledger-row ::deep .ledger-row__load {
     margin: 0;
+    max-width: 100%;
     font-weight: 400;
 }
+
+    /* A long supplier name is cut with "…" instead of pushing the row wider. */
+    .ledger-row ::deep .ledger-row__load .mud-chip-content {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
 
 .ledger-row ::deep .ledger-row__icon {
     color: var(--mud-palette-text-secondary);

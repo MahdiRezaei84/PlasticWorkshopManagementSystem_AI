@@ -468,6 +468,22 @@ namespace Workshop.Application.Tests.WorkerActivity
         }
 
         [Fact]
+        public void Search_ByIncomingLoad_ListsOnlyThatLoadsActivity()
+        {
+            var activityId = AddLoadActivity(600, 2_000m);
+            _application.Create(ByWeight(100, 2_000m));
+            var loadId = _context.IncomingLoads.Single().Id;
+
+            var result = _application.Search(new WorkerActivitySearchModel { IncomingLoadId = loadId });
+
+            var item = Assert.Single(result.Items);
+            Assert.Equal(activityId, item.Id);
+            Assert.Equal("علی کارگر", item.WorkerName);
+            Assert.Equal("بارگیری", item.ActivityTypeName);
+            Assert.Equal(1_200_000m, item.Amount);
+        }
+
+        [Fact]
         public void DeleteAndRestore_ActivityOfALoad_AreRefused()
         {
             var id = AddLoadActivity(600, 2_000m);

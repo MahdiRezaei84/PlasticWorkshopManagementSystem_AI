@@ -1,0 +1,13 @@
+/* Details panel of an incoming load. Colors only from theme variables. */
+.incoming-details__empty {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+::deep .incoming-details__link {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 2);
+    font-weight: 600;
+}

@@ -2,11 +2,9 @@
 @using System.Globalization
 @using Workshop.Application.Contracts.IncomingLoad
 @using Workshop.Application.Contracts.Person
-@using Workshop.Web.Components.Layout
 @inject IIncomingLoadApplication IncomingLoadApplication
 @inject IPersonApplication PersonApplication
 @inject IDialogService DialogService
-@inject NavigationManager Navigation
 @inject UiNotifier Notifier
 
 <PageTitle>بارهای ورودی</PageTitle>
@@ -14,12 +12,15 @@
 @* Incoming loads (PRD §8 Incoming Load, §10 /incoming-loads, §11.4).
    Desktop: summary cards, then a table with server-side search, filters, sort and paging. Phones: cards with "Show more".
    Unfinalized loads (waste or price not set) have an amber bar, a reason badge and "Set price".
-   Add and edit only put ?create=1 / ?edit={id} in the URL; the load modal that answers them comes with T09.4.
+   Add and edit open the large load modal through FormDialogLauncher (?create=1 / ?edit={id}, also from direct links).
+   Details opens the details panel (on phones: tapping a card). After an edit the row gets a soft color that fades away.
    ?status=unfinalized (e.g. a link from a warning) opens the list filtered to the unfinalized loads. *@
 <PageHeader Title="بارهای ورودی"
             TotalCount="_totalCount"
             AddText="افزودن بار ورودی"
             OnAdd="OpenCreate" />
+
+<FormDialogLauncher TDialog="IncomingLoadFormDialog" Size="FormDialogSize.Large" OnSaved="OnSaved" @ref="_launcher" />
 
 <IncomingLoadSummaryCards Summary="_summary" OnShowUnfinalized="ShowUnfinalized" />
 
@@ -97,6 +98,18 @@
                         <span class="incoming-grid__supplier">@context.Item.PersonName</span>
                     </CellTemplate>
                 </TemplateColumn>
+                <TemplateColumn Title="کارگر" Sortable="false">
+                    <CellTemplate>
+                        @if (string.IsNullOrEmpty(context.Item.WorkerName))
+                        {
+                            <span class="ws-amount ws-amount--empty">@EmptyValueText</span>
+                        }
+                        else
+                        {
+                            <span class="incoming-grid__worker">@context.Item.WorkerName</span>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
                 <PropertyColumn Property="x => x.NetWeight" Title="وزن خالص" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
                     <CellTemplate>
                         <MoneyText Value="context.Item.NetWeight" Unit="@KilogramUnit" />
@@ -134,6 +147,7 @@
                                 CellClass="@ListDefaults.ActionsColumnClass">
                     <CellTemplate>
                         <IncomingLoadRowActions Item="context.Item"
+                                                OnDetails="() => OpenDetails(context.Item)"
                                                 OnEdit="() => OpenEdit(context.Item)"
                                                 OnDelete="() => ConfirmDelete(context.Item)" />
                     </CellTemplate>
@@ -158,7 +172,9 @@
                   HasMore="_hasMoreCards"
                   OnShowMore="ShowMoreCards">
             <ItemTemplate>
-                <ListCard IsUnfinalized="!context.IsFinalized" OnClick="() => OpenEdit(context)">
+                <ListCard IsUnfinalized="!context.IsFinalized"
+                          IsHighlighted="context.Id == _highlightedId"
+                          OnClick="() => OpenDetails(context)">
                     <ChildContent>
                         <IncomingLoadCard Item="context" />
                     </ChildContent>
@@ -178,6 +194,11 @@
 </div>
 
 <FloatingAddButton Label="افزودن بار ورودی" OnClick="OpenCreate" />
+
+<IncomingLoadDetailsPanel @bind-Open="_detailsOpen"
+                          Item="_details"
+                          OnEdit="() => OpenEdit(_details)"
+                          OnDelete="() => ConfirmDelete(_details)" />
 
 @code {
     private const string StatusParameter = "status";
@@ -220,7 +241,15 @@
     [SupplyParameterFromQuery(Name = StatusParameter)]
     public string StatusQuery { get; set; }
 
+    // The Id of the load open in the edit modal (?edit={id}); empty while adding.
+    [SupplyParameterFromQuery(Name = FormDialogLauncher<IncomingLoadFormDialog>.EditParameter)]
+    public long? EditQuery { get; set; }
+
     private MudDataGrid<IncomingLoadViewModel> _grid;
+    private FormDialogLauncher<IncomingLoadFormDialog> _launcher;
+    private bool _detailsOpen;
+    private IncomingLoadViewModel _details;
+    private long? _highlightedId;
     private string _appliedStatusQuery;
     private IncomingLoadSummaryViewModel _summary = new IncomingLoadSummaryViewModel();
     private List<PersonViewModel> _suppliers = new List<PersonViewModel>();
@@ -316,10 +345,11 @@
         };
     }
 
-    // After a filter change, a delete or a restore: the summary and the first page of both lists.
-    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    // After a filter change, a save, a delete or a restore: the summary and the first page of both lists.
+    // The highlight of an earlier edit is taken away. Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
     private async Task Reload()
     {
+        _highlightedId = null;
         LoadSummary();
         LoadCards(PagingDefaults.FirstPage);
         if (_grid is null)
@@ -459,10 +489,25 @@
     #endregion
 
     #region actions
-    // Until the load modal (T09.4) exists, these only put the modal's parameter in the URL (PRD §10).
-    private void OpenCreate() => Navigation.NavigateTo(NavigationMenu.IncomingLoads.CreateHref);
+    private void OpenCreate() => _launcher.OpenCreate();
 
-    private void OpenEdit(IncomingLoadViewModel item) => Navigation.NavigateTo(NavigationMenu.IncomingLoads.EditHref(item.Id));
+    private void OpenEdit(IncomingLoadViewModel item) => _launcher.OpenEdit(item.Id);
+
+    private void OpenDetails(IncomingLoadViewModel item)
+    {
+        _details = item;
+        _detailsOpen = true;
+    }
+
+    // After every save (also "Save and add another") the list is read again (PRD §10 "After saving").
+    // ?edit={id} is still in the URL while the modal saves, so an edited row is highlighted; after an add it is empty.
+    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    private async Task OnSaved()
+    {
+        var editedId = EditQuery;
+        await Reload();
+        _highlightedId = editedId;
+    }
 
     // The confirmation is a MudDialog call, one of the allowed async exceptions.
     private async Task ConfirmDelete(IncomingLoadViewModel item)
@@ -484,7 +529,14 @@
     #endregion
 
     #region display
-    private string RowClass(IncomingLoadViewModel item, int index) => item.IsFinalized ? string.Empty : "ws-row--unfinalized";
+    private string RowClass(IncomingLoadViewModel item, int index)
+    {
+        var cssClass = item.IsFinalized ? string.Empty : "ws-row--unfinalized";
+        if (item.Id == _highlightedId)
+            cssClass += " " + ListDefaults.HighlightedClass;
+
+        return cssClass;
+    }
 
     private static string PeriodText(DateRangePreset? period) => period is null ? CustomRangeText : PeriodTexts[period];
 

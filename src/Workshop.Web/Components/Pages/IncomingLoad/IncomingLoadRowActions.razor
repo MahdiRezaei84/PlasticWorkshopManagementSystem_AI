@@ -1,15 +1,16 @@
 @using Workshop.Application.Contracts.IncomingLoad
 
-@* Row actions of one incoming load (PRD §11.4): "Set price" (amber, unfinalized only), Edit, Delete.
+@* Row actions of one incoming load (PRD §11.4): "Set price" (amber, unfinalized only), Details, Edit, Delete.
    "Set price" opens the same edit modal, where the waste and the price are filled in.
-   Details (the details panel) comes with the load modal (T09.4). *@
+   An unfinalized row then has four actions, so RowActions keeps three visible and moves Details into the "⋮" menu.
+   On a phone card (InMenu) Details is left out: tapping the card opens it. *@
 @if (Item.IsFinalized)
 {
-    <RowActions InMenu="InMenu" OnEdit="OnEdit" OnDelete="OnDelete" />
+    <RowActions InMenu="InMenu" OnDetails="OnDetails" OnEdit="OnEdit" OnDelete="OnDelete" />
 }
 else
 {
-    <RowActions InMenu="InMenu" OnSetPrice="OnEdit" OnEdit="OnEdit" OnDelete="OnDelete" />
+    <RowActions InMenu="InMenu" OnSetPrice="OnEdit" OnDetails="OnDetails" OnEdit="OnEdit" OnDelete="OnDelete" />
 }
 
 @code {
@@ -18,6 +19,9 @@ else
 
     [Parameter]
     public bool InMenu { get; set; }
+
+    [Parameter]
+    public EventCallback OnDetails { get; set; }
 
     [Parameter]
     public EventCallback OnEdit { get; set; }

@@ -1,0 +1,39 @@
+/* Incoming load modal: the form and the live summary in two columns on desktop, one under the other on phones.
+   Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+.incoming-form {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--ws-space) * 3);
+}
+
+/* Desktop: the summary stays in view beside the form while the body scrolls. */
+@media (min-width: 960px) {
+    .incoming-form {
+        grid-template-columns: minmax(0, 1fr) 320px;
+        align-items: start;
+    }
+
+    .incoming-form__summary {
+        position: sticky;
+        top: 0;
+    }
+}
+
+/* Net weight from the truck scale: shown, not typed. */
+.incoming-form ::deep .incoming-form__readonly .mud-input {
+    background: var(--mud-palette-background-gray);
+}
+
+.incoming-form__hint {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    color: var(--mud-palette-text-secondary);
+}
+
+.incoming-form ::deep .incoming-form__switch {
+    min-height: 56px;
+}

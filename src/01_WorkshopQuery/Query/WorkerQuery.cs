@@ -213,6 +213,10 @@ namespace _01_WorkshopQuery.Query
                         : UnfinalizedReason.RateMissing,
                     Description = x.Description,
                     IncomingLoadId = x.IncomingLoadId,
+                    IncomingLoadSupplierName = _context.IncomingLoads
+                        .Where(load => load.Id == x.IncomingLoadId)
+                        .Select(load => load.Person.FullName)
+                        .FirstOrDefault(),
                     CreditAmount = x.Amount,
                     IsDeleted = x.IsDeleted,
                     DeletedAt = x.DeletedAt.HasValue ? PersianDate.ToPersianString(x.DeletedAt.Value) : null,

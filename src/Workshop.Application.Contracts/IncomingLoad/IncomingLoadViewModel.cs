@@ -3,12 +3,14 @@ using _0_Framework.Application;
 namespace Workshop.Application.Contracts.IncomingLoad
 {
     // PayableWeight and TotalAmount are empty while the load is unfinalized; UnfinalizedReason then says what is missing.
+    // WorkerName = the worker of the load's wage activity; empty when the load has no worker wage.
     public class IncomingLoadViewModel
     {
         public long Id { get; set; }
         public string Date { get; set; }
         public long PersonId { get; set; }
         public string PersonName { get; set; }
+        public string WorkerName { get; set; }
         public int? GrossWeight { get; set; }
         public int? TareWeight { get; set; }
         public int NetWeight { get; set; }
