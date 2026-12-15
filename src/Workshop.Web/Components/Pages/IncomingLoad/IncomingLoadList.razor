@@ -59,7 +59,7 @@
                        Label="تأمین‌کننده"
                        Variant="Variant.Outlined"
                        Margin="Margin.Dense">
-                <MudSelectItem T="long?" Value="null">همه</MudSelectItem>
+                <MudSelectItem T="long?" Value="null">@AllText</MudSelectItem>
                 @foreach (var supplier in _suppliers)
                 {
                     <MudSelectItem T="long?" Value="supplier.Id">@SupplierItemText(supplier)</MudSelectItem>
@@ -72,9 +72,9 @@
                        Label="وضعیت"
                        Variant="Variant.Outlined"
                        Margin="Margin.Dense">
-                <MudSelectItem T="bool?" Value="null">همه</MudSelectItem>
-                <MudSelectItem T="bool?" Value="true">نهایی</MudSelectItem>
-                <MudSelectItem T="bool?" Value="false">نهایی‌نشده</MudSelectItem>
+                <MudSelectItem T="bool?" Value="null">@AllText</MudSelectItem>
+                <MudSelectItem T="bool?" Value="true">@FinalizedText</MudSelectItem>
+                <MudSelectItem T="bool?" Value="false">@UnfinalizedText</MudSelectItem>
             </MudSelect>
         </Filters>
     </ListToolbar>
@@ -192,6 +192,9 @@
     private const string KilogramUnit = "کیلو";
     private const string EmptyValueText = "—";
     private const string CustomRangeText = "بازهٔ دلخواه";
+    private const string AllText = "همه";
+    private const string FinalizedText = "نهایی";
+    private const string UnfinalizedText = "نهایی‌نشده";
     private const string InactiveSupplierSuffix = " (غیرفعال)";
     private const string FromDateChipFormat = "از {0}";
     private const string ToDateChipFormat = "تا {0}";
@@ -200,7 +203,7 @@
 
     private static readonly Dictionary<DateRangePreset?, string> PeriodTexts = new Dictionary<DateRangePreset?, string>
     {
-        [DateRangePreset.All] = "همه",
+        [DateRangePreset.All] = AllText,
         [DateRangePreset.OneMonth] = "یک ماه اخیر",
         [DateRangePreset.ThreeMonths] = "سه ماه اخیر",
         [DateRangePreset.ThisYear] = "امسال",
@@ -210,14 +213,15 @@
     {
         new SortOption(DefaultSort, "تاریخ (جدیدترین)"),
         new SortOption(IncomingLoadSearchModel.SortByDate, "تاریخ (قدیمی‌ترین)"),
-        new SortOption(IncomingLoadSearchModel.SortByNetWeight + "-desc", "وزن خالص (بیشترین)"),
-        new SortOption(IncomingLoadSearchModel.SortByTotalAmount + "-desc", "مبلغ کل (بیشترین)"),
+        new SortOption(IncomingLoadSearchModel.SortByNetWeight + SortSeparator + DescendingSuffix, "وزن خالص (بیشترین)"),
+        new SortOption(IncomingLoadSearchModel.SortByTotalAmount + SortSeparator + DescendingSuffix, "مبلغ کل (بیشترین)"),
     };
 
     [SupplyParameterFromQuery(Name = StatusParameter)]
     public string StatusQuery { get; set; }
 
     private MudDataGrid<IncomingLoadViewModel> _grid;
+    private string _appliedStatusQuery;
     private IncomingLoadSummaryViewModel _summary = new IncomingLoadSummaryViewModel();
     private List<PersonViewModel> _suppliers = new List<PersonViewModel>();
 
@@ -239,12 +243,25 @@
     protected override void OnInitialized()
     {
         _suppliers = PersonApplication.GetSuppliers();
-        if (StatusQuery == UnfinalizedStatusValue)
-            _isFinalized = false;
-
-        UpdateChips();
         LoadSummary();
         LoadCards(PagingDefaults.FirstPage);
+    }
+
+    // ?status=unfinalized (a link from a warning) shows only the unfinalized loads, also when the page is already open.
+    protected override void OnParametersSet()
+    {
+        if (StatusQuery == _appliedStatusQuery)
+            return;
+
+        _appliedStatusQuery = StatusQuery;
+        if (StatusQuery != UnfinalizedStatusValue)
+            return;
+
+        SetOnlyUnfinalizedFilter();
+        if (_grid is null)
+            LoadCards(PagingDefaults.FirstPage);
+        else
+            _ = InvokeAsync(Reload);
     }
 
     #region load
@@ -354,14 +371,20 @@
         return FiltersChanged();
     }
 
-    // The amber summary card: only the unfinalized loads, whatever their date.
+    // The amber summary card: all the unfinalized loads, whatever their date, supplier or notes.
     private Task ShowUnfinalized()
     {
+        SetOnlyUnfinalizedFilter();
+        return Reload();
+    }
+
+    private void SetOnlyUnfinalizedFilter()
+    {
+        _searchText = null;
+        ClearPeriod();
+        _supplierId = null;
         _isFinalized = false;
-        _period = DateRangePreset.All;
-        _fromDate = null;
-        _toDate = null;
-        return FiltersChanged();
+        UpdateChips();
     }
 
     private void OnMobileSortChanged(string sort)
@@ -468,15 +491,15 @@
     private static string StatusText(bool? isFinalized)
     {
         if (!isFinalized.HasValue)
-            return "همه";
+            return AllText;
 
-        return isFinalized.Value ? "نهایی" : "نهایی‌نشده";
+        return isFinalized.Value ? FinalizedText : UnfinalizedText;
     }
 
     private string SupplierName(long? id)
     {
         if (!id.HasValue)
-            return "همه";
+            return AllText;
 
         return _suppliers.FirstOrDefault(x => x.Id == id)?.FullName;
     }
