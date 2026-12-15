@@ -8,6 +8,7 @@ namespace Workshop.Domain.IncomingLoadAgg
     {
         EditIncomingLoad GetDetails(long id);
         PagedResult<IncomingLoadViewModel> Search(IncomingLoadSearchModel searchModel);
+        IncomingLoad GetWithWorkerActivity(long id);
         IncomingLoad GetDeleted(long id);
     }
 }

@@ -33,6 +33,13 @@ namespace Workshop.Infrastructure.Mapping
                 .WithMany()
                 .HasForeignKey(x => x.PersonId)
                 .OnDelete(DeleteBehavior.Restrict);
+
+            // The worker wage activity of the load (WorkerActivity.IncomingLoadId). Restrict: deleting is always a soft delete
+            // done by IncomingLoad.Delete, never a cascade in the database.
+            builder.HasMany(x => x.WorkerActivities)
+                .WithOne()
+                .HasForeignKey(x => x.IncomingLoadId)
+                .OnDelete(DeleteBehavior.Restrict);
             #endregion
         }
     }

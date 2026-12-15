@@ -45,12 +45,16 @@ namespace Workshop.Application
 
         #region edit
         // Completing an unfinalized activity is an ordinary edit: the amount is calculated again from the new values.
+        // An activity of an incoming load only gets its rate here; everything else follows the load.
         public OperationResult Edit(EditWorkerActivity command)
         {
             var operation = new OperationResult();
             var activity = _workerActivityRepository.GetById(command.Id);
             if (activity == null)
                 return operation.Failed(WorkerActivityMessages.EditNotFound);
+
+            if (activity.IsFromIncomingLoad())
+                return CompleteRate(activity, command);
 
             var activityType = _activityTypeRepository.GetById(command.ActivityTypeId);
             operation = Validate(command, activityType, activity);
@@ -60,6 +64,30 @@ namespace Workshop.Application
             activity.Edit(command.Date.Value.Date, command.WorkerId, command.ActivityTypeId,
                 ProductTypeIdToSave(command, activityType), WeightToSave(command), RateToSave(command), Calculate(command),
                 NormalizeDescription(command.Description));
+            _workerActivityRepository.SaveChanges();
+
+            return operation.Succeeded(WorkerActivityMessages.EditSucceeded);
+        }
+        #endregion
+
+        #region complete rate
+        // The weight of a load's activity is the load's net weight; only the rate (and so the amount) changes.
+        private OperationResult CompleteRate(WorkerActivity activity, EditWorkerActivity command)
+        {
+            var operation = new OperationResult();
+            WorkerActivityValidator.ValidateRate(operation, nameof(EditWorkerActivity.RatePerKg), command.RatePerKg);
+            if (operation.FieldErrors.Count > 0)
+                return operation.Failed(WorkerActivityMessages.EditFormHasErrors);
+
+            decimal? ratePerKg = null;
+            decimal? amount = null;
+            if (command.RatePerKg.HasValue)
+            {
+                ratePerKg = MoneyRounding.Round(command.RatePerKg.Value);
+                amount = MoneyRounding.AmountOf(activity.Weight.Value, ratePerKg.Value);
+            }
+
+            activity.CompleteRate(ratePerKg, amount);
             _workerActivityRepository.SaveChanges();
 
             return operation.Succeeded(WorkerActivityMessages.EditSucceeded);
@@ -132,7 +160,7 @@ namespace Workshop.Application
             if (!command.Weight.HasValue || !command.RatePerKg.HasValue)
                 return null;
 
-            return MoneyRounding.Round(command.Weight.Value * MoneyRounding.Round(command.RatePerKg.Value));
+            return MoneyRounding.AmountOf(command.Weight.Value, command.RatePerKg.Value);
         }
         #endregion
 
@@ -144,6 +172,9 @@ namespace Workshop.Application
             var activity = _workerActivityRepository.GetById(id);
             if (activity == null)
                 return operation.Failed(WorkerActivityMessages.DeleteNotFound);
+
+            if (activity.IsFromIncomingLoad())
+                return operation.Failed(WorkerActivityMessages.DeleteBelongsToLoad);
 
             activity.Delete();
             _workerActivityRepository.SaveChanges();
@@ -159,6 +190,9 @@ namespace Workshop.Application
             var activity = _workerActivityRepository.GetDeleted(id);
             if (activity == null)
                 return operation.Failed(WorkerActivityMessages.RestoreNotFound);
+
+            if (activity.IsFromIncomingLoad())
+                return operation.Failed(WorkerActivityMessages.RestoreBelongsToLoad);
 
             activity.Restore();
             _workerActivityRepository.SaveChanges();

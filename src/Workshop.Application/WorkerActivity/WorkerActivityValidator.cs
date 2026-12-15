@@ -22,9 +22,11 @@ namespace Workshop.Application
             if (!command.Date.HasValue)
                 operation.AddFieldError(nameof(CreateWorkerActivity.Date), WorkerActivityMessages.DateRequired);
 
-            ValidateWorker(operation, command, worker, currentActivity);
-            ValidateActivityType(operation, command, activityType, currentActivity);
-            ValidateProductType(operation, command, activityType, productType, currentActivity);
+            ValidateWorker(operation, nameof(CreateWorkerActivity.WorkerId), command.WorkerId, worker, currentActivity?.WorkerId);
+            ValidateActivityType(operation, nameof(CreateWorkerActivity.ActivityTypeId), command.ActivityTypeId, activityType,
+                currentActivity?.ActivityTypeId);
+            ValidateProductType(operation, nameof(CreateWorkerActivity.ProductTypeId), command.ProductTypeId, activityType,
+                productType, currentActivity?.ProductTypeId);
 
             if (command.IsFixedAmount)
                 ValidateFixedAmount(operation, command);
@@ -39,39 +41,41 @@ namespace Workshop.Application
         #endregion
 
         #region worker
-        private static void ValidateWorker(OperationResult operation, CreateWorkerActivity command, Person worker,
-            WorkerActivity currentActivity)
+        // Also used by WorkerWageValidator (the worker wage of a load), so it takes the field name and the plain values.
+        // currentWorkerId = the worker already on the edited activity (null when recording a new one).
+        public static void ValidateWorker(OperationResult operation, string fieldName, long workerId, Person worker,
+            long? currentWorkerId)
         {
-            if (command.WorkerId == 0)
-                operation.AddFieldError(nameof(CreateWorkerActivity.WorkerId), WorkerActivityMessages.WorkerRequired);
-            else if (worker == null || !IsUsable(worker.IsActive && worker.IsWorker, worker.Id, currentActivity?.WorkerId))
-                operation.AddFieldError(nameof(CreateWorkerActivity.WorkerId), WorkerActivityMessages.WorkerNotAvailable);
+            if (workerId == 0)
+                operation.AddFieldError(fieldName, WorkerActivityMessages.WorkerRequired);
+            else if (worker == null || !IsUsable(worker.IsActive && worker.IsWorker, worker.Id, currentWorkerId))
+                operation.AddFieldError(fieldName, WorkerActivityMessages.WorkerNotAvailable);
         }
         #endregion
 
         #region activity type
-        private static void ValidateActivityType(OperationResult operation, CreateWorkerActivity command,
-            ActivityType activityType, WorkerActivity currentActivity)
+        public static void ValidateActivityType(OperationResult operation, string fieldName, long activityTypeId,
+            ActivityType activityType, long? currentActivityTypeId)
         {
-            if (command.ActivityTypeId == 0)
-                operation.AddFieldError(nameof(CreateWorkerActivity.ActivityTypeId), WorkerActivityMessages.ActivityTypeRequired);
-            else if (activityType == null || !IsUsable(activityType.IsActive, activityType.Id, currentActivity?.ActivityTypeId))
-                operation.AddFieldError(nameof(CreateWorkerActivity.ActivityTypeId), WorkerActivityMessages.ActivityTypeNotAvailable);
+            if (activityTypeId == 0)
+                operation.AddFieldError(fieldName, WorkerActivityMessages.ActivityTypeRequired);
+            else if (activityType == null || !IsUsable(activityType.IsActive, activityType.Id, currentActivityTypeId))
+                operation.AddFieldError(fieldName, WorkerActivityMessages.ActivityTypeNotAvailable);
         }
         #endregion
 
         #region product type
         // Checked only when the activity type needs a product type; otherwise the product type is not saved at all.
-        private static void ValidateProductType(OperationResult operation, CreateWorkerActivity command,
-            ActivityType activityType, ProductType productType, WorkerActivity currentActivity)
+        public static void ValidateProductType(OperationResult operation, string fieldName, long? productTypeId,
+            ActivityType activityType, ProductType productType, long? currentProductTypeId)
         {
             if (activityType == null || !activityType.NeedsProductType)
                 return;
 
-            if (!command.ProductTypeId.HasValue || command.ProductTypeId.Value == 0)
-                operation.AddFieldError(nameof(CreateWorkerActivity.ProductTypeId), WorkerActivityMessages.ProductTypeRequired);
-            else if (productType == null || !IsUsable(productType.IsActive, productType.Id, currentActivity?.ProductTypeId))
-                operation.AddFieldError(nameof(CreateWorkerActivity.ProductTypeId), WorkerActivityMessages.ProductTypeNotAvailable);
+            if (!productTypeId.HasValue || productTypeId.Value == 0)
+                operation.AddFieldError(fieldName, WorkerActivityMessages.ProductTypeRequired);
+            else if (productType == null || !IsUsable(productType.IsActive, productType.Id, currentProductTypeId))
+                operation.AddFieldError(fieldName, WorkerActivityMessages.ProductTypeNotAvailable);
         }
         #endregion
 
@@ -91,8 +95,14 @@ namespace Workshop.Application
             if (command.Weight.HasValue && command.Weight.Value <= 0)
                 operation.AddFieldError(nameof(CreateWorkerActivity.Weight), WorkerActivityMessages.WeightMustBePositive);
 
-            if (command.RatePerKg.HasValue && MoneyRounding.Round(command.RatePerKg.Value) <= 0)
-                operation.AddFieldError(nameof(CreateWorkerActivity.RatePerKg), WorkerActivityMessages.RateMustBePositive);
+            ValidateRate(operation, nameof(CreateWorkerActivity.RatePerKg), command.RatePerKg);
+        }
+
+        // The rate may stay empty, but when given it must be positive (checked after rounding).
+        public static void ValidateRate(OperationResult operation, string fieldName, decimal? ratePerKg)
+        {
+            if (ratePerKg.HasValue && MoneyRounding.Round(ratePerKg.Value) <= 0)
+                operation.AddFieldError(fieldName, WorkerActivityMessages.RateMustBePositive);
         }
         #endregion
 

@@ -1,13 +1,28 @@
 @using System.Globalization
 @using _01_WorkshopQuery.Contracts.Worker
+@using Workshop.Web.Components.Layout
 
 @* "Description" cell of one ledger row: an icon that tells activity from advance, the type name,
-   then a quiet second line with the product, weight × rate and notes (or "deleted on ... by ..."). *@
+   then a quiet second line with the product, weight × rate and notes (or "deleted on ... by ...").
+   An activity recorded with an incoming load shows a "load" badge that opens that load: it is edited and deleted there. *@
 <div class="ledger-row">
     <span class="ledger-row__title">
         <MudIcon Icon="@Icon" Size="Size.Small" Class="@IconClass" aria-hidden="true" />
         <span>@Item.TypeName</span>
         <span class="ledger-row__kind">@KindText</span>
+        @if (Item.IncomingLoadId.HasValue)
+        {
+            <MudTooltip Text="@LoadTooltip">
+                <MudChip T="string"
+                         Size="Size.Small"
+                         Variant="Variant.Outlined"
+                         Color="Color.Default"
+                         Icon="@NavigationMenu.IncomingLoads.Icon"
+                         Href="@NavigationMenu.IncomingLoads.EditHref(Item.IncomingLoadId.Value)"
+                         Class="ledger-row__load"
+                         aria-label="@LoadTooltip">@LoadText</MudChip>
+            </MudTooltip>
+        }
     </span>
     @if (HasDetails)
     {
@@ -41,6 +56,8 @@
     private const string PerKilogramUnit = "تومان";
     private const string WeightMissingText = "وزن؟";
     private const string RateMissingText = "نرخ؟";
+    private const string LoadText = "بار ورودی";
+    private const string LoadTooltip = "این دستمزدِ یک بار ورودی است؛ ویرایش و حذفش از خود بار انجام می‌شود.";
     private const string DeletedTextFormat = "حذف‌شده در {0} توسط {1}";
 
     [Parameter]

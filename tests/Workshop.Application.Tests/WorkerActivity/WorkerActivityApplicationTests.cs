@@ -430,7 +430,78 @@ namespace Workshop.Application.Tests.WorkerActivity
         }
         #endregion
 
+        #region activity of an incoming load
+        [Fact]
+        public void Edit_ActivityOfALoad_OnlyTheRateIsCompleted()
+        {
+            var id = AddLoadActivity(600, null);
+
+            var command = _application.GetDetails(id);
+            Assert.NotNull(command.IncomingLoadId);
+            command.RatePerKg = 4_300;
+            command.Weight = 1;
+            command.WorkerId = _otherWorkerId;
+            command.Description = "تغییر";
+            var result = _application.Edit(command);
+
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(WorkerActivityMessages.EditSucceeded, result.Message);
+            _context.ChangeTracker.Clear();
+            var saved = _context.WorkerActivities.Single();
+            Assert.Equal(600, saved.Weight);
+            Assert.Equal(_workerId, saved.WorkerId);
+            Assert.Null(saved.Description);
+            Assert.Equal(4_300m, saved.RatePerKg);
+            Assert.Equal(2_580_000m, saved.Amount);
+        }
+
+        [Fact]
+        public void Edit_ActivityOfALoad_RateMustBePositive()
+        {
+            var id = AddLoadActivity(600, null);
+
+            var command = _application.GetDetails(id);
+            command.RatePerKg = 0;
+            var result = _application.Edit(command);
+
+            Assert.Equal(WorkerActivityMessages.RateMustBePositive, result.FieldErrors[nameof(CreateWorkerActivity.RatePerKg)]);
+        }
+
+        [Fact]
+        public void DeleteAndRestore_ActivityOfALoad_AreRefused()
+        {
+            var id = AddLoadActivity(600, 2_000m);
+
+            var deleted = _application.Delete(id);
+
+            Assert.False(deleted.IsSucceeded);
+            Assert.Equal(WorkerActivityMessages.DeleteBelongsToLoad, deleted.Message);
+            Assert.Single(_application.Search(new WorkerActivitySearchModel()).Items);
+
+            var load = _context.IncomingLoads.Include(x => x.WorkerActivities).Single();
+            load.Delete();
+            _context.SaveChanges();
+
+            var restored = _application.Restore(id);
+
+            Assert.False(restored.IsSucceeded);
+            Assert.Equal(WorkerActivityMessages.RestoreBelongsToLoad, restored.Message);
+        }
+        #endregion
+
         #region helpers
+        private long AddLoadActivity(int netWeight, decimal? rate)
+        {
+            var load = new Domain.IncomingLoadAgg.IncomingLoad(Today, _supplierId, null, null, netWeight, null, null, null, null,
+                null, null, false, null);
+            decimal? amount = rate.HasValue ? MoneyRounding.AmountOf(netWeight, rate.Value) : null;
+            load.SetWorkerActivity(_workerId, _loadingId, null, rate, amount);
+            _context.IncomingLoads.Add(load);
+            _context.SaveChanges();
+            _context.ChangeTracker.Clear();
+            return _context.WorkerActivities.Single().Id;
+        }
+
         private CreateWorkerActivity ByWeight(int? weight, decimal? rate)
         {
             return ByWeight(weight, rate, Today);

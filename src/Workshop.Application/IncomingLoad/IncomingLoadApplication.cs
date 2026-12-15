@@ -1,7 +1,10 @@
 using _0_Framework.Application;
 using Workshop.Application.Contracts.IncomingLoad;
+using Workshop.Application.Contracts.WorkerActivity;
+using Workshop.Domain.ActivityTypeAgg;
 using Workshop.Domain.IncomingLoadAgg;
 using Workshop.Domain.PersonAgg;
+using Workshop.Domain.ProductTypeAgg;
 
 namespace Workshop.Application
 {
@@ -10,19 +13,25 @@ namespace Workshop.Application
         #region constructor
         private readonly IIncomingLoadRepository _incomingLoadRepository;
         private readonly IPersonRepository _personRepository;
+        private readonly IActivityTypeRepository _activityTypeRepository;
+        private readonly IProductTypeRepository _productTypeRepository;
 
-        public IncomingLoadApplication(IIncomingLoadRepository incomingLoadRepository, IPersonRepository personRepository)
+        public IncomingLoadApplication(IIncomingLoadRepository incomingLoadRepository, IPersonRepository personRepository,
+            IActivityTypeRepository activityTypeRepository, IProductTypeRepository productTypeRepository)
         {
             _incomingLoadRepository = incomingLoadRepository;
             _personRepository = personRepository;
+            _activityTypeRepository = activityTypeRepository;
+            _productTypeRepository = productTypeRepository;
         }
         #endregion
 
         #region create
+        // The load and its worker wage activity (if ticked) are saved together with one SaveChanges.
         public OperationResult Create(CreateIncomingLoad command)
         {
-            var supplier = _personRepository.GetById(command.PersonId);
-            var operation = IncomingLoadValidator.Validate(command, supplier, null);
+            var activityType = GetActivityType(command.WorkerWage);
+            var operation = Validate(command, activityType, null);
             if (operation.FieldErrors.Count > 0)
                 return operation.Failed(IncomingLoadMessages.CreateFormHasErrors);
 
@@ -31,6 +40,7 @@ namespace Workshop.Application
                 ScaleWeight(command, command.TareWeight), calculation.NetWeight.Value, command.WasteMode, WasteValueToSave(command),
                 calculation.WasteWeight, calculation.PayableWeight, PriceToSave(command), calculation.TotalAmount,
                 IsTotalAmountManual(command, calculation), NormalizeDescription(command.Description));
+            ApplyWorkerWage(load, command.WorkerWage, activityType);
             _incomingLoadRepository.Create(load);
             _incomingLoadRepository.SaveChanges();
 
@@ -40,15 +50,17 @@ namespace Workshop.Application
 
         #region edit
         // Setting the price or the waste later (single finalization) is an ordinary edit: everything is calculated again.
+        // The worker wage activity follows the load (date, net weight, worker, type, product type, rate); ticking the checkbox
+        // on a load without one adds it, unticking it deletes it.
         public OperationResult Edit(EditIncomingLoad command)
         {
             var operation = new OperationResult();
-            var load = _incomingLoadRepository.GetById(command.Id);
+            var load = _incomingLoadRepository.GetWithWorkerActivity(command.Id);
             if (load == null)
                 return operation.Failed(IncomingLoadMessages.EditNotFound);
 
-            var supplier = _personRepository.GetById(command.PersonId);
-            operation = IncomingLoadValidator.Validate(command, supplier, load);
+            var activityType = GetActivityType(command.WorkerWage);
+            operation = Validate(command, activityType, load);
             if (operation.FieldErrors.Count > 0)
                 return operation.Failed(IncomingLoadMessages.EditFormHasErrors);
 
@@ -57,9 +69,79 @@ namespace Workshop.Application
                 ScaleWeight(command, command.TareWeight), calculation.NetWeight.Value, command.WasteMode, WasteValueToSave(command),
                 calculation.WasteWeight, calculation.PayableWeight, PriceToSave(command), calculation.TotalAmount,
                 IsTotalAmountManual(command, calculation), NormalizeDescription(command.Description));
+            ApplyWorkerWage(load, command.WorkerWage, activityType);
             _incomingLoadRepository.SaveChanges();
 
             return operation.Succeeded(IncomingLoadMessages.EditSucceeded);
+        }
+        #endregion
+
+        #region validate
+        // Loads the chosen supplier, worker and product type, then lets the validators check the load and its worker wage.
+        private OperationResult Validate(CreateIncomingLoad command, ActivityType activityType, IncomingLoad currentLoad)
+        {
+            var supplier = _personRepository.GetById(command.PersonId);
+            var operation = IncomingLoadValidator.Validate(command, supplier, currentLoad);
+
+            var workerWage = command.WorkerWage;
+            if (workerWage == null || !workerWage.HasWorkerWage)
+                return operation;
+
+            var worker = _personRepository.GetById(workerWage.WorkerId);
+            ProductType productType = null;
+            if (workerWage.ProductTypeId.HasValue)
+                productType = _productTypeRepository.GetById(workerWage.ProductTypeId.Value);
+
+            WorkerWageValidator.Validate(operation, nameof(CreateIncomingLoad.WorkerWage), workerWage, worker, activityType,
+                productType, currentLoad?.GetWorkerActivity());
+            return operation;
+        }
+
+        private ActivityType GetActivityType(WorkerWage workerWage)
+        {
+            if (workerWage == null || !workerWage.HasWorkerWage)
+                return null;
+
+            return _activityTypeRepository.GetById(workerWage.ActivityTypeId);
+        }
+        #endregion
+
+        #region worker wage
+        // Ticked: the load adds or edits its activity with its own net weight (wages are paid on the net weight, not on the
+        // payable weight). The product type is kept only for activity types that need one. Without a rate the amount stays
+        // empty and the activity is unfinalized. Not ticked: an existing activity is deleted.
+        private static void ApplyWorkerWage(IncomingLoad load, WorkerWage workerWage, ActivityType activityType)
+        {
+            if (workerWage == null || !workerWage.HasWorkerWage)
+            {
+                load.RemoveWorkerActivity();
+                return;
+            }
+
+            long? productTypeId = null;
+            if (activityType.NeedsProductType)
+                productTypeId = workerWage.ProductTypeId;
+
+            decimal? ratePerKg = null;
+            decimal? amount = null;
+            if (workerWage.RatePerKg.HasValue)
+            {
+                ratePerKg = MoneyRounding.Round(workerWage.RatePerKg.Value);
+                amount = MoneyRounding.AmountOf(load.NetWeight, ratePerKg.Value);
+            }
+
+            load.SetWorkerActivity(workerWage.WorkerId, workerWage.ActivityTypeId, productTypeId, ratePerKg, amount);
+        }
+
+        // An empty form: today, and the worker wage preselected with "Sorting" and its default rate (not ticked).
+        private WorkerWage DefaultWorkerWage()
+        {
+            var sorting = _activityTypeRepository.GetById(ActivityTypeIds.Sorting);
+            return new WorkerWage
+            {
+                ActivityTypeId = ActivityTypeIds.Sorting,
+                RatePerKg = sorting?.DefaultRatePerKg,
+            };
         }
         #endregion
 
@@ -125,10 +207,11 @@ namespace Workshop.Application
 
         #region delete
         // Soft delete: the row stays in the database with IsDeleted = true and takes part in no calculation.
+        // Its worker wage activity is deleted with it (and restored with it), in the same SaveChanges.
         public OperationResult Delete(long id)
         {
             var operation = new OperationResult();
-            var load = _incomingLoadRepository.GetById(id);
+            var load = _incomingLoadRepository.GetWithWorkerActivity(id);
             if (load == null)
                 return operation.Failed(IncomingLoadMessages.DeleteNotFound);
 
@@ -155,9 +238,25 @@ namespace Workshop.Application
         #endregion
 
         #region get details
+        // A load without a worker wage gets the default one (Sorting), so ticking the checkbox starts from it.
         public EditIncomingLoad GetDetails(long id)
         {
-            return _incomingLoadRepository.GetDetails(id);
+            var load = _incomingLoadRepository.GetDetails(id);
+            if (load != null && !load.WorkerWage.HasWorkerWage)
+                load.WorkerWage = DefaultWorkerWage();
+
+            return load;
+        }
+        #endregion
+
+        #region get defaults
+        public EditIncomingLoad GetDefaults()
+        {
+            return new EditIncomingLoad
+            {
+                Date = DateTime.Now.Date,
+                WorkerWage = DefaultWorkerWage(),
+            };
         }
         #endregion
 

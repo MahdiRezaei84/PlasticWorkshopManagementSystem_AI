@@ -11,8 +11,17 @@
 @* Small add/edit modal of a worker activity (PRD §8 Worker Activity, §11.5), opened from the wage ledger or the workers list.
    The worker is fixed to the ledger's (or the row's) worker; from the top of the workers list it is chosen in the modal. Choosing an activity type fills in its default rate.
    By weight: weight and rate may stay empty; the activity is then saved unfinalized and completed later.
-   Fixed amount (e.g. a bonus): only the amount. The wage shown at the bottom comes from WorkerActivityApplication.Calculate. *@
+   Fixed amount (e.g. a bonus): only the amount. The wage shown at the bottom comes from WorkerActivityApplication.Calculate.
+   An activity of an incoming load ("Complete" from the ledger) only lets the rate be set; the other fields follow the load. *@
 <FormDialogFrame Form="this">
+    @if (IsFromLoad)
+    {
+        <div class="worker-activity-form__load-note">
+            <MudIcon Icon="@Icons.Material.Rounded.MoveToInbox" Size="Size.Small" />
+            <span>این دستمزدِ یک بار ورودی است؛ اینجا فقط نرخ را تکمیل کنید. بقیهٔ موارد را از خود بار تغییر دهید.</span>
+        </div>
+    }
+
     @if (IsWorkerFixed)
     {
         <div class="worker-activity-form__worker">
@@ -39,7 +48,8 @@
                        ToStringFunc="ActivityTypeName"
                        Label="نوع فعالیت"
                        Variant="Variant.Outlined"
-                       AutoFocus="IsWorkerFixed"
+                       Disabled="IsFromLoad"
+                       AutoFocus="IsWorkerFixed && !IsFromLoad"
                        Error="HasError(nameof(CreateWorkerActivity.ActivityTypeId))"
                        ErrorText="@ErrorFor(nameof(CreateWorkerActivity.ActivityTypeId))">
                 @foreach (var activityType in _activityTypes)
@@ -50,6 +60,7 @@
         </MudItem>
         <MudItem xs="12" sm="6">
             <PersianDatePicker Label="تاریخ"
+                               Disabled="IsFromLoad"
                                @bind-Date="_model.Date"
                                Error="HasError(nameof(CreateWorkerActivity.Date))"
                                ErrorText="@ErrorFor(nameof(CreateWorkerActivity.Date))" />
@@ -63,6 +74,7 @@
                            ToStringFunc="ProductTypeName"
                            Label="نوع محصول"
                            Variant="Variant.Outlined"
+                           Disabled="IsFromLoad"
                                HelperText="این نوع فعالیت روی چه محصولی انجام شده است؟"
                            Error="HasError(nameof(CreateWorkerActivity.ProductTypeId))"
                            ErrorText="@ErrorFor(nameof(CreateWorkerActivity.ProductTypeId))">
@@ -81,6 +93,7 @@
                             Color="Color.Primary"
                             Outlined="true"
                             Size="Size.Small"
+                            Disabled="IsFromLoad"
                             CheckMark="true">
                 <MudToggleItem Value="false" Text="بر اساس وزن" />
                 <MudToggleItem Value="true" Text="مبلغ ثابت" />
@@ -115,6 +128,7 @@
                 <div data-ws-amount>
                     <MudNumericField T="int?"
                                      @bind-Value="_model.Weight"
+                                     Disabled="IsFromLoad"
                                      Label="وزن"
                                      Format="@NumberFormat"
                                      Culture="@CultureInfo.InvariantCulture"
@@ -134,6 +148,7 @@
                 <div data-ws-amount>
                     <MudNumericField T="decimal?"
                                      @bind-Value="_model.RatePerKg"
+                                     AutoFocus="IsFromLoad"
                                      Label="نرخ هر کیلو"
                                      Format="@NumberFormat"
                                      Culture="@CultureInfo.InvariantCulture"
@@ -175,6 +190,7 @@
 
         <MudItem xs="12">
             <MudTextField @bind-Value="_model.Description"
+                          Disabled="IsFromLoad"
                           Label="توضیحات"
                           Variant="Variant.Outlined"
                           Lines="2"
@@ -202,6 +218,8 @@
     public string WorkerName { get; set; }
 
     private bool IsWorkerFixed => !string.IsNullOrEmpty(WorkerName);
+
+    private bool IsFromLoad => _model.IncomingLoadId.HasValue;
 
     private EditWorkerActivity _model = new EditWorkerActivity();
     private List<ActivityTypeViewModel> _activityTypes = new List<ActivityTypeViewModel>();

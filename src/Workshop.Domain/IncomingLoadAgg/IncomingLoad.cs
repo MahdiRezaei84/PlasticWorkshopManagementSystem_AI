@@ -1,6 +1,7 @@
 using _0_Framework.Application;
 using _0_Framework.Domain;
 using Workshop.Domain.PersonAgg;
+using Workshop.Domain.WorkerActivityAgg;
 
 namespace Workshop.Domain.IncomingLoadAgg
 {
@@ -12,6 +13,10 @@ namespace Workshop.Domain.IncomingLoadAgg
     // PayableWeight or TotalAmount and counts as zero in the supplier's balance.
     // All weights and amounts are calculated by IncomingLoadApplication; this class only keeps them.
     // Loads are transactions: they are soft-deleted (IsDeleted) and can be restored.
+    // A load may have one worker wage activity ("this load has worker wages"). It is added, edited and removed only through
+    // the load, always with the load's date and net weight, and is deleted and restored together with the load, so both are
+    // saved with one SaveChanges. WorkerActivities holds it as a list because that is how EF Core keeps the relation;
+    // GetWorkerActivity() returns the one that is not deleted.
     public class IncomingLoad : EntityBase, ISoftDeletable
     {
         public const int DescriptionMaxLength = 500;
@@ -34,6 +39,7 @@ namespace Workshop.Domain.IncomingLoadAgg
         public DateTime? DeletedAt { get; private set; }
         public string DeletedBy { get; private set; }
         public Person Person { get; private set; }
+        public List<WorkerActivity> WorkerActivities { get; private set; }
         #endregion
 
         #region constructor
@@ -55,6 +61,7 @@ namespace Workshop.Domain.IncomingLoadAgg
             IsTotalAmountManual = isTotalAmountManual;
             Description = description;
             IsDeleted = false;
+            WorkerActivities = new List<WorkerActivity>();
         }
         #endregion
 
@@ -84,15 +91,53 @@ namespace Workshop.Domain.IncomingLoadAgg
         public void Delete()
         {
             IsDeleted = true;
+            foreach (var activity in WorkerActivities)
+                activity.Delete();
         }
         #endregion
 
         #region restore
+        // The activities still linked to a deleted load were deleted with it (an unticked one is unlinked), so all come back.
         public void Restore()
         {
             IsDeleted = false;
             DeletedAt = null;
             DeletedBy = null;
+            foreach (var activity in WorkerActivities)
+                activity.Restore();
+        }
+        #endregion
+
+        #region worker activity
+        public WorkerActivity GetWorkerActivity()
+        {
+            return WorkerActivities.FirstOrDefault(x => !x.IsDeleted);
+        }
+
+        // Adds the worker wage activity, or edits the existing one, with the load's current date and net weight.
+        // Call it after the constructor or Edit, so the date and net weight are already the new ones.
+        public void SetWorkerActivity(long workerId, long activityTypeId, long? productTypeId, decimal? ratePerKg, decimal? amount)
+        {
+            var activity = GetWorkerActivity();
+            if (activity == null)
+            {
+                WorkerActivities.Add(new WorkerActivity(Date, workerId, activityTypeId, productTypeId, NetWeight, ratePerKg, amount, null));
+                return;
+            }
+
+            activity.Edit(Date, workerId, activityTypeId, productTypeId, NetWeight, ratePerKg, amount, activity.Description);
+        }
+
+        // "This load has worker wages" was unticked: the activity is soft-deleted and unlinked from the load,
+        // so restoring the load later never brings it back.
+        public void RemoveWorkerActivity()
+        {
+            var activity = GetWorkerActivity();
+            if (activity == null)
+                return;
+
+            activity.Delete();
+            WorkerActivities.Remove(activity);
         }
         #endregion
 

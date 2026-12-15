@@ -1,4 +1,5 @@
 using _0_Framework.Application;
+using Workshop.Application.Contracts.WorkerActivity;
 
 namespace Workshop.Application.Contracts.IncomingLoad
 {
@@ -8,6 +9,7 @@ namespace Workshop.Application.Contracts.IncomingLoad
     // WasteMode empty = waste not determined yet. WasteValue is the kilograms (Manual) or the percent (Percent).
     // PricePerKg empty = price not determined yet.
     // TotalAmount is used only when IsTotalAmountManual is ticked and the load is final; otherwise the service calculates it.
+    // WorkerWage = the optional worker wage activity of this load (its weight is always the load's net weight).
     public class CreateIncomingLoad
     {
         public DateTime? Date { get; set; }
@@ -21,5 +23,6 @@ namespace Workshop.Application.Contracts.IncomingLoad
         public bool IsTotalAmountManual { get; set; }
         public decimal? TotalAmount { get; set; }
         public string Description { get; set; }
+        public WorkerWage WorkerWage { get; set; } = new WorkerWage();
     }
 }

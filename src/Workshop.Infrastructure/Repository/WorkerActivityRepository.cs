@@ -33,6 +33,7 @@ namespace Workshop.Infrastructure.Repository
                 RatePerKg = x.RatePerKg,
                 Amount = x.Amount,
                 Description = x.Description,
+                IncomingLoadId = x.IncomingLoadId,
             }).FirstOrDefault(x => x.Id == id);
         }
         #endregion
@@ -83,6 +84,7 @@ namespace Workshop.Infrastructure.Repository
                         : !x.Weight.HasValue ? UnfinalizedReason.WeightMissing
                         : UnfinalizedReason.RateMissing,
                     Description = x.Description,
+                    IncomingLoadId = x.IncomingLoadId,
                     CreatedAt = PersianDate.ToPersianString(x.CreatedAt),
                     CreatedBy = x.CreatedBy,
                     UpdatedAt = x.UpdatedAt.HasValue ? PersianDate.ToPersianString(x.UpdatedAt.Value) : null,

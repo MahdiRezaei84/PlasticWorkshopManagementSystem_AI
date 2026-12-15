@@ -35,6 +35,14 @@ namespace Workshop.Application.Tests.Common
         }
 
         [Fact]
+        public void AmountOf_IsWeightTimesTheRoundedRate()
+        {
+            // 660 kg x 15,000.5 (rounded to 15,001) = 9,900,660; 2 kg x 499.5 (rounded to 500) = 1,000
+            Assert.Equal(9_900_660m, MoneyRounding.AmountOf(660, 15_000.5m));
+            Assert.Equal(1_000m, MoneyRounding.AmountOf(2, 499.5m));
+        }
+
+        [Fact]
         public void PercentOf_DecimalPercent_IsRounded()
         {
             // 2.5% of 1,000 = 25; 12.25% of 300 = 36.75 → 37

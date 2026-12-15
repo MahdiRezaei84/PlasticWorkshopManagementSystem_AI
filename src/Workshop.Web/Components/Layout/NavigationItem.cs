@@ -6,6 +6,9 @@ namespace Workshop.Web.Components.Layout
     {
         public string CreateHref => Href + "?create=1";
 
+        // Opens the page with the edit modal of one record (PRD §10: ?edit={id}).
+        public string EditHref(long id) => Href + "?edit=" + id;
+
         public bool IsActive(string relativePath)
         {
             if (Match == NavLinkMatch.All)

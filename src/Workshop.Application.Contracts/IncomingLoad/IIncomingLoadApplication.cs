@@ -9,6 +9,7 @@ namespace Workshop.Application.Contracts.IncomingLoad
         OperationResult Delete(long id);
         OperationResult Restore(long id);
         EditIncomingLoad GetDetails(long id);
+        EditIncomingLoad GetDefaults();
         PagedResult<IncomingLoadViewModel> Search(IncomingLoadSearchModel searchModel);
         LoadCalculation Calculate(CreateIncomingLoad command);
     }

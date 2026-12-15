@@ -1,8 +1,17 @@
 @using _01_WorkshopQuery.Contracts.Worker
 
 @* Row actions of one wage ledger row. Activity: "Complete" (amber, unfinalized only), Edit, Delete.
-   Advance: Edit, Delete. A deleted row (in the "deleted" view) has only "Restore". *@
-@if (Item.IsDeleted)
+   Advance: Edit, Delete. A deleted row (in the "deleted" view) has only "Restore".
+   An activity of an incoming load is edited, deleted and restored through the load (its badge opens it);
+   here it only keeps "Complete" while its rate is missing. *@
+@if (Item.IncomingLoadId.HasValue)
+{
+    @if (!Item.IsDeleted && !Item.IsFinalized)
+    {
+        <RowActions InMenu="InMenu" OnComplete="OnEdit" />
+    }
+}
+else if (Item.IsDeleted)
 {
     <RowActions InMenu="InMenu" OnRestore="OnRestore" />
 }

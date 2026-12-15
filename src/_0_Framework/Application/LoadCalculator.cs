@@ -66,13 +66,13 @@ namespace _0_Framework.Application
         #endregion
 
         #region total amount
-        // Payable weight x price; the price is a whole Toman amount, so a typed fraction is rounded first.
+        // Payable weight x price.
         private static decimal? TotalAmount(int? payableWeight, decimal? pricePerKg)
         {
             if (!payableWeight.HasValue || !pricePerKg.HasValue)
                 return null;
 
-            return MoneyRounding.Round(payableWeight.Value * MoneyRounding.Round(pricePerKg.Value));
+            return MoneyRounding.AmountOf(payableWeight.Value, pricePerKg.Value);
         }
         #endregion
     }

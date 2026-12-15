@@ -11,6 +11,9 @@ namespace Workshop.Domain.WorkerActivityAgg
     // Fixed amount (e.g. a bonus): no weight and no rate, only Amount.
     // The amount is always calculated by WorkerActivityApplication; this class only keeps it.
     // Activities are transactions: they are soft-deleted (IsDeleted) and can be restored.
+    // IncomingLoadId is set when the activity was recorded with an incoming load (its wage for that load). Such an activity
+    // belongs to the load: it is created, edited, deleted and restored only through IncomingLoad; only its rate may be
+    // completed on its own (CompleteRate).
     public class WorkerActivity : EntityBase, ISoftDeletable
     {
         public const int DescriptionMaxLength = 500;
@@ -23,6 +26,7 @@ namespace Workshop.Domain.WorkerActivityAgg
         public int? Weight { get; private set; }
         public decimal? RatePerKg { get; private set; }
         public decimal? Amount { get; private set; }
+        public long? IncomingLoadId { get; private set; }
         public string Description { get; private set; }
         public bool IsDeleted { get; private set; }
         public DateTime? DeletedAt { get; private set; }
@@ -87,6 +91,22 @@ namespace Workshop.Domain.WorkerActivityAgg
             IsDeleted = true;
             DeletedAt = DateTime.Now;
             DeletedBy = userName;
+        }
+        #endregion
+
+        #region complete rate
+        // Sets the rate of an activity that belongs to a load (its weight always comes from the load).
+        public void CompleteRate(decimal? ratePerKg, decimal? amount)
+        {
+            RatePerKg = ratePerKg;
+            Amount = amount;
+        }
+        #endregion
+
+        #region is from incoming load
+        public bool IsFromIncomingLoad()
+        {
+            return IncomingLoadId.HasValue;
         }
         #endregion
 

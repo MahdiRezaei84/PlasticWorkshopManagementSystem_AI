@@ -212,6 +212,7 @@ namespace _01_WorkshopQuery.Query
                         : !x.Weight.HasValue ? UnfinalizedReason.WeightMissing
                         : UnfinalizedReason.RateMissing,
                     Description = x.Description,
+                    IncomingLoadId = x.IncomingLoadId,
                     CreditAmount = x.Amount,
                     IsDeleted = x.IsDeleted,
                     DeletedAt = x.DeletedAt.HasValue ? PersianDate.ToPersianString(x.DeletedAt.Value) : null,

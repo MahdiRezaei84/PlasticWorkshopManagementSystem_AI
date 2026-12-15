@@ -18,6 +18,7 @@ namespace Workshop.Application.Contracts.WorkerActivity
         public bool IsFinalized { get; set; }
         public UnfinalizedReason? UnfinalizedReason { get; set; }
         public string Description { get; set; }
+        public long? IncomingLoadId { get; set; }
         public string CreatedAt { get; set; }
         public string CreatedBy { get; set; }
         public string UpdatedAt { get; set; }

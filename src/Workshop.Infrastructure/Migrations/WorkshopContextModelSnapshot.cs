@@ -512,6 +512,9 @@ namespace Workshop.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
+                    b.Property<long?>("IncomingLoadId")
+                        .HasColumnType("bigint");
+
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
@@ -537,6 +540,8 @@ namespace Workshop.Infrastructure.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ActivityTypeId");
+
+                    b.HasIndex("IncomingLoadId");
 
                     b.HasIndex("ProductTypeId");
 
@@ -745,6 +750,11 @@ namespace Workshop.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
+                    b.HasOne("Workshop.Domain.IncomingLoadAgg.IncomingLoad", null)
+                        .WithMany("WorkerActivities")
+                        .HasForeignKey("IncomingLoadId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Workshop.Domain.ProductTypeAgg.ProductType", "ProductType")
                         .WithMany()
                         .HasForeignKey("ProductTypeId")
@@ -780,6 +790,11 @@ namespace Workshop.Infrastructure.Migrations
                     b.Navigation("AdvanceType");
 
                     b.Navigation("Worker");
+                });
+
+            modelBuilder.Entity("Workshop.Domain.IncomingLoadAgg.IncomingLoad", b =>
+                {
+                    b.Navigation("WorkerActivities");
                 });
 
             modelBuilder.Entity("Workshop.Infrastructure.Identity.ApplicationUser", b =>
