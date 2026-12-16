@@ -113,7 +113,7 @@ Projects and references (dependencies point inward):
 - **All add/edit forms are modals** (`XxxFormDialog` inheriting `FormDialogBase`). Never create `/create` or `/edit` routes.
 - Modal opening syncs to the URL: `?create=1` / `?edit={id}`; the back button closes the modal.
 - Modal behavior: first field focused, `BackdropClick = false`, unsaved-changes confirmation, Save disabled while saving, errors keep the modal open, Esc closes, Ctrl+Enter saves, full-screen on mobile.
-- Modal sizes: Small (settings types, persons, expense, advance, worker activity), Medium (payment, direct transfer), Large (incoming load, sale).
+- Modal sizes: Small (settings types, persons, expense, advance, worker activity), Medium (payment, direct transfer, incoming load), Large (sale).
 - List page order: page header (title + count, primary "Add" button) → summary cards → toolbar (search, filters, clear) → filter chips → table → pagination. Filtering, sorting and paging are **server-side**.
 - Actions column last (left in RTL), sticky, icon buttons with Tooltip and `aria-label`: Details, Edit, Delete (red) / Deactivate, Set price (amber, unfinalized only). More than three → "⋮" menu.
 - Mobile: card lists, floating "+" button, bottom-sheet filters, "Sort" dropdown, "Show more" paging, 44 px touch targets, bottom navigation.

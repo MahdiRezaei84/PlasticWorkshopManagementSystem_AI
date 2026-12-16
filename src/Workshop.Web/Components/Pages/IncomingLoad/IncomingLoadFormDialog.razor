@@ -8,7 +8,7 @@
 @inject IWorkerActivityApplication WorkerActivityApplication
 @inject IPersonApplication PersonApplication
 
-@* Large add/edit modal of an incoming load (PRD §8 Incoming Load, §11.5), opened by ?create=1 / ?edit={id}.
+@* Medium add/edit modal of an incoming load (PRD §8 Incoming Load, §11.5), opened by ?create=1 / ?edit={id}.
    Two columns: the form (truck scale, waste and price, worker wage, notes) and the live amount summary beside it
    (below it on phones). Every number of the summary comes from IIncomingLoadApplication.Calculate.
    Waste and price may stay empty: the load is then saved unfinalized and completed later with "Set price",
@@ -21,19 +21,19 @@
                 <MudText Typo="Typo.subtitle2" Class="ws-form-group__title">باسکول</MudText>
                 <MudGrid Spacing="2">
                     <MudItem xs="12" sm="6">
-                        <MudSelect T="long"
-                                   @bind-Value="_model.PersonId"
-                                   ToStringFunc="SupplierName"
-                                   Label="تأمین‌کننده"
-                                   Variant="Variant.Outlined"
-                                   AutoFocus="true"
-                                   Error="HasError(nameof(CreateIncomingLoad.PersonId))"
-                                   ErrorText="@ErrorFor(nameof(CreateIncomingLoad.PersonId))">
-                            @foreach (var supplier in _suppliers)
-                            {
-                                <MudSelectItem T="long" Value="supplier.Id">@supplier.FullName</MudSelectItem>
-                            }
-                        </MudSelect>
+                        <MudAutocomplete T="long"
+                                         @bind-Value="_model.PersonId"
+                                         SearchFunc="(text, token) => DropdownSearch.Search(_suppliers, text, x => x.FullName, x => x.Id)"
+                                         ToStringFunc="SupplierName"
+                                         Label="تأمین‌کننده"
+                                         Variant="Variant.Outlined"
+                                         AutoFocus="true"
+                                         Strict="false"
+                                         MaxItems="null"
+                                         CoerceText="true"
+                                         ResetValueOnEmptyText="true"
+                                         Error="HasError(nameof(CreateIncomingLoad.PersonId))"
+                                         ErrorText="@ErrorFor(nameof(CreateIncomingLoad.PersonId))" />
                     </MudItem>
                     <MudItem xs="12" sm="6">
                         <PersianDatePicker Label="تاریخ"

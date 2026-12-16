@@ -30,19 +30,19 @@
 
     <MudGrid Spacing="2">
         <MudItem xs="12" sm="6">
-            <MudSelect T="long"
-                       @bind-Value="_model.AdvanceTypeId"
-                       ToStringFunc="AdvanceTypeName"
-                       Label="نوع مساعده"
-                       Variant="Variant.Outlined"
-                       AutoFocus="IsWorkerFixed"
-                       Error="HasError(nameof(CreateWorkerAdvance.AdvanceTypeId))"
-                       ErrorText="@ErrorFor(nameof(CreateWorkerAdvance.AdvanceTypeId))">
-                @foreach (var advanceType in _advanceTypes)
-                {
-                    <MudSelectItem T="long" Value="advanceType.Id">@advanceType.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <MudAutocomplete T="long"
+                             @bind-Value="_model.AdvanceTypeId"
+                             SearchFunc="(text, token) => DropdownSearch.Search(_advanceTypes, text, x => x.Name, x => x.Id)"
+                             ToStringFunc="AdvanceTypeName"
+                             Label="نوع مساعده"
+                             Variant="Variant.Outlined"
+                             AutoFocus="IsWorkerFixed"
+                             Strict="false"
+                             MaxItems="null"
+                             CoerceText="true"
+                             ResetValueOnEmptyText="true"
+                             Error="HasError(nameof(CreateWorkerAdvance.AdvanceTypeId))"
+                             ErrorText="@ErrorFor(nameof(CreateWorkerAdvance.AdvanceTypeId))" />
         </MudItem>
         <MudItem xs="12" sm="6">
             <PersianDatePicker Label="تاریخ"

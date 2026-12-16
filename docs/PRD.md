@@ -401,6 +401,7 @@ All lists (incoming loads, sales, payments and receipts, expenses, activities an
 
 - At least one of the three roles (supplier, buyer, worker) must be selected.
 - Dropdowns are filtered by role and inactive persons do not appear in them.
+- Dropdowns of persons and types are searchable: typing part of a name lists only the items whose name contains it (Arabic ي/ك are normalized first). Dropdowns with a few fixed options (status, waste mode, date range, sort) stay plain.
 - A worker has no separate registration form; it is a person with the worker role.
 
 ### Incoming Load
@@ -517,7 +518,7 @@ Main menu, 8 sections: Home, Incoming loads, Sales, Payments and receipts, Perso
 | Route | Page | Description |
 | --- | --- | --- |
 | `/` | Home | Quick entry (each button opens that form's modal), unfinalized load warnings, open accounts, today's summary |
-| `/incoming-loads` | Incoming loads | List with summary cards, filters and sorting; large add/edit modal (truck scale, waste deduction, live amount summary, optional worker wage); the "Set price" button opens that load's edit modal |
+| `/incoming-loads` | Incoming loads | List with summary cards, filters and sorting; medium add/edit modal (truck scale, waste deduction, live amount summary, optional worker wage); the "Set price" button opens that load's edit modal |
 | `/outgoing-loads` | Sales | Like incoming loads, with product type and optional worker wage; large modal |
 | `/finalize` | Load finalization | Not in the menu; linked from warnings |
 | `/payments` | Payments and receipts | List; medium payment/receipt modal and medium direct-transfer modal |
@@ -610,8 +611,8 @@ Every list page has this fixed order:
 | Size | MudBlazor | Forms |
 | --- | --- | --- |
 | Small | `MaxWidth.Small` | The four settings types, persons, expense, worker advance, worker activity |
-| Medium | `MaxWidth.Medium` | Payment and receipt, direct transfer |
-| Large | `MaxWidth.Large` | Incoming load, sale (two-column form with the live amount summary beside or below the form) |
+| Medium | `MaxWidth.Medium` | Payment and receipt, direct transfer, incoming load (two-column form with the live amount summary beside or below the form) |
+| Large | `MaxWidth.Large` | Sale (two-column form with the live amount summary beside or below the form) |
 
 **Modal structure:**
 
@@ -737,7 +738,7 @@ Features are ordered by dependency: each feature only needs the features before 
 | T06 | Persons | `PersonAgg` | Add, edit, deactivate, search; role validation | List with filtering and sorting, small modal |
 | T07 | Worker activity | `WorkerActivityAgg` | Manual activity recording (by weight = weight × rate, unfinalized while weight or rate is missing; or fixed amount), "Needs product type" flag on activity types, edit, delete and restore, search, single "Complete" | Small activity modal (from the wage ledger) |
 | T08 | Worker advances and wage ledger | `WorkerAdvanceAgg` | Advances, worker balance (unfinalized activities count as zero), wage ledger with "brought forward" and unfinalized warning | Worker list, wage ledger, small advance modal |
-| T09 | Incoming loads | `IncomingLoadAgg` | Add, edit, delete and restore, waste and amount calculation, optional worker wage activity (Sorting preselected) | List with summary cards, filtering and sorting; large modal with truck scale and live calculation; details panel |
+| T09 | Incoming loads | `IncomingLoadAgg` | Add, edit, delete and restore, waste and amount calculation, optional worker wage activity (Sorting preselected) | List with summary cards, filtering and sorting; medium modal with truck scale and live calculation; details panel |
 | T10 | Sales | `OutgoingLoadAgg` | Like incoming loads with loss, product type and optional worker wage | List, large modal, details panel |
 | T11 | Load finalization | — | Batch and single finalization of incoming loads and sales; batch rate (and per-row missing weight) for unfinalized worker activities | Finalization page and links from warnings |
 | T12 | Payments and receipts | `PaymentAgg` | Payment/receipt, person balance calculation, discount, direct transfer, delete and restore | List, payment/receipt modal, direct-transfer modal |

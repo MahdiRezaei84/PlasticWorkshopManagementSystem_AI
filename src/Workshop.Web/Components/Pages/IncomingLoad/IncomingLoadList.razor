@@ -20,7 +20,7 @@
             AddText="افزودن بار ورودی"
             OnAdd="OpenCreate" />
 
-<FormDialogLauncher TDialog="IncomingLoadFormDialog" Size="FormDialogSize.Large" OnSaved="OnSaved" @ref="_launcher" />
+<FormDialogLauncher TDialog="IncomingLoadFormDialog" Size="FormDialogSize.Medium" OnSaved="OnSaved" @ref="_launcher" />
 
 <IncomingLoadSummaryCards Summary="_summary" OnShowUnfinalized="ShowUnfinalized" />
 
@@ -53,19 +53,22 @@
                 <PersianDatePicker Label="از تاریخ" Date="_fromDate" DateChanged="OnFromDateChanged" Clearable="true" Margin="Margin.Dense" />
                 <PersianDatePicker Label="تا تاریخ" Date="_toDate" DateChanged="OnToDateChanged" Clearable="true" Margin="Margin.Dense" />
             }
-            <MudSelect T="long?"
-                       Value="_supplierId"
-                       ValueChanged="OnSupplierChanged"
-                       ToStringFunc="SupplierName"
-                       Label="تأمین‌کننده"
-                       Variant="Variant.Outlined"
-                       Margin="Margin.Dense">
-                <MudSelectItem T="long?" Value="null">@AllText</MudSelectItem>
-                @foreach (var supplier in _suppliers)
-                {
-                    <MudSelectItem T="long?" Value="supplier.Id">@SupplierItemText(supplier)</MudSelectItem>
-                }
-            </MudSelect>
+            <MudAutocomplete T="long?"
+                             Value="_supplierId"
+                             ValueChanged="OnSupplierChanged"
+                             SearchFunc="(text, token) => DropdownSearch.Search(_suppliers, text, x => x.FullName, x => (long?)x.Id)"
+                             ToStringFunc="SupplierName"
+                             Label="تأمین‌کننده"
+                             Placeholder="@AllText"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Strict="false"
+                             MaxItems="null"
+                             CoerceText="true"
+                             ResetValueOnEmptyText="true"
+                             Clearable="true">
+                <ItemTemplate Context="supplierId">@SupplierItemText(supplierId)</ItemTemplate>
+            </MudAutocomplete>
             <MudSelect T="bool?"
                        Value="_isFinalized"
                        ValueChanged="OnStatusChanged"
@@ -548,16 +551,15 @@
         return isFinalized.Value ? FinalizedText : UnfinalizedText;
     }
 
-    private string SupplierName(long? id)
-    {
-        if (!id.HasValue)
-            return AllText;
+    // No supplier chosen: the box stays empty and shows "All" as its placeholder.
+    private string SupplierName(long? id) => _suppliers.FirstOrDefault(x => x.Id == id)?.FullName;
 
-        return _suppliers.FirstOrDefault(x => x.Id == id)?.FullName;
-    }
-
-    private static string SupplierItemText(PersonViewModel supplier)
+    private string SupplierItemText(long? id)
     {
+        var supplier = _suppliers.FirstOrDefault(x => x.Id == id);
+        if (supplier is null)
+            return null;
+
         return supplier.IsActive ? supplier.FullName : supplier.FullName + InactiveSupplierSuffix;
     }
     #endregion

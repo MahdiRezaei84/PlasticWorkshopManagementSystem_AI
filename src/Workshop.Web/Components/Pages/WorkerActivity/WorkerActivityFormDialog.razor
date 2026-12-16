@@ -42,21 +42,21 @@
 
     <MudGrid Spacing="2">
         <MudItem xs="12" sm="6">
-            <MudSelect T="long"
-                       Value="_model.ActivityTypeId"
-                       ValueChanged="OnActivityTypeChanged"
-                       ToStringFunc="ActivityTypeName"
-                       Label="نوع فعالیت"
-                       Variant="Variant.Outlined"
-                       Disabled="IsFromLoad"
-                       AutoFocus="IsWorkerFixed && !IsFromLoad"
-                       Error="HasError(nameof(CreateWorkerActivity.ActivityTypeId))"
-                       ErrorText="@ErrorFor(nameof(CreateWorkerActivity.ActivityTypeId))">
-                @foreach (var activityType in _activityTypes)
-                {
-                    <MudSelectItem T="long" Value="activityType.Id">@activityType.Name</MudSelectItem>
-                }
-            </MudSelect>
+            <MudAutocomplete T="long"
+                             Value="_model.ActivityTypeId"
+                             ValueChanged="OnActivityTypeChanged"
+                             SearchFunc="(text, token) => DropdownSearch.Search(_activityTypes, text, x => x.Name, x => x.Id)"
+                             ToStringFunc="ActivityTypeName"
+                             Label="نوع فعالیت"
+                             Variant="Variant.Outlined"
+                             Disabled="IsFromLoad"
+                             AutoFocus="IsWorkerFixed && !IsFromLoad"
+                             Strict="false"
+                             MaxItems="null"
+                             CoerceText="true"
+                             ResetValueOnEmptyText="true"
+                             Error="HasError(nameof(CreateWorkerActivity.ActivityTypeId))"
+                             ErrorText="@ErrorFor(nameof(CreateWorkerActivity.ActivityTypeId))" />
         </MudItem>
         <MudItem xs="12" sm="6">
             <PersianDatePicker Label="تاریخ"
@@ -69,20 +69,20 @@
         @if (NeedsProductType)
         {
             <MudItem xs="12">
-                <MudSelect T="long?"
-                           @bind-Value="_model.ProductTypeId"
-                           ToStringFunc="ProductTypeName"
-                           Label="نوع محصول"
-                           Variant="Variant.Outlined"
-                           Disabled="IsFromLoad"
-                               HelperText="این نوع فعالیت روی چه محصولی انجام شده است؟"
-                           Error="HasError(nameof(CreateWorkerActivity.ProductTypeId))"
-                           ErrorText="@ErrorFor(nameof(CreateWorkerActivity.ProductTypeId))">
-                    @foreach (var productType in _productTypes)
-                    {
-                        <MudSelectItem T="long?" Value="productType.Id">@productType.Name</MudSelectItem>
-                    }
-                </MudSelect>
+                <MudAutocomplete T="long?"
+                                 @bind-Value="_model.ProductTypeId"
+                                 SearchFunc="(text, token) => DropdownSearch.Search(_productTypes, text, x => x.Name, x => (long?)x.Id)"
+                                 ToStringFunc="ProductTypeName"
+                                 Label="نوع محصول"
+                                 Variant="Variant.Outlined"
+                                 Disabled="IsFromLoad"
+                                 HelperText="این نوع فعالیت روی چه محصولی انجام شده است؟"
+                                 Strict="false"
+                                 MaxItems="null"
+                                 CoerceText="true"
+                                 ResetValueOnEmptyText="true"
+                                 Error="HasError(nameof(CreateWorkerActivity.ProductTypeId))"
+                                 ErrorText="@ErrorFor(nameof(CreateWorkerActivity.ProductTypeId))" />
             </MudItem>
         }
 

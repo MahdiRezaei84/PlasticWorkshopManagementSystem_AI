@@ -3,20 +3,20 @@
 
 @* Worker dropdown of the activity and advance modals, used when they are opened from the top of the workers list
    (no worker chosen yet). Lists the active workers only. *@
-<MudSelect T="long"
-           Value="Value"
-           ValueChanged="ValueChanged"
-           ToStringFunc="WorkerName"
-           Label="کارگر"
-           Variant="Variant.Outlined"
-           AutoFocus="AutoFocus"
-           Error="Error"
-           ErrorText="@ErrorText">
-    @foreach (var worker in _workers)
-    {
-        <MudSelectItem T="long" Value="worker.Id">@worker.FullName</MudSelectItem>
-    }
-</MudSelect>
+<MudAutocomplete T="long"
+                 Value="Value"
+                 ValueChanged="ValueChanged"
+                 SearchFunc="(text, token) => DropdownSearch.Search(_workers, text, x => x.FullName, x => x.Id)"
+                 ToStringFunc="WorkerName"
+                 Label="کارگر"
+                 Variant="Variant.Outlined"
+                 AutoFocus="AutoFocus"
+                 Strict="false"
+                 MaxItems="null"
+                 CoerceText="true"
+                 ResetValueOnEmptyText="true"
+                 Error="Error"
+                 ErrorText="@ErrorText" />
 
 @code {
     [Parameter]

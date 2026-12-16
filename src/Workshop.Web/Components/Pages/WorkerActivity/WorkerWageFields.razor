@@ -27,52 +27,52 @@
         <div class="worker-wage__fields">
             <MudGrid Spacing="2">
                 <MudItem xs="12" sm="6">
-                    <MudSelect T="long"
-                               @bind-Value="Model.WorkerId"
-                               @bind-Value:after="NotifyChanged"
-                               ToStringFunc="WorkerName"
-                               Label="کارگر"
-                               Variant="Variant.Outlined"
-                               Error="HasError(nameof(WorkerWage.WorkerId))"
-                               ErrorText="@ErrorFor(nameof(WorkerWage.WorkerId))">
-                        @foreach (var worker in _workers)
-                        {
-                            <MudSelectItem T="long" Value="worker.Id">@worker.FullName</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <MudAutocomplete T="long"
+                                     @bind-Value="Model.WorkerId"
+                                     @bind-Value:after="NotifyChanged"
+                                     SearchFunc="(text, token) => DropdownSearch.Search(_workers, text, x => x.FullName, x => x.Id)"
+                                     ToStringFunc="WorkerName"
+                                     Label="کارگر"
+                                     Variant="Variant.Outlined"
+                                     Strict="false"
+                                     MaxItems="null"
+                                     CoerceText="true"
+                                     ResetValueOnEmptyText="true"
+                                     Error="HasError(nameof(WorkerWage.WorkerId))"
+                                     ErrorText="@ErrorFor(nameof(WorkerWage.WorkerId))" />
                 </MudItem>
                 <MudItem xs="12" sm="6">
-                    <MudSelect T="long"
-                               Value="Model.ActivityTypeId"
-                               ValueChanged="OnActivityTypeChanged"
-                               ToStringFunc="ActivityTypeName"
-                               Label="نوع فعالیت"
-                               Variant="Variant.Outlined"
-                               Error="HasError(nameof(WorkerWage.ActivityTypeId))"
-                               ErrorText="@ErrorFor(nameof(WorkerWage.ActivityTypeId))">
-                        @foreach (var activityType in _activityTypes)
-                        {
-                            <MudSelectItem T="long" Value="activityType.Id">@activityType.Name</MudSelectItem>
-                        }
-                    </MudSelect>
+                    <MudAutocomplete T="long"
+                                     Value="Model.ActivityTypeId"
+                                     ValueChanged="OnActivityTypeChanged"
+                                     SearchFunc="(text, token) => DropdownSearch.Search(_activityTypes, text, x => x.Name, x => x.Id)"
+                                     ToStringFunc="ActivityTypeName"
+                                     Label="نوع فعالیت"
+                                     Variant="Variant.Outlined"
+                                     Strict="false"
+                                     MaxItems="null"
+                                     CoerceText="true"
+                                     ResetValueOnEmptyText="true"
+                                     Error="HasError(nameof(WorkerWage.ActivityTypeId))"
+                                     ErrorText="@ErrorFor(nameof(WorkerWage.ActivityTypeId))" />
                 </MudItem>
 
                 @if (NeedsProductType)
                 {
                     <MudItem xs="12" sm="6">
-                        <MudSelect T="long?"
-                                   @bind-Value="Model.ProductTypeId"
-                                   @bind-Value:after="NotifyChanged"
-                                   ToStringFunc="ProductTypeName"
-                                   Label="نوع محصول"
-                                   Variant="Variant.Outlined"
-                                   Error="HasError(nameof(WorkerWage.ProductTypeId))"
-                                   ErrorText="@ErrorFor(nameof(WorkerWage.ProductTypeId))">
-                            @foreach (var productType in _productTypes)
-                            {
-                                <MudSelectItem T="long?" Value="productType.Id">@productType.Name</MudSelectItem>
-                            }
-                        </MudSelect>
+                        <MudAutocomplete T="long?"
+                                         @bind-Value="Model.ProductTypeId"
+                                         @bind-Value:after="NotifyChanged"
+                                         SearchFunc="(text, token) => DropdownSearch.Search(_productTypes, text, x => x.Name, x => (long?)x.Id)"
+                                         ToStringFunc="ProductTypeName"
+                                         Label="نوع محصول"
+                                         Variant="Variant.Outlined"
+                                         Strict="false"
+                                         MaxItems="null"
+                                         CoerceText="true"
+                                         ResetValueOnEmptyText="true"
+                                         Error="HasError(nameof(WorkerWage.ProductTypeId))"
+                                         ErrorText="@ErrorFor(nameof(WorkerWage.ProductTypeId))" />
                     </MudItem>
                 }
 
@@ -159,6 +159,7 @@
     private ActivityTypeViewModel SelectedActivityType() => _activityTypes.FirstOrDefault(x => x.Id == Model.ActivityTypeId);
 
     private string WorkerName(long id) => _workers.FirstOrDefault(x => x.Id == id)?.FullName;
+
 
     private string ActivityTypeName(long id) => _activityTypes.FirstOrDefault(x => x.Id == id)?.Name;
 
