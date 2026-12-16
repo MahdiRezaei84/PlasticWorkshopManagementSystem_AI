@@ -41,6 +41,39 @@ namespace Workshop.Infrastructure.Repository
         }
         #endregion
 
+        #region get person balance
+        // Balance = OpeningBalance + Σ incoming loads − Σ paid + Σ received − Σ sales (PRD §6). This is the only place
+        // the formula is written. An unfinalized load has no TotalAmount yet: it counts as zero and makes the balance not final.
+        // Deleted rows are hidden by the query filters, so they take part in no calculation.
+        // Discount rows are ordinary payments here: they reduce the balance like the money they settle.
+        // Returns null when the person is not found.
+        public PersonBalanceViewModel GetPersonBalance(long personId)
+        {
+            var person = _context.Persons.FirstOrDefault(x => x.Id == personId);
+            if (person == null)
+                return null;
+
+            var incomingLoads = _context.IncomingLoads.Where(x => x.PersonId == personId);
+            var outgoingLoads = _context.OutgoingLoads.Where(x => x.PersonId == personId);
+            var payments = _context.Payments.Where(x => x.PersonId == personId);
+
+            var balance = person.OpeningBalance
+                + incomingLoads.Sum(x => x.TotalAmount ?? 0)
+                - payments.Where(x => x.Direction == PaymentDirection.Paid).Sum(x => x.Amount)
+                - outgoingLoads.Sum(x => x.TotalAmount ?? 0)
+                + payments.Where(x => x.Direction == PaymentDirection.Received).Sum(x => x.Amount);
+
+            var hasUnfinalizedLoads = incomingLoads.Any(x => !x.TotalAmount.HasValue)
+                || outgoingLoads.Any(x => !x.TotalAmount.HasValue);
+
+            return new PersonBalanceViewModel
+            {
+                Balance = balance,
+                IsFinal = !hasUnfinalizedLoads,
+            };
+        }
+        #endregion
+
         #region search
         // Filtering, sorting and paging are all done in the database, so the whole list is sorted, not only one page.
         // Deleted payments are hidden by the query filter; the "deleted" list turns it off and shows only those.

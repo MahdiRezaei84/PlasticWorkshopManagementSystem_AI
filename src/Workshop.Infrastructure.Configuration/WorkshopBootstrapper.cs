@@ -1,4 +1,5 @@
 using _0_Framework.Application;
+using _01_WorkshopQuery.Contracts.Person;
 using _01_WorkshopQuery.Contracts.Worker;
 using _01_WorkshopQuery.Query;
 using Microsoft.AspNetCore.Identity;
@@ -115,6 +116,10 @@ namespace Workshop.Infrastructure.Configuration
 
             #region workerQuery
             services.AddTransient<IWorkerQuery, WorkerQuery>();
+            #endregion
+
+            #region personQuery
+            services.AddTransient<IPersonQuery, PersonQuery>();
             #endregion
         }
     }

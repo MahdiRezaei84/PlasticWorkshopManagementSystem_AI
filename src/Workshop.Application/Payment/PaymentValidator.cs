@@ -33,6 +33,30 @@ namespace Workshop.Application
         }
         #endregion
 
+        #region discount
+        // "Record the remainder as a discount" is refused while some loads of the person are not finalized
+        // (the remainder would be wrong) and when nothing would remain: the amount must be less than the balance
+        // in the payment's direction. remainder is that balance minus the rounded amount.
+        public static OperationResult ValidateDiscount(PersonBalanceViewModel balance, decimal remainder)
+        {
+            var operation = new OperationResult();
+
+            if (!balance.IsFinal)
+            {
+                operation.AddFieldError(nameof(CreatePayment.RecordRemainderAsDiscount), PaymentMessages.DiscountBalanceNotFinal);
+                return operation.Failed(PaymentMessages.CreateWithDiscountBalanceNotFinal);
+            }
+
+            if (remainder <= 0)
+            {
+                operation.AddFieldError(nameof(CreatePayment.RecordRemainderAsDiscount), PaymentMessages.DiscountNoRemainder);
+                return operation.Failed(PaymentMessages.CreateWithDiscountNoRemainder);
+            }
+
+            return operation;
+        }
+        #endregion
+
         #region person
         // Any active person can be chosen, whatever their roles.
         private static void ValidatePerson(OperationResult operation, CreatePayment command, Person person, Payment currentPayment)

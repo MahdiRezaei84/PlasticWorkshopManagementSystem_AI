@@ -6,6 +6,12 @@ namespace Workshop.Application
         public const string CreateFormHasErrors = "ثبت پرداخت انجام نشد: خطاهای فرم را برطرف کنید.";
         public const string CreateUnexpectedError = "ثبت پرداخت انجام نشد. دوباره تلاش کنید.";
 
+        public const string CreateWithDiscountSucceeded = "پرداخت و تخفیف با موفقیت ثبت شد.";
+        public const string CreateWithDiscountFormHasErrors = "ثبت پرداخت و تخفیف انجام نشد: خطاهای فرم را برطرف کنید.";
+        public const string CreateWithDiscountBalanceNotFinal = "ثبت پرداخت و تخفیف انجام نشد: مانده حساب این طرف حساب نهایی نیست؛ اول بارهای نهایی‌نشده را نهایی کنید.";
+        public const string CreateWithDiscountNoRemainder = "ثبت پرداخت و تخفیف انجام نشد: مبلغ باید کمتر از مانده حساب در همین جهت باشد.";
+        public const string CreateWithDiscountUnexpectedError = "ثبت پرداخت و تخفیف انجام نشد. دوباره تلاش کنید.";
+
         public const string EditSucceeded = "ویرایش پرداخت با موفقیت انجام شد.";
         public const string EditFormHasErrors = "ویرایش پرداخت انجام نشد: خطاهای فرم را برطرف کنید.";
         public const string EditNotFound = "ویرایش پرداخت انجام نشد: این پرداخت پیدا نشد.";
@@ -29,6 +35,8 @@ namespace Workshop.Application
         public const string MethodRequired = "روش پرداخت را انتخاب کنید.";
         public const string ChequeOnlyForReceipts = "چک فقط برای دریافت ثبت می‌شود.";
         public const string DiscountNotAllowed = "تخفیف را نمی‌توان مستقیم انتخاب کرد.";
+        public const string DiscountBalanceNotFinal = "مانده حساب نهایی نیست؛ تخفیف ثبت نمی‌شود.";
+        public const string DiscountNoRemainder = "تخفیف فقط وقتی ثبت می‌شود که مبلغ کمتر از مانده حساب باشد.";
         public const string DescriptionTooLong = "توضیحات حداکثر ۵۰۰ نویسه است.";
     }
 }
