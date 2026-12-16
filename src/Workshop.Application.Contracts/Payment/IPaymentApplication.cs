@@ -14,5 +14,6 @@ namespace Workshop.Application.Contracts.Payment
         EditDirectTransfer GetDirectTransferDetails(long id);
         PagedResult<PaymentViewModel> Search(PaymentSearchModel searchModel);
         PaymentSummaryViewModel GetSummary(PaymentSearchModel searchModel);
+        decimal? CalculateRemainder(CreatePayment command);
     }
 }

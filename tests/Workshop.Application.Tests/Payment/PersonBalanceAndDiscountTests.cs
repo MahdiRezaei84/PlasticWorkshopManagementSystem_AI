@@ -258,6 +258,53 @@ namespace Workshop.Application.Tests.Payment
         }
         #endregion
 
+        #region calculate remainder
+        // The live form asks the service for the remainder; it uses the rounded amount, like saving does.
+        [Fact]
+        public void CalculateRemainder_AmountLessThanTheBalanceInThatDirection_ReturnsTheRemainder()
+        {
+            AddIncomingLoad(2000000);
+
+            Assert.Equal(50000m, _application.CalculateRemainder(PaymentWithDiscount(PaymentDirection.Paid, 1949999.5m)));
+        }
+
+        [Fact]
+        public void CalculateRemainder_PersonOwesUs_ReturnsTheRemainderOfAReceipt()
+        {
+            AddOutgoingLoad(3000000);
+
+            Assert.Equal(1000000m, _application.CalculateRemainder(PaymentWithDiscount(PaymentDirection.Received, 2000000)));
+            Assert.Null(_application.CalculateRemainder(PaymentWithDiscount(PaymentDirection.Paid, 2000000)));
+        }
+
+        [Theory]
+        [InlineData(2000000)]
+        [InlineData(2500000)]
+        public void CalculateRemainder_AmountCoversTheBalance_IsNull(int amount)
+        {
+            AddIncomingLoad(2000000);
+
+            Assert.Null(_application.CalculateRemainder(PaymentWithDiscount(PaymentDirection.Paid, amount)));
+        }
+
+        [Fact]
+        public void CalculateRemainder_FormNotFilledYet_IsNull()
+        {
+            AddIncomingLoad(2000000);
+
+            var noAmount = PaymentWithDiscount(PaymentDirection.Paid, 0);
+            noAmount.Amount = null;
+            var noDirection = PaymentWithDiscount(PaymentDirection.Paid, 1000000);
+            noDirection.Direction = null;
+            var noPerson = PaymentWithDiscount(PaymentDirection.Paid, 1000000);
+            noPerson.PersonId = 0;
+
+            Assert.Null(_application.CalculateRemainder(noAmount));
+            Assert.Null(_application.CalculateRemainder(noDirection));
+            Assert.Null(_application.CalculateRemainder(noPerson));
+        }
+        #endregion
+
         #region helpers
         private CreatePayment PaymentWithDiscount(PaymentDirection direction, decimal amount)
         {

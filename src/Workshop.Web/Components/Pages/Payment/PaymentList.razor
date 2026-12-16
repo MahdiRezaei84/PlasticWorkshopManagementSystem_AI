@@ -13,12 +13,13 @@
    Desktop: summary cards, then a table with server-side search, filters, sort and paging. Phones: cards with "Show more".
    The summary cards follow the same filters as the list. Rows of a direct transfer carry a "direct transfer" badge;
    deleting one deletes both rows, and "Restore" brings both back.
-   Details opens the details panel (on phones: tapping a card).
-   "Add payment" and "Direct transfer" stay greyed out, and Edit is not shown, until their modals are built (T12.5 / T12.6). *@
+   Add and edit open the medium payment modal through FormDialogLauncher (?create=1 / ?edit={id}, also from direct links).
+   Details opens the details panel (on phones: tapping a card). After an edit the row gets a soft color that fades away.
+   "Direct transfer" stays greyed out, and transfer rows have no Edit, until the direct-transfer modal is built (T12.6). *@
 <PageHeader Title="پرداخت و دریافت"
             TotalCount="_totalCount"
             AddText="ثبت پرداخت"
-            AddDisabled="true">
+            OnAdd="OpenCreate">
     <SecondaryActions>
         <MudButton Variant="Variant.Outlined"
                    Color="Color.Primary"
@@ -28,6 +29,8 @@
         </MudButton>
     </SecondaryActions>
 </PageHeader>
+
+<FormDialogLauncher TDialog="PaymentFormDialog" Size="FormDialogSize.Medium" OnSaved="OnSaved" @ref="_launcher" />
 
 <PaymentSummaryCards Summary="_summary" />
 
@@ -113,6 +116,7 @@
                      SortMode="SortMode.Single"
                      ShowColumnOptions="false"
                      Class="ws-grid payment-grid"
+                     RowClassFunc="RowClass"
                      Hover="true"
                      Elevation="0">
             <Columns>
@@ -157,6 +161,7 @@
                     <CellTemplate>
                         <PaymentRowActions Item="context.Item"
                                            OnDetails="() => OpenDetails(context.Item)"
+                                           OnEdit="() => OpenEdit(context.Item)"
                                            OnDelete="() => ConfirmDelete(context.Item)" />
                     </CellTemplate>
                 </TemplateColumn>
@@ -165,7 +170,7 @@
                 <ListSkeleton />
             </LoadingContent>
             <NoRecordsContent>
-                <PaymentEmptyState IsFiltered="_chips.Count > 0" OnClearFilters="ClearFilters" />
+                <PaymentEmptyState IsFiltered="_chips.Count > 0" OnAdd="OpenCreate" OnClearFilters="ClearFilters" />
             </NoRecordsContent>
             <PagerContent>
                 <ListPager TItem="PaymentViewModel" />
@@ -180,28 +185,31 @@
                   HasMore="_hasMoreCards"
                   OnShowMore="ShowMoreCards">
             <ItemTemplate>
-                <ListCard OnClick="() => OpenDetails(context)">
+                <ListCard IsHighlighted="context.Id == _highlightedId"
+                          OnClick="() => OpenDetails(context)">
                     <ChildContent>
                         <PaymentCard Item="context" />
                     </ChildContent>
                     <Actions>
                         <PaymentRowActions Item="context"
                                            InMenu="true"
+                                           OnEdit="() => OpenEdit(context)"
                                            OnDelete="() => ConfirmDelete(context)" />
                     </Actions>
                 </ListCard>
             </ItemTemplate>
             <EmptyContent>
-                <PaymentEmptyState IsFiltered="_chips.Count > 0" OnClearFilters="ClearFilters" />
+                <PaymentEmptyState IsFiltered="_chips.Count > 0" OnAdd="OpenCreate" OnClearFilters="ClearFilters" />
             </EmptyContent>
         </CardList>
     </MudHidden>
 </div>
 
-<FloatingAddButton Label="ثبت پرداخت" Disabled="true" />
+<FloatingAddButton Label="ثبت پرداخت" OnClick="OpenCreate" />
 
 <PaymentDetailsPanel @bind-Open="_detailsOpen"
                      Item="_details"
+                     OnEdit="DetailsEdit"
                      OnDelete="() => ConfirmDelete(_details)" />
 
 @code {
@@ -240,7 +248,13 @@
         new SortOption(PaymentSearchModel.SortByAmount, "مبلغ (کمترین)"),
     };
 
+    // The Id of the payment open in the edit modal (?edit={id}); empty while adding.
+    [SupplyParameterFromQuery(Name = FormDialogLauncher<PaymentFormDialog>.EditParameter)]
+    public long? EditQuery { get; set; }
+
     private MudDataGrid<PaymentViewModel> _grid;
+    private FormDialogLauncher<PaymentFormDialog> _launcher;
+    private long? _highlightedId;
     private bool _detailsOpen;
     private PaymentViewModel _details;
     private PaymentSummaryViewModel _summary = new PaymentSummaryViewModel();
@@ -323,10 +337,11 @@
         };
     }
 
-    // After a filter change, a delete or a restore: the summary and the first page of both lists.
-    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    // After a filter change, a save, a delete or a restore: the summary and the first page of both lists.
+    // The highlight of an earlier edit is taken away. Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
     private async Task Reload()
     {
+        _highlightedId = null;
         LoadSummary();
         LoadCards(PagingDefaults.FirstPage);
         if (_grid is null)
@@ -461,10 +476,29 @@
     #endregion
 
     #region actions
+    private void OpenCreate() => _launcher.OpenCreate();
+
+    private void OpenEdit(PaymentViewModel item) => _launcher.OpenEdit(item.Id);
+
+    // A row of a direct transfer has no Edit until the direct-transfer modal is built (T12.6).
+    private EventCallback DetailsEdit => _details is null || _details.IsDirectTransfer
+        ? default
+        : EventCallback.Factory.Create(this, () => OpenEdit(_details));
+
     private void OpenDetails(PaymentViewModel item)
     {
         _details = item;
         _detailsOpen = true;
+    }
+
+    // After every save (also "Save and add another") the list is read again (PRD §10 "After saving").
+    // ?edit={id} is still in the URL while the modal saves, so an edited row is highlighted; after an add it is empty.
+    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    private async Task OnSaved()
+    {
+        var editedId = EditQuery;
+        await Reload();
+        _highlightedId = editedId;
     }
 
     // The confirmation is a MudDialog call, one of the allowed async exceptions.
@@ -487,6 +521,8 @@
     #endregion
 
     #region display
+    private string RowClass(PaymentViewModel item, int index) => item.Id == _highlightedId ? ListDefaults.HighlightedClass : string.Empty;
+
     private string DeleteTitleOf(PaymentViewModel item) => item.IsDirectTransfer ? DeleteTransferTitle : DeleteTitle;
 
     private string DeleteMessageOf(PaymentViewModel item)

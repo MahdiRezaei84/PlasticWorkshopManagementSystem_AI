@@ -49,7 +49,7 @@ namespace Workshop.Application
 
             var payment = NewPayment(command);
             var balance = _paymentRepository.GetPersonBalance(command.PersonId);
-            var remainder = GetBalanceInDirection(balance.Balance, payment.Direction) - payment.Amount;
+            var remainder = GetRemainder(balance, payment.Direction, payment.Amount);
 
             operation = PaymentValidator.ValidateDiscount(balance, remainder);
             if (operation.FieldErrors.Count > 0)
@@ -61,6 +61,32 @@ namespace Workshop.Application
             _paymentRepository.SaveChanges();
 
             return operation.Succeeded(PaymentMessages.CreateWithDiscountSucceeded);
+        }
+        #endregion
+
+        #region calculate remainder
+        // For the live form: what "Record the remainder as a discount" would record, from the same calculation as saving.
+        // Null when the option does not apply: person, direction or amount not chosen yet, or nothing would remain
+        // (the person owes nothing in this direction, or the amount already covers it).
+        public decimal? CalculateRemainder(CreatePayment command)
+        {
+            if (command.PersonId == 0 || !command.Direction.HasValue || !command.Amount.HasValue)
+                return null;
+
+            var balance = _paymentRepository.GetPersonBalance(command.PersonId);
+            if (balance == null)
+                return null;
+
+            var remainder = GetRemainder(balance, command.Direction.Value, MoneyRounding.Round(command.Amount.Value));
+            return remainder > 0 ? remainder : null;
+        }
+        #endregion
+
+        #region get remainder
+        // The balance in the payment's direction minus the (rounded) amount; zero or less means nothing remains.
+        private static decimal GetRemainder(PersonBalanceViewModel balance, PaymentDirection direction, decimal amount)
+        {
+            return GetBalanceInDirection(balance.Balance, direction) - amount;
         }
         #endregion
 

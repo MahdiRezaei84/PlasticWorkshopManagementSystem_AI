@@ -1,0 +1,67 @@
+/* Payment modal. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+
+/* The chosen person's balance: a quiet box above the amount fields. */
+.payment-form__balance {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: calc(var(--ws-space) / 2) var(--ws-space);
+    padding: var(--ws-space) calc(var(--ws-space) * 1.5);
+    border-radius: var(--ws-radius-control);
+    background: var(--mud-palette-background-gray);
+    font-size: 0.875rem;
+}
+
+.payment-form__balance-label {
+    color: var(--mud-palette-text-secondary);
+}
+
+/* Amber is used only for "not final". */
+.payment-form__not-final {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 2);
+    flex-basis: 100%;
+    font-size: 0.8125rem;
+    color: var(--ws-unfinalized);
+}
+
+/* Paid / received: two equal halves, 44 px high for touch. */
+.payment-form ::deep .payment-form__direction.mud-toggle-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+}
+
+    .payment-form ::deep .payment-form__direction .mud-toggle-item {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: calc(var(--ws-space) / 2);
+        min-height: 44px;
+    }
+
+.payment-form__error {
+    margin: calc(var(--ws-space) / 2) calc(var(--ws-space) * 1.75) 0;
+    font-size: 0.75rem;
+    color: var(--mud-palette-error);
+}
+
+.payment-form__discount {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) / 2);
+    padding: var(--ws-space) calc(var(--ws-space) * 1.5);
+    border: 1px dashed var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-control);
+}
+
+.payment-form__discount-text {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: calc(var(--ws-space) / 2);
+    padding-inline-start: calc(var(--ws-space) * 5);
+    font-size: 0.8125rem;
+    color: var(--mud-palette-text-secondary);
+}

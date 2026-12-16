@@ -1,0 +1,264 @@
+@inherits FormDialogBase
+@using System.Globalization
+@using _01_WorkshopQuery.Contracts.Person
+@using Workshop.Application.Contracts.Payment
+@using Workshop.Application.Contracts.Person
+@inject IPaymentApplication PaymentApplication
+@inject IPersonApplication PersonApplication
+@inject IPersonQuery PersonQuery
+
+@* Medium add/edit modal of a payment or receipt (PRD §8 Payments and Receipts, §11.5), opened by ?create=1 / ?edit={id}.
+   Choosing a person shows their current balance (label and color, never a minus sign, amber "not final" warning)
+   from IPersonQuery. While recording, "Record the remainder as a discount" appears when the amount is less than what
+   is owed in the chosen direction; the remainder comes from IPaymentApplication.CalculateRemainder, never from here.
+   A cheque is only a receipt. Discount is not offered as a method, except on a discount row that is being edited.
+   A row of a direct transfer is edited in the direct-transfer modal (T12.6), not here. *@
+<FormDialogFrame Form="this">
+    <div class="payment-form">
+        <MudGrid Spacing="2">
+            <MudItem xs="12" sm="6">
+                <MudAutocomplete T="long"
+                                 Value="_model.PersonId"
+                                 ValueChanged="OnPersonChanged"
+                                 SearchFunc="(text, token) => DropdownSearch.Search(_persons, text, x => x.FullName, x => x.Id)"
+                                 ToStringFunc="PersonName"
+                                 Label="طرف حساب"
+                                 Variant="Variant.Outlined"
+                                 AutoFocus="true"
+                                 Strict="false"
+                                 MaxItems="null"
+                                 CoerceText="true"
+                                 ResetValueOnEmptyText="true"
+                                 Error="HasError(nameof(CreatePayment.PersonId))"
+                                 ErrorText="@ErrorFor(nameof(CreatePayment.PersonId))" />
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <PersianDatePicker Label="تاریخ"
+                                   @bind-Date="_model.Date"
+                                   Error="HasError(nameof(CreatePayment.Date))"
+                                   ErrorText="@ErrorFor(nameof(CreatePayment.Date))" />
+            </MudItem>
+
+            @if (_balance is not null)
+            {
+                <MudItem xs="12">
+                    <div class="payment-form__balance" role="status">
+                        <span class="payment-form__balance-label">مانده حساب فعلی:</span>
+                        <BalanceText Amount="_balance.Amount" IsOwedToUs="_balance.IsOwedToUs" />
+                        @if (!_balance.IsFinal)
+                        {
+                            <span class="payment-form__not-final">
+                                <MudIcon Icon="@Icons.Material.Rounded.PendingActions" Size="Size.Small" />
+                                نهایی نیست؛ بعضی بارهای این طرف حساب هنوز قیمت یا وزن ندارند و صفر حساب شده‌اند.
+                            </span>
+                        }
+                    </div>
+                </MudItem>
+            }
+
+            <MudItem xs="12">
+                <MudToggleGroup T="PaymentDirection?"
+                                Value="_model.Direction"
+                                ValueChanged="OnDirectionChanged"
+                                Color="Color.Primary"
+                                CheckMark="false"
+                                FixedContent="true"
+                                Class="payment-form__direction"
+                                aria-label="نوع">
+                    <MudToggleItem Value="@((PaymentDirection?)PaymentDirection.Paid)">
+                        <MudIcon Icon="@Icons.Material.Rounded.CallMade" Size="Size.Small" />
+                        <span>پرداخت (ما دادیم)</span>
+                    </MudToggleItem>
+                    <MudToggleItem Value="@((PaymentDirection?)PaymentDirection.Received)">
+                        <MudIcon Icon="@Icons.Material.Rounded.CallReceived" Size="Size.Small" />
+                        <span>دریافت (ما گرفتیم)</span>
+                    </MudToggleItem>
+                </MudToggleGroup>
+                @if (HasError(nameof(CreatePayment.Direction)))
+                {
+                    <p class="payment-form__error">@ErrorFor(nameof(CreatePayment.Direction))</p>
+                }
+            </MudItem>
+
+            <MudItem xs="12" sm="6">
+                <div data-ws-amount>
+                    <MudNumericField T="decimal?"
+                                     Value="_model.Amount"
+                                     ValueChanged="OnAmountChanged"
+                                     Label="مبلغ"
+                                     Format="@NumberFormat"
+                                     Culture="@CultureInfo.InvariantCulture"
+                                     Variant="Variant.Outlined"
+                                     Adornment="Adornment.End"
+                                     AdornmentText="تومان"
+                                     HideSpinButtons="true"
+                                     InputMode="InputMode.numeric"
+                                     Immediate="true"
+                                     Error="HasError(nameof(CreatePayment.Amount))"
+                                     ErrorText="@ErrorFor(nameof(CreatePayment.Amount))" />
+                </div>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <MudSelect T="PaymentMethod?"
+                           @bind-Value="_model.Method"
+                           ToStringFunc="MethodText"
+                           Label="روش"
+                           Variant="Variant.Outlined"
+                           HelperText="@MethodHint"
+                           Error="HasError(nameof(CreatePayment.Method))"
+                           ErrorText="@ErrorFor(nameof(CreatePayment.Method))">
+                    @foreach (var method in Methods)
+                    {
+                        <MudSelectItem T="PaymentMethod?" Value="method" Disabled="IsMethodDisabled(method)">@PaymentMethodText.Texts[method]</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+
+            @if (ShowDiscountOption)
+            {
+                <MudItem xs="12">
+                    <div class="payment-form__discount">
+                        <MudCheckBox T="bool"
+                                     @bind-Value="_model.RecordRemainderAsDiscount"
+                                     Color="Color.Primary"
+                                     Disabled="_balance is not null && !_balance.IsFinal && !_model.RecordRemainderAsDiscount"
+                                     Label="مابقی به‌عنوان تخفیف ثبت شود" />
+                        <span class="payment-form__discount-text">
+                            @if (_remainder.HasValue)
+                            {
+                                <span>تخفیف:</span>
+                                <MoneyText Value="_remainder" />
+                                <span>؛ بعد از ثبت، حساب این طرف حساب صفر می‌شود.</span>
+                            }
+                            else
+                            {
+                                <span>با این مبلغ چیزی برای تخفیف نمی‌ماند.</span>
+                            }
+                        </span>
+                        @if (_balance is not null && !_balance.IsFinal)
+                        {
+                            <span class="payment-form__discount-text">تا مانده نهایی نشود، تخفیف ثبت نمی‌شود.</span>
+                        }
+                        @if (HasError(nameof(CreatePayment.RecordRemainderAsDiscount)))
+                        {
+                            <p class="payment-form__error">@ErrorFor(nameof(CreatePayment.RecordRemainderAsDiscount))</p>
+                        }
+                    </div>
+                </MudItem>
+            }
+
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_model.Description"
+                              Label="توضیحات"
+                              Variant="Variant.Outlined"
+                              Lines="2"
+                              Immediate="true"
+                              Error="HasError(nameof(CreatePayment.Description))"
+                              ErrorText="@ErrorFor(nameof(CreatePayment.Description))" />
+            </MudItem>
+        </MudGrid>
+    </div>
+</FormDialogFrame>
+
+@code {
+    private const string AddTitle = "ثبت پرداخت یا دریافت";
+    private const string EditTitle = "ویرایش پرداخت یا دریافت";
+    private const string ChequeHint = "چک فقط برای دریافت، وقتی پولش به حساب نشست.";
+    private const string DiscountRowHint = "این ردیف تخفیف است و پولی جابه‌جا نکرده است.";
+
+    // Amounts show a comma every three digits (see js/amount-input.js).
+    private const string NumberFormat = "N0";
+
+    private EditPayment _model = new EditPayment();
+    private List<PersonViewModel> _persons = new List<PersonViewModel>();
+    private PersonBalanceQueryModel _balance;
+    private decimal? _remainder;
+    private bool _isDiscountRow;
+
+    public override string Title => IsEdit ? EditTitle : AddTitle;
+
+    public override bool CanSaveAndAddAnother => !IsEdit;
+
+    protected override object FormModel => _model;
+
+    // The method choices: Discount only for a discount row being edited (the service adds discounts itself).
+    private IEnumerable<PaymentMethod> Methods => PaymentMethodText.Texts.Keys.Where(x => x != PaymentMethod.Discount || _isDiscountRow);
+
+    // The option is shown while it can be used, and also while it is ticked, so its error can be seen.
+    private bool ShowDiscountOption => !IsEdit && (_remainder.HasValue || _model.RecordRemainderAsDiscount);
+
+    private string MethodHint => _isDiscountRow ? DiscountRowHint : ChequeHint;
+
+    protected override void OnInitialized()
+    {
+        if (IsEdit)
+            _model = PaymentApplication.GetDetails(Id) ?? new EditPayment { Id = Id };
+        else
+            _model = NewModel();
+
+        _isDiscountRow = _model.Method == PaymentMethod.Discount;
+
+        // Active persons only; one deactivated since stays on the payment being edited.
+        _persons = PersonApplication.GetPersons().Where(x => x.IsActive || x.Id == _model.PersonId).ToList();
+        LoadBalance();
+        MarkAsUnchanged();
+    }
+
+    protected override OperationResult SaveForm()
+    {
+        if (IsEdit)
+            return PaymentApplication.Edit(_model);
+
+        return PaymentApplication.Create(_model);
+    }
+
+    // "Save and add another": a new empty form, so the next person's balance is read again when chosen.
+    protected override void ResetForm()
+    {
+        _model = NewModel();
+        LoadBalance();
+    }
+
+    private static EditPayment NewModel() => new EditPayment { Date = DateTime.Today, Method = PaymentMethod.Cash };
+
+    #region live balance and discount
+    private void OnPersonChanged(long personId)
+    {
+        _model.PersonId = personId;
+        LoadBalance();
+    }
+
+    // A cheque is never a payment: switching to "paid" takes it away, so the form does not keep a choice it would refuse.
+    private void OnDirectionChanged(PaymentDirection? direction)
+    {
+        _model.Direction = direction;
+        if (direction == PaymentDirection.Paid && _model.Method == PaymentMethod.Cheque)
+            _model.Method = null;
+
+        LoadRemainder();
+    }
+
+    private void OnAmountChanged(decimal? amount)
+    {
+        _model.Amount = amount;
+        LoadRemainder();
+    }
+
+    private void LoadBalance()
+    {
+        _balance = _model.PersonId == 0 ? null : PersonQuery.GetBalance(_model.PersonId);
+        LoadRemainder();
+    }
+
+    // Only while recording: the discount option is never used when editing.
+    private void LoadRemainder() => _remainder = IsEdit ? null : PaymentApplication.CalculateRemainder(_model);
+    #endregion
+
+    #region display
+    private string PersonName(long id) => _persons.FirstOrDefault(x => x.Id == id)?.FullName;
+
+    private static string MethodText(PaymentMethod? method) => method is null ? null : PaymentMethodText.Texts[method.Value];
+
+    private bool IsMethodDisabled(PaymentMethod method) => method == PaymentMethod.Cheque && _model.Direction == PaymentDirection.Paid;
+    #endregion
+}
