@@ -41,6 +41,49 @@ namespace Workshop.Infrastructure.Repository
         }
         #endregion
 
+        #region get direct transfer details
+        // Returns the transfer that the given row (either one) belongs to: the payer is the person of the Received row
+        // and the payee the person of the Paid row. Returns null when the row is not found or is not part of a direct transfer.
+        public EditDirectTransfer GetDirectTransferDetails(long id)
+        {
+            var payment = _context.Payments.FirstOrDefault(x => x.Id == id && x.TransferGroupId.HasValue);
+            if (payment == null)
+                return null;
+
+            var group = GetTransferGroup(payment.TransferGroupId.Value);
+            var payerRow = group.FirstOrDefault(x => x.Direction == PaymentDirection.Received);
+            var payeeRow = group.FirstOrDefault(x => x.Direction == PaymentDirection.Paid);
+            if (payerRow == null || payeeRow == null)
+                return null;
+
+            return new EditDirectTransfer
+            {
+                Id = id,
+                Date = payment.Date,
+                PayerId = payerRow.PersonId,
+                PayeeId = payeeRow.PersonId,
+                Amount = payment.Amount,
+                Description = payment.Description,
+            };
+        }
+        #endregion
+
+        #region get transfer group
+        // Both rows of a direct transfer, tracked, so they can be edited or deleted together.
+        public List<Payment> GetTransferGroup(Guid transferGroupId)
+        {
+            return _context.Payments.Where(x => x.TransferGroupId == transferGroupId).ToList();
+        }
+
+        // Both deleted rows of a direct transfer, so they can be restored together.
+        public List<Payment> GetDeletedTransferGroup(Guid transferGroupId)
+        {
+            return _context.Payments.IgnoreQueryFilters()
+                .Where(x => x.TransferGroupId == transferGroupId && x.IsDeleted)
+                .ToList();
+        }
+        #endregion
+
         #region get person balance
         // Balance = OpeningBalance + Σ incoming loads − Σ paid + Σ received − Σ sales (PRD §6). This is the only place
         // the formula is written. An unfinalized load has no TotalAmount yet: it counts as zero and makes the balance not final.

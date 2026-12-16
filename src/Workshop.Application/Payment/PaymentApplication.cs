@@ -109,6 +109,92 @@ namespace Workshop.Application
         }
         #endregion
 
+        #region create direct transfer
+        // The payer pays the payee directly: a Received row from the payer and a Paid row to the payee,
+        // same date, amount and description, one new TransferGroupId, always by card transfer. Saved with one SaveChanges.
+        public OperationResult CreateDirectTransfer(CreateDirectTransfer command)
+        {
+            var payer = _personRepository.GetById(command.PayerId);
+            var payee = _personRepository.GetById(command.PayeeId);
+            var operation = DirectTransferValidator.Validate(command, payer, payee, new List<long>());
+            if (operation.FieldErrors.Count > 0)
+                return operation.Failed(PaymentMessages.CreateDirectTransferFormHasErrors);
+
+            var date = command.Date.Value.Date;
+            var amount = MoneyRounding.Round(command.Amount.Value);
+            var description = GetTransferDescription(command.Description, payer, payee);
+            var transferGroupId = Guid.NewGuid();
+
+            _paymentRepository.Create(new Payment(date, payer.Id, PaymentDirection.Received, amount,
+                PaymentMethod.CardTransfer, transferGroupId, description));
+            _paymentRepository.Create(new Payment(date, payee.Id, PaymentDirection.Paid, amount,
+                PaymentMethod.CardTransfer, transferGroupId, description));
+            _paymentRepository.SaveChanges();
+
+            return operation.Succeeded(PaymentMessages.CreateDirectTransferSucceeded);
+        }
+        #endregion
+
+        #region edit direct transfer
+        // Both rows are edited together, whichever row Id the form sends.
+        public OperationResult EditDirectTransfer(EditDirectTransfer command)
+        {
+            var operation = new OperationResult();
+            var payment = _paymentRepository.GetById(command.Id);
+            if (payment == null || !payment.IsDirectTransfer())
+                return operation.Failed(PaymentMessages.EditDirectTransferNotFound);
+
+            var rows = _paymentRepository.GetTransferGroup(payment.TransferGroupId.Value);
+            var currentPersonIds = rows.Select(x => x.PersonId).ToList();
+            var payer = _personRepository.GetById(command.PayerId);
+            var payee = _personRepository.GetById(command.PayeeId);
+            operation = DirectTransferValidator.Validate(command, payer, payee, currentPersonIds);
+            if (operation.FieldErrors.Count > 0)
+                return operation.Failed(PaymentMessages.EditDirectTransferFormHasErrors);
+
+            var date = command.Date.Value.Date;
+            var amount = MoneyRounding.Round(command.Amount.Value);
+            var description = GetTransferDescription(command.Description, payer, payee);
+            foreach (var row in rows)
+            {
+                var personId = row.Direction == PaymentDirection.Received ? payer.Id : payee.Id;
+                row.Edit(date, personId, row.Direction, amount, PaymentMethod.CardTransfer, description);
+            }
+            _paymentRepository.SaveChanges();
+
+            return operation.Succeeded(PaymentMessages.EditDirectTransferSucceeded);
+        }
+        #endregion
+
+        #region get direct transfer details
+        // An automatic description is shown as an empty field, so that saving rebuilds it with the chosen names.
+        public EditDirectTransfer GetDirectTransferDetails(long id)
+        {
+            var details = _paymentRepository.GetDirectTransferDetails(id);
+            if (details == null)
+                return null;
+
+            var payer = _personRepository.GetById(details.PayerId);
+            var payee = _personRepository.GetById(details.PayeeId);
+            if (details.Description == GetTransferDescription(null, payer, payee))
+                details.Description = null;
+
+            return details;
+        }
+        #endregion
+
+        #region get transfer description
+        // The notes the user wrote, or the automatic "direct transfer from payer to payee" when they are empty.
+        private static string GetTransferDescription(string description, Person payer, Person payee)
+        {
+            var normalized = NormalizeDescription(description);
+            if (normalized != null)
+                return normalized;
+
+            return PaymentMessages.DirectTransferDescription(payer.FullName, payee.FullName);
+        }
+        #endregion
+
         #region validate
         // Loads the chosen person, then lets the validator check everything.
         private OperationResult Validate(CreatePayment command, Payment currentPayment)
@@ -129,6 +215,7 @@ namespace Workshop.Application
 
         #region delete
         // Soft delete: the row stays in the database with IsDeleted = true and takes part in no calculation.
+        // Deleting either row of a direct transfer deletes both rows.
         public OperationResult Delete(long id)
         {
             var operation = new OperationResult();
@@ -136,14 +223,23 @@ namespace Workshop.Application
             if (payment == null)
                 return operation.Failed(PaymentMessages.DeleteNotFound);
 
-            payment.Delete();
+            if (!payment.IsDirectTransfer())
+            {
+                payment.Delete();
+                _paymentRepository.SaveChanges();
+                return operation.Succeeded(PaymentMessages.DeleteSucceeded);
+            }
+
+            foreach (var row in _paymentRepository.GetTransferGroup(payment.TransferGroupId.Value))
+                row.Delete();
             _paymentRepository.SaveChanges();
 
-            return operation.Succeeded(PaymentMessages.DeleteSucceeded);
+            return operation.Succeeded(PaymentMessages.DeleteDirectTransferSucceeded);
         }
         #endregion
 
         #region restore
+        // Restoring either row of a direct transfer restores both rows.
         public OperationResult Restore(long id)
         {
             var operation = new OperationResult();
@@ -151,10 +247,18 @@ namespace Workshop.Application
             if (payment == null)
                 return operation.Failed(PaymentMessages.RestoreNotFound);
 
-            payment.Restore();
+            if (!payment.IsDirectTransfer())
+            {
+                payment.Restore();
+                _paymentRepository.SaveChanges();
+                return operation.Succeeded(PaymentMessages.RestoreSucceeded);
+            }
+
+            foreach (var row in _paymentRepository.GetDeletedTransferGroup(payment.TransferGroupId.Value))
+                row.Restore();
             _paymentRepository.SaveChanges();
 
-            return operation.Succeeded(PaymentMessages.RestoreSucceeded);
+            return operation.Succeeded(PaymentMessages.RestoreDirectTransferSucceeded);
         }
         #endregion
 

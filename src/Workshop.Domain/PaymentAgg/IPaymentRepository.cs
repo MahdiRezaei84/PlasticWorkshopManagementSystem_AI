@@ -9,6 +9,9 @@ namespace Workshop.Domain.PaymentAgg
         EditPayment GetDetails(long id);
         PagedResult<PaymentViewModel> Search(PaymentSearchModel searchModel);
         Payment GetDeleted(long id);
+        EditDirectTransfer GetDirectTransferDetails(long id);
+        List<Payment> GetTransferGroup(Guid transferGroupId);
+        List<Payment> GetDeletedTransferGroup(Guid transferGroupId);
         PersonBalanceViewModel GetPersonBalance(long personId);
     }
 }
