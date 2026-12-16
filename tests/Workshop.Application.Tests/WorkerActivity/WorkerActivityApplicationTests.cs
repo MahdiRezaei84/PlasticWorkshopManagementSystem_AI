@@ -709,14 +709,28 @@ namespace Workshop.Application.Tests.WorkerActivity
         {
             var activityId = CreateActivity(ByWeight(100, null));
             decimal? ratePerKg = rate == null ? null : decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture);
-            var command = Finalize(0, ratePerKg, Row(activityId));
+            var command = Finalize(_loadingId, ratePerKg, Row(activityId));
 
             var result = _application.Finalize(command);
 
             Assert.Equal(message, result.FieldErrors[nameof(FinalizeWorkerActivities.RatePerKg)]);
-            Assert.Equal(WorkerActivityMessages.ActivityTypeRequired,
-                result.FieldErrors[nameof(FinalizeWorkerActivities.ActivityTypeId)]);
             Assert.Null(Activity(activityId).Amount);
+        }
+
+        [Fact]
+        public void Finalize_WithoutActivityType_TakesActivitiesOfEveryType()
+        {
+            var loadingId = CreateActivity(ByWeight(100, null));
+            var grindingCommand = ByWeight(200, null);
+            grindingCommand.ActivityTypeId = _grindingId;
+            grindingCommand.ProductTypeId = _crystalId;
+            var grindingId = CreateActivity(grindingCommand);
+
+            var result = _application.Finalize(Finalize(null, 1_000m, Row(loadingId), Row(grindingId)));
+
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(100_000m, Activity(loadingId).Amount);
+            Assert.Equal(200_000m, Activity(grindingId).Amount);
         }
 
         [Fact]
@@ -771,7 +785,7 @@ namespace Workshop.Application.Tests.WorkerActivity
             return _context.WorkerActivities.Max(x => x.Id);
         }
 
-        private static FinalizeWorkerActivities Finalize(long activityTypeId, decimal? rate,
+        private static FinalizeWorkerActivities Finalize(long? activityTypeId, decimal? rate,
             params FinalizeWorkerActivityRow[] rows)
         {
             return new FinalizeWorkerActivities

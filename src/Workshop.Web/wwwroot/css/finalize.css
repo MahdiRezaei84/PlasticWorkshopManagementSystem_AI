@@ -1,0 +1,303 @@
+/* Load finalization page (/finalize, PRD §8 Load Finalization, §11.4, §11.7, §11.8).
+   Desktop: the selection on top, then the table of unfinalized rows with the apply panel beside it (staying in view).
+   Phones: card rows with a checkbox and their inputs, the apply panel pinned at the bottom above the bottom navigation.
+   Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+
+/* ---------- Selection: type, then person or activity type + worker ---------- */
+
+.ws-finalize-select {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--ws-space) * 2);
+    margin-bottom: calc(var(--ws-space) * 3);
+    padding: calc(var(--ws-space) * 2);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    background: var(--mud-palette-surface);
+    box-shadow: var(--mud-elevation-1);
+}
+
+.ws-finalize-select__types.mud-toggle-group {
+    flex: 0 0 auto;
+    border-radius: var(--ws-radius-control);
+}
+
+    .ws-finalize-select__types .mud-toggle-item {
+        min-height: var(--ws-touch-target);
+        padding-inline: calc(var(--ws-space) * 2);
+        gap: var(--ws-space);
+    }
+
+.ws-finalize-select__fields {
+    display: flex;
+    flex: 1 1 320px;
+    flex-wrap: wrap;
+    gap: calc(var(--ws-space) * 2);
+}
+
+    .ws-finalize-select__fields > * {
+        flex: 1 1 220px;
+        margin: 0;
+    }
+
+/* ---------- Rows and apply panel ---------- */
+
+.ws-finalize {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: calc(var(--ws-space) * 3);
+    align-items: start;
+}
+
+.ws-finalize__rows {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) * 2);
+    min-width: 0;
+}
+
+@media (min-width: 960px) {
+    .ws-finalize {
+        grid-template-columns: minmax(0, 1fr) 320px;
+    }
+
+    .ws-finalize-apply {
+        position: sticky;
+        top: calc(var(--mud-appbar-height) + var(--ws-space) * 2);
+    }
+}
+
+/* ---------- Table (MudTable with Class="ws-grid ws-finalize-table") ---------- */
+
+/* The checkbox column is narrow, so the columns take the width they need instead of equal shares. */
+.ws-finalize-table .mud-table-root {
+    table-layout: auto;
+}
+
+.ws-finalize-table .mud-table-head .mud-table-cell:first-child,
+.ws-finalize-table .mud-table-body .mud-table-cell:first-child {
+    width: 56px;
+    padding-inline: var(--ws-space);
+}
+
+.ws-finalize-table .mud-table-cell.ws-finalize-table__number {
+    white-space: nowrap;
+    text-align: left;
+}
+
+.ws-finalize-table .mud-table-cell.ws-finalize-table__input {
+    width: 180px;
+}
+
+.ws-finalize-row-input .mud-input-control {
+    margin: 0;
+}
+
+/* A short line under the date: where a worker's wage came from (a load or a sale). */
+.ws-finalize-source {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+/* The error of one row: red, like a field error. */
+.ws-finalize-row-error {
+    display: flex;
+    align-items: flex-start;
+    gap: calc(var(--ws-space) / 2);
+    margin-top: calc(var(--ws-space) / 2);
+    font-size: 0.75rem;
+    line-height: 1.6;
+    color: var(--mud-palette-error);
+}
+
+/* ---------- Apply panel ---------- */
+
+.ws-finalize-apply {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) * 2);
+    padding: calc(var(--ws-space) * 2.5);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    background: var(--mud-palette-surface);
+    box-shadow: var(--mud-elevation-1);
+}
+
+.ws-finalize-apply__title {
+    margin: 0;
+}
+
+.ws-finalize-apply__fields {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) * 2);
+}
+
+    .ws-finalize-apply__fields .mud-input-control {
+        margin: 0;
+    }
+
+.ws-finalize-apply__hint {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ws-space);
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ws-finalize-apply__button {
+    min-height: var(--ws-touch-target);
+}
+
+/* ---------- Rows that wait for their load's net weight ---------- */
+
+.ws-finalize-waiting {
+    padding: calc(var(--ws-space) * 2);
+    border: 1px dashed var(--mud-palette-lines-inputs);
+    border-radius: var(--ws-radius-surface);
+    background: var(--mud-palette-surface);
+}
+
+.ws-finalize-waiting__title {
+    display: flex;
+    align-items: center;
+    gap: var(--ws-space);
+    margin: 0;
+    font-weight: 600;
+    color: var(--ws-unfinalized);
+}
+
+.ws-finalize-waiting__text {
+    margin: calc(var(--ws-space) / 2) 0 var(--ws-space);
+    font-size: 0.8125rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.ws-finalize-waiting__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ws-space) calc(var(--ws-space) * 3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+    .ws-finalize-waiting__list li {
+        display: flex;
+        align-items: center;
+        min-height: var(--ws-touch-target);
+    }
+
+/* ---------- Phones: card rows ---------- */
+
+.ws-finalize-cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ws-space);
+}
+
+.ws-finalize-cards__all {
+    display: flex;
+    align-items: center;
+    min-height: var(--ws-touch-target);
+}
+
+.ws-finalize-card {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--ws-space);
+    padding: calc(var(--ws-space) * 1.5) calc(var(--ws-space) * 2);
+    padding-inline-start: var(--ws-space);
+    border-bottom: 1px solid var(--mud-palette-table-lines);
+}
+
+    .ws-finalize-card:last-child {
+        border-bottom: none;
+    }
+
+.ws-finalize-card__body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--ws-space);
+    min-width: 0;
+    padding-top: calc(var(--ws-space) * 1.25);
+}
+
+.ws-finalize-card__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ws-space);
+    font-size: 0.875rem;
+}
+
+    .ws-finalize-card__line .mud-chip {
+        margin: 0;
+    }
+
+.ws-finalize-card__title {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 959.98px) {
+    .ws-finalize-select {
+        flex-direction: column;
+        align-items: stretch;
+        margin-bottom: calc(var(--ws-space) * 2);
+    }
+
+    .ws-finalize-select__types.mud-toggle-group {
+        width: 100%;
+    }
+
+        .ws-finalize-select__types .mud-toggle-item {
+            flex: 1 1 0;
+            padding-inline: var(--ws-space);
+        }
+
+    .ws-finalize-select__fields {
+        flex-basis: auto;
+    }
+
+    .ws-finalize {
+        gap: calc(var(--ws-space) * 2);
+    }
+
+    /* The apply panel stays at the bottom of the screen, above the bottom navigation, while the cards scroll. */
+    .ws-finalize-apply {
+        position: sticky;
+        bottom: calc(var(--ws-bottom-nav-height) + env(safe-area-inset-bottom) + var(--ws-space));
+        z-index: var(--mud-zindex-appbar);
+        gap: calc(var(--ws-space) * 1.5);
+        padding: calc(var(--ws-space) * 2);
+        box-shadow: 0 -4px 16px color-mix(in srgb, var(--mud-palette-text-primary) 12%, transparent);
+    }
+
+    .ws-finalize-apply__title {
+        display: none;
+    }
+
+    .ws-finalize-apply__fields {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: calc(var(--ws-space) * 1.5);
+    }
+
+        .ws-finalize-apply__fields > .ws-finalize-apply__hint {
+            grid-column: 1 / -1;
+        }
+
+    .ws-finalize-card .mud-checkbox {
+        min-width: var(--ws-touch-target);
+        min-height: var(--ws-touch-target);
+    }
+}

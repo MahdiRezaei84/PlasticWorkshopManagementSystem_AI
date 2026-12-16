@@ -3,6 +3,7 @@
 @using Workshop.Application.Contracts.OutgoingLoad
 @using Workshop.Application.Contracts.Person
 @using Workshop.Application.Contracts.ProductType
+@using Workshop.Web.Components.Pages.Finalize
 @inject IOutgoingLoadApplication OutgoingLoadApplication
 @inject IPersonApplication PersonApplication
 @inject IProductTypeApplication ProductTypeApplication
@@ -17,11 +18,24 @@
    Add and edit open the medium sale modal through FormDialogLauncher (?create=1 / ?edit={id}, also from direct links,
    e.g. the "sale" badge of the wage ledger). Details opens the details panel (on phones: tapping a card).
    After an edit the row gets a soft color that fades away.
-   ?status=unfinalized (e.g. a link from a warning) opens the list filtered to the unfinalized sales. *@
+   ?status=unfinalized (e.g. a link from a warning) opens the list filtered to the unfinalized sales.
+   While some sales are unfinalized, "Finalize in batch" opens /finalize (for the chosen buyer, if one is chosen). *@
 <PageHeader Title="فروش"
             TotalCount="_totalCount"
             AddText="افزودن فروش"
-            OnAdd="OpenCreate" />
+            OnAdd="OpenCreate">
+    <SecondaryActions>
+        @if (_summary.UnfinalizedCount > 0)
+        {
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Warning"
+                       StartIcon="@Icons.Material.Rounded.DoneAll"
+                       Href="@FinalizeRoutes.Sales(_buyerId)">
+                نهایی‌کردن گروهی
+            </MudButton>
+        }
+    </SecondaryActions>
+</PageHeader>
 
 <FormDialogLauncher TDialog="OutgoingLoadFormDialog" Size="FormDialogSize.Medium" OnSaved="OnSaved" @ref="_launcher" />
 

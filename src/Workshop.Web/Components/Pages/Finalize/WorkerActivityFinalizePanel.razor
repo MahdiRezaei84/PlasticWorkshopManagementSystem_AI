@@ -1,0 +1,364 @@
+@using System.Globalization
+@using Workshop.Application.Contracts.WorkerActivity
+@using Workshop.Web.Components.Pages.WorkerActivity
+@inject IWorkerActivityApplication WorkerActivityApplication
+@inject UiNotifier Notifier
+
+@* Batch finalization of worker activities (PRD §8 Load Finalization + Worker Activity).
+   The unfinalized activities (of the chosen activity type and worker, when the page has these filters) come from
+   WorkerActivityApplication.Search; the user ticks some of them (or all), gives one rate (with a type filter it starts
+   with the type's default rate) and applies it with WorkerActivityApplication.Finalize. An activity without a weight gets its weight
+   on its own row. Wages of loads and sales always have the load's net weight; while the load has none they are listed
+   under the table with a link to the load. The amounts are calculated by the service. *@
+@if (_activities.Count == 0 && _activitiesWaitingForLoad.Count == 0)
+{
+    <div class="ws-list-surface">
+        <EmptyState Icon="@Icons.Material.Rounded.TaskAlt"
+                    Title="فعالیت نهایی‌نشده‌ای نمانده است."
+                    Text="@EmptyText" />
+    </div>
+}
+else
+{
+    <div class="ws-finalize">
+        <div class="ws-finalize__rows">
+            @if (_activities.Count > 0)
+            {
+                <MudHidden Breakpoint="Breakpoint.SmAndDown">
+                    <div class="ws-list-surface">
+                        <MudTable T="WorkerActivityViewModel"
+                                  Items="_activities"
+                                  MultiSelection="true"
+                                  SelectedItems="_selected"
+                                  SelectedItemsChanged="OnSelectionChanged"
+                                  SelectOnRowClick="false"
+                                  Breakpoint="Breakpoint.None"
+                                  RowClassFunc="RowClass"
+                                  Hover="true"
+                                  Elevation="0"
+                                  Class="ws-grid ws-finalize-table">
+                            <HeaderContent>
+                                <MudTh>تاریخ</MudTh>
+                                <MudTh>کارگر</MudTh>
+                                @if (ShowActivityType)
+                                {
+                                    <MudTh>نوع فعالیت</MudTh>
+                                }
+                                <MudTh>محصول</MudTh>
+                                <MudTh Class="ws-finalize-table__input">وزن</MudTh>
+                                <MudTh Class="ws-finalize-table__number">نرخ فعلی</MudTh>
+                                <MudTh>وضعیت</MudTh>
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd>
+                                    <span class="ws-tabular">@context.Date</span>
+                                    @if (!string.IsNullOrEmpty(SourceText(context)))
+                                    {
+                                        <span class="ws-finalize-source">@SourceText(context)</span>
+                                    }
+                                    <RowError Text="@RowError(context)" />
+                                </MudTd>
+                                <MudTd>@context.WorkerName</MudTd>
+                                @if (ShowActivityType)
+                                {
+                                    <MudTd>@context.ActivityTypeName</MudTd>
+                                }
+                                <MudTd>@(context.ProductTypeName ?? EmptyValueText)</MudTd>
+                                <MudTd Class="ws-finalize-table__input">@WeightCell(context)</MudTd>
+                                <MudTd Class="ws-finalize-table__number">
+                                    <MoneyText Value="context.RatePerKg" EmptyText="@EmptyValueText" />
+                                </MudTd>
+                                <MudTd>
+                                    <UnfinalizedReasonChip Reason="context.UnfinalizedReason.Value" />
+                                </MudTd>
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
+                </MudHidden>
+
+                <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
+                    <div class="ws-finalize-cards">
+                        <div class="ws-finalize-cards__all">
+                            <MudCheckBox T="bool" Value="IsAllSelected" ValueChanged="SelectAll" Color="Color.Primary" Label="@SelectAllText" />
+                        </div>
+                        <div class="ws-card-list__sheet">
+                            @foreach (var activity in _activities)
+                            {
+                                <div class="ws-finalize-card ws-list-card--unfinalized">
+                                    <MudCheckBox T="bool"
+                                                 Value="_selected.Contains(activity)"
+                                                 ValueChanged="value => Select(activity, value)"
+                                                 Color="Color.Primary"
+                                                 aria-label="@(SelectRowText + activity.WorkerName)" />
+                                    <div class="ws-finalize-card__body">
+                                        <div class="ws-finalize-card__line">
+                                            <span class="ws-finalize-card__title">@activity.WorkerName</span>
+                                            <span class="ws-tabular">@activity.Date</span>
+                                        </div>
+                                        @if (ShowActivityType)
+                                        {
+                                            <div class="ws-finalize-card__line">@activity.ActivityTypeName</div>
+                                        }
+                                        <div class="ws-finalize-card__line">
+                                            <UnfinalizedReasonChip Reason="activity.UnfinalizedReason.Value" />
+                                            @if (!string.IsNullOrEmpty(SourceText(activity)))
+                                            {
+                                                <span class="ws-finalize-source">@SourceText(activity)</span>
+                                            }
+                                        </div>
+                                        <RowError Text="@RowError(activity)" />
+                                        @WeightCell(activity)
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </MudHidden>
+            }
+
+            @if (_activitiesWaitingForLoad.Count > 0)
+            {
+                <FinalizeWaitingList Title="دستمزدهای منتظر وزن بار"
+                                     Text="وزن این دستمزدها همان وزن خالص بار یا فروششان است که هنوز وارد نشده. وزن را در خود بار وارد کنید؛ بعد اینجا نهایی می‌شوند.">
+                    @foreach (var activity in _activitiesWaitingForLoad)
+                    {
+                        <li>
+                            <MudLink Href="@LoadEditHref(activity)" Typo="Typo.body2">
+                                @activity.WorkerName، @SourceText(activity) تاریخ <span class="ws-tabular">@activity.Date</span>
+                            </MudLink>
+                        </li>
+                    }
+                </FinalizeWaitingList>
+            }
+        </div>
+
+        @if (_activities.Count > 0)
+        {
+            <FinalizeApplyPanel Title="نرخ دستمزد"
+                                SelectedCount="_selected.Count"
+                                IsApplying="_isApplying"
+                                OnApply="Apply">
+                <div data-ws-amount>
+                    <MudNumericField T="decimal?"
+                                     @bind-Value="_ratePerKg"
+                                     Label="نرخ هر کیلو"
+                                     Format="@NumberFormat"
+                                     Culture="@CultureInfo.InvariantCulture"
+                                     Variant="Variant.Outlined"
+                                     Adornment="Adornment.End"
+                                     AdornmentText="تومان"
+                                     HideSpinButtons="true"
+                                     InputMode="InputMode.numeric"
+                                     Immediate="true"
+                                     HelperText="@RateHelperText"
+                                     Error="HasError(nameof(FinalizeWorkerActivities.RatePerKg))"
+                                     ErrorText="@ErrorFor(nameof(FinalizeWorkerActivities.RatePerKg))" />
+                </div>
+                <p class="ws-finalize-apply__hint">
+                    <MudIcon Icon="@Icons.Material.Rounded.EditNote" Size="Size.Small" />
+                    مبلغ هر ردیف = وزن × نرخ. وزن ردیف‌هایی را که ندارند، در خود ردیف وارد کنید.
+                </p>
+            </FinalizeApplyPanel>
+        }
+    </div>
+}
+
+@code {
+    private const string KilogramUnit = "کیلو";
+    private const string EmptyValueText = "—";
+    private const string SelectAllText = "انتخاب همه";
+    private const string SelectRowText = "انتخاب فعالیت ";
+    private const string IncomingLoadSourceText = "دستمزد بار ورودی";
+    private const string SaleSourceText = "دستمزد فروش";
+    private const string NumberFormat = "N0";
+
+    // Empty = the activities of every activity type.
+    [Parameter]
+    public long? ActivityTypeId { get; set; }
+
+    // Empty = the activities of every worker.
+    [Parameter]
+    public long? WorkerId { get; set; }
+
+    // The default rate of the chosen activity type: the rate field starts with it (empty without a type filter).
+    [Parameter]
+    public decimal? DefaultRatePerKg { get; set; }
+
+    private bool _isLoaded;
+    private long? _loadedActivityTypeId;
+    private long? _loadedWorkerId;
+    private List<WorkerActivityViewModel> _activities = new List<WorkerActivityViewModel>();
+    private List<WorkerActivityViewModel> _activitiesWaitingForLoad = new List<WorkerActivityViewModel>();
+    private HashSet<WorkerActivityViewModel> _selected = new HashSet<WorkerActivityViewModel>();
+    private Dictionary<long, int?> _weights = new Dictionary<long, int?>();
+    private Dictionary<string, string> _errors = new Dictionary<string, string>();
+    private decimal? _ratePerKg;
+    private bool _isApplying;
+
+    private bool IsAllSelected => _activities.Count > 0 && _selected.Count == _activities.Count;
+
+    protected override void OnParametersSet()
+    {
+        if (_isLoaded && ActivityTypeId == _loadedActivityTypeId && WorkerId == _loadedWorkerId)
+            return;
+
+        if (!_isLoaded || ActivityTypeId != _loadedActivityTypeId)
+            _ratePerKg = DefaultRatePerKg;
+
+        _isLoaded = true;
+        _loadedActivityTypeId = ActivityTypeId;
+        _loadedWorkerId = WorkerId;
+        _errors = new Dictionary<string, string>();
+        LoadRows();
+    }
+
+    #region load
+    // The unfinalized activities (of the chosen type and worker, if any), oldest first. One page of the largest size is enough.
+    // Wages of loads and sales whose load has no net weight yet go to the list under the table.
+    private void LoadRows()
+    {
+        var activities = WorkerActivityApplication.Search(new WorkerActivitySearchModel
+        {
+            ActivityTypeId = ActivityTypeId,
+            WorkerId = WorkerId,
+            IsFinalized = false,
+            SortBy = WorkerActivitySearchModel.SortByDate,
+            PageSize = PagingDefaults.MaxPageSize,
+        }).Items;
+
+        _activitiesWaitingForLoad = activities.Where(x => !x.Weight.HasValue && IsFromLoad(x)).ToList();
+        _activities = activities.Except(_activitiesWaitingForLoad).ToList();
+        _selected = new HashSet<WorkerActivityViewModel>();
+        _weights = new Dictionary<long, int?>();
+    }
+    #endregion
+
+    #region selection
+    private void OnSelectionChanged(HashSet<WorkerActivityViewModel> selected) => _selected = selected;
+
+    private void SelectAll(bool isSelected)
+    {
+        _selected = isSelected ? new HashSet<WorkerActivityViewModel>(_activities) : new HashSet<WorkerActivityViewModel>();
+    }
+
+    private void Select(WorkerActivityViewModel activity, bool isSelected)
+    {
+        if (isSelected)
+            _selected.Add(activity);
+        else
+            _selected.Remove(activity);
+    }
+    #endregion
+
+    #region apply
+    // Sends every listed activity with its tick and its typed weight; the service checks them all and saves them together.
+    // After a successful round the finalized activities leave the table; on failure the errors appear on their rows.
+    private void Apply()
+    {
+        _isApplying = true;
+        var result = WorkerActivityApplication.Finalize(new FinalizeWorkerActivities
+        {
+            ActivityTypeId = ActivityTypeId,
+            WorkerId = WorkerId,
+            RatePerKg = _ratePerKg,
+            Activities = _activities.Select(x => new FinalizeWorkerActivityRow
+            {
+                ActivityId = x.Id,
+                IsSelected = _selected.Contains(x),
+                Weight = _weights.GetValueOrDefault(x.Id),
+            }).ToList(),
+        });
+        _isApplying = false;
+
+        _errors = result.FieldErrors;
+        Notifier.ShowResult(result);
+        if (result.IsSucceeded)
+            LoadRows();
+    }
+    #endregion
+
+    #region display
+    // Every row here is unfinalized: the amber bar (PRD §11.8).
+    private static string RowClass(WorkerActivityViewModel activity, int index) => "ws-row--unfinalized";
+
+    // Without a type filter the rows can be of several types, so every row shows its type.
+    private bool ShowActivityType => !ActivityTypeId.HasValue;
+
+    private string EmptyText
+    {
+        get
+        {
+            if (!ActivityTypeId.HasValue && !WorkerId.HasValue)
+                return "همهٔ فعالیت‌ها وزن و نرخ دارند.";
+
+            return "همهٔ فعالیت‌های این انتخاب وزن و نرخ دارند. نوع فعالیت یا کارگر دیگری را انتخاب کنید.";
+        }
+    }
+
+    private string RateHelperText
+    {
+        get
+        {
+            if (ShowActivityType)
+                return "این نرخ روی همهٔ ردیف‌های انتخاب‌شده اعمال می‌شود، از هر نوع فعالیتی که باشند.";
+
+            return "با نرخ پیش‌فرض این نوع فعالیت پر شده است.";
+        }
+    }
+
+    private static bool IsFromLoad(WorkerActivityViewModel activity)
+    {
+        return activity.IncomingLoadId.HasValue || activity.OutgoingLoadId.HasValue;
+    }
+
+    private static string SourceText(WorkerActivityViewModel activity)
+    {
+        if (activity.IncomingLoadId.HasValue)
+            return IncomingLoadSourceText;
+
+        return activity.OutgoingLoadId.HasValue ? SaleSourceText : null;
+    }
+
+    private static string LoadEditHref(WorkerActivityViewModel activity)
+    {
+        if (activity.IncomingLoadId.HasValue)
+            return NavigationMenu.IncomingLoads.EditHref(activity.IncomingLoadId.Value);
+
+        return NavigationMenu.Sales.EditHref(activity.OutgoingLoadId.Value);
+    }
+
+    private bool HasError(string fieldName) => _errors.ContainsKey(fieldName);
+
+    private string ErrorFor(string fieldName) => _errors.TryGetValue(fieldName, out var error) ? error : null;
+
+    private string RowError(WorkerActivityViewModel activity) => ErrorFor(FinalizeWorkerActivityRow.FieldName(activity.Id));
+
+    // The weight of one activity: shown when it is known, an input on its own row when it is missing.
+    private RenderFragment WeightCell(WorkerActivityViewModel activity) => @<text>
+        @if (activity.Weight.HasValue)
+        {
+            <MoneyText Value="activity.Weight" Unit="@KilogramUnit" />
+        }
+        else
+        {
+            <div data-ws-amount class="ws-finalize-row-input">
+                <MudNumericField T="int?"
+                                 Value="_weights.GetValueOrDefault(activity.Id)"
+                                 ValueChanged="value => _weights[activity.Id] = value"
+                                 Label="وزن"
+                                 Format="@NumberFormat"
+                                 Culture="@CultureInfo.InvariantCulture"
+                                 Variant="Variant.Outlined"
+                                 Margin="Margin.Dense"
+                                 Adornment="Adornment.End"
+                                 AdornmentText="@KilogramUnit"
+                                 HideSpinButtons="true"
+                                 InputMode="InputMode.numeric"
+                                 Immediate="true"
+                                 Error="HasError(FinalizeWorkerActivityRow.WeightFieldName(activity.Id))"
+                                 ErrorText="@ErrorFor(FinalizeWorkerActivityRow.WeightFieldName(activity.Id))" />
+            </div>
+        }
+    </text>;
+    #endregion
+}

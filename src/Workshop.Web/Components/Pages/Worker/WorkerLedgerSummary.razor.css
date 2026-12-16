@@ -76,6 +76,11 @@
     color: var(--ws-unfinalized);
 }
 
+    .ledger-summary__warning ::deep .ledger-summary__finalize {
+        font-weight: 600;
+        text-decoration: underline;
+    }
+
 @media (max-width: 959.98px) {
     .ledger-summary {
         margin-bottom: calc(var(--ws-space) * 2);

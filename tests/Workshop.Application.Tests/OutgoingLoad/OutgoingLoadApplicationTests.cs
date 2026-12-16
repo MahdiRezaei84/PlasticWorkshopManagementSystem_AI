@@ -806,16 +806,29 @@ namespace Workshop.Application.Tests.OutgoingLoad
         }
 
         [Fact]
-        public void Finalize_WithoutBuyerLossOrPrice_FailsWithFieldErrors()
+        public void Finalize_WithoutLossOrPrice_FailsWithFieldErrors()
         {
-            var command = Finalize(null, null, null, Row(CreateSale(Sale(1_000, null, null, null))));
-            command.PersonId = 0;
+            var result = _application.Finalize(Finalize(null, null, null, Row(CreateSale(Sale(1_000, null, null, null)))));
+
+            Assert.Equal(OutgoingLoadMessages.LossModeRequired, result.FieldErrors[nameof(FinalizeOutgoingLoads.LossMode)]);
+            Assert.Equal(OutgoingLoadMessages.PriceRequired, result.FieldErrors[nameof(FinalizeOutgoingLoads.PricePerKg)]);
+        }
+
+        [Fact]
+        public void Finalize_WithoutBuyer_TakesSalesOfEveryBuyer()
+        {
+            var firstId = CreateSale(Sale(1_000, null, null, null));
+            var otherCommand = Sale(2_000, null, null, null);
+            otherCommand.PersonId = _otherBuyerId;
+            var secondId = CreateSale(otherCommand);
+            var command = Finalize(WasteMode.None, null, 1_000m, Row(firstId), Row(secondId));
+            command.PersonId = null;
 
             var result = _application.Finalize(command);
 
-            Assert.Equal(OutgoingLoadMessages.BuyerRequired, result.FieldErrors[nameof(FinalizeOutgoingLoads.PersonId)]);
-            Assert.Equal(OutgoingLoadMessages.LossModeRequired, result.FieldErrors[nameof(FinalizeOutgoingLoads.LossMode)]);
-            Assert.Equal(OutgoingLoadMessages.PriceRequired, result.FieldErrors[nameof(FinalizeOutgoingLoads.PricePerKg)]);
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(1_000_000m, Item(firstId).TotalAmount);
+            Assert.Equal(2_000_000m, Item(secondId).TotalAmount);
         }
 
         [Fact]

@@ -89,7 +89,8 @@ namespace Workshop.Application
         #endregion
 
         #region finalize
-        // Batch finalization: one rate is applied to the selected unfinalized activities of one activity type (and worker).
+        // Batch finalization: one rate is applied to the selected unfinalized activities (the page may filter them by
+        // activity type and worker).
         // An activity without a weight takes the weight typed on its row. Amount = weight x rate, calculated here.
         // All rows are checked first; when any row is wrong nothing is saved. The activities are then saved together
         // with one SaveChanges. Activities of loads and sales are finalized the same way (their weight is the load's).

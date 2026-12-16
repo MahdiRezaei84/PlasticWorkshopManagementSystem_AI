@@ -1,0 +1,14 @@
+@* The error of one row of the finalization page (e.g. "this load is already finalized"), shown on the row itself
+   in red, like a field error (PRD §9). Nothing is drawn while the row has no error. *@
+@if (!string.IsNullOrEmpty(Text))
+{
+    <span class="ws-finalize-row-error" role="alert">
+        <MudIcon Icon="@Icons.Material.Rounded.ErrorOutline" Size="Size.Small" />
+        @Text
+    </span>
+}
+
+@code {
+    [Parameter]
+    public string Text { get; set; }
+}

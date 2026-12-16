@@ -139,17 +139,14 @@ namespace Workshop.Application
         #endregion
 
         #region finalize
-        // Batch finalization: the supplier, the waste and the price are required, at least one load must be selected,
-        // and every selected load must be a not deleted, still unfinalized load of that supplier with a net weight
-        // (a load without a net weight is finalized by editing it). loads = the selected loads found in the database.
-        // Every row is checked, so the page can show all wrong rows at once.
+        // Batch finalization: the waste and the price are required, at least one load must be selected, and every selected
+        // load must be a not deleted, still unfinalized load with a net weight (a load without a net weight is finalized by
+        // editing it). When the page has a supplier filter, every load must also be of that supplier.
+        // loads = the selected loads found in the database. Every row is checked, so the page can show all wrong rows at once.
         public static OperationResult ValidateFinalize(FinalizeIncomingLoads command, List<FinalizeIncomingLoadRow> selectedRows,
             List<IncomingLoad> loads)
         {
             var operation = new OperationResult();
-
-            if (command.PersonId == 0)
-                operation.AddFieldError(nameof(FinalizeIncomingLoads.PersonId), IncomingLoadMessages.SupplierRequired);
 
             if (!command.WasteMode.HasValue)
                 operation.AddFieldError(nameof(FinalizeIncomingLoads.WasteMode), IncomingLoadMessages.WasteModeRequired);
@@ -177,7 +174,7 @@ namespace Workshop.Application
 
             if (load == null)
                 operation.AddFieldError(fieldName, IncomingLoadMessages.LoadNotFound);
-            else if (load.PersonId != command.PersonId)
+            else if (command.PersonId.HasValue && load.PersonId != command.PersonId.Value)
                 operation.AddFieldError(fieldName, IncomingLoadMessages.LoadOfAnotherSupplier);
             else if (load.IsFinalized())
                 operation.AddFieldError(fieldName, IncomingLoadMessages.LoadAlreadyFinalized);

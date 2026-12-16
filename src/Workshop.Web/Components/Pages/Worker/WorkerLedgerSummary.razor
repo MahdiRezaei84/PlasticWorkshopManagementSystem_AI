@@ -1,8 +1,9 @@
 @using _01_WorkshopQuery.Contracts.Worker
+@using Workshop.Web.Components.Pages.Finalize
 
 @* Top of the wage ledger (PRD §8 Statements): the worker's current balance, like the closing line of the paper notebook.
    The direction is a word and a color, never a minus sign. While some activities have no wage yet, an amber note says
-   the balance is not final (they count as zero). *@
+   the balance is not final (they count as zero) and links to /finalize for this worker. *@
 <section class="@CssClass" aria-label="مانده حساب">
     <div class="ledger-summary__balance">
         <span class="ledger-summary__direction">@DirectionText</span>
@@ -20,7 +21,11 @@
     {
         <p class="ledger-summary__warning" role="status">
             <MudIcon Icon="@Icons.Material.Rounded.PendingActions" Size="Size.Small" />
-            مانده نهایی نیست: دستمزد بعضی فعالیت‌ها هنوز معلوم نیست و صفر حساب شده است. ردیف‌های کهربایی را تکمیل کنید.
+            <span>
+                مانده نهایی نیست: دستمزد بعضی فعالیت‌ها هنوز معلوم نیست و صفر حساب شده است. ردیف‌های کهربایی را تکمیل کنید،
+                یا همه را یک‌جا
+                <MudLink Href="@FinalizeRoutes.WorkerActivities(Ledger.WorkerId)" Color="Color.Warning" Class="ledger-summary__finalize">نهایی کنید</MudLink>.
+            </span>
         </p>
     }
 </section>

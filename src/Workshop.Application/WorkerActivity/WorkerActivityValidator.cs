@@ -107,19 +107,16 @@ namespace Workshop.Application
         #endregion
 
         #region finalize
-        // Batch finalization: the activity type and a positive rate are required and at least one activity must be selected.
-        // Every selected activity must be a not deleted, still unfinalized activity of that type (and of the chosen worker,
-        // when one is chosen). An activity without a weight needs a positive weight on its row, unless it belongs to a load
-        // or a sale: its weight is the load's net weight, which is entered on the load itself.
+        // Batch finalization: a positive rate is required and at least one activity must be selected. Every selected
+        // activity must be a not deleted, still unfinalized activity (of the chosen type and the chosen worker, when the
+        // page has these filters). An activity without a weight needs a positive weight on its row, unless it belongs to a
+        // load or a sale: its weight is the load's net weight, which is entered on the load itself.
         // activities = the selected activities found in the database. Every row is checked, so the page can show all
         // wrong rows at once.
         public static OperationResult ValidateFinalize(FinalizeWorkerActivities command,
             List<FinalizeWorkerActivityRow> selectedRows, List<WorkerActivity> activities)
         {
             var operation = new OperationResult();
-
-            if (command.ActivityTypeId == 0)
-                operation.AddFieldError(nameof(FinalizeWorkerActivities.ActivityTypeId), WorkerActivityMessages.ActivityTypeRequired);
 
             if (!command.RatePerKg.HasValue)
                 operation.AddFieldError(nameof(FinalizeWorkerActivities.RatePerKg), WorkerActivityMessages.RateRequired);
@@ -142,7 +139,7 @@ namespace Workshop.Application
 
             if (activity == null)
                 operation.AddFieldError(fieldName, WorkerActivityMessages.ActivityNotFound);
-            else if (activity.ActivityTypeId != command.ActivityTypeId)
+            else if (command.ActivityTypeId.HasValue && activity.ActivityTypeId != command.ActivityTypeId.Value)
                 operation.AddFieldError(fieldName, WorkerActivityMessages.ActivityOfAnotherType);
             else if (command.WorkerId.HasValue && activity.WorkerId != command.WorkerId.Value)
                 operation.AddFieldError(fieldName, WorkerActivityMessages.ActivityOfAnotherWorker);

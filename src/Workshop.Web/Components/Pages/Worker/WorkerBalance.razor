@@ -1,22 +1,23 @@
 @using _01_WorkshopQuery.Contracts.Worker
+@using Workshop.Web.Components.Pages.Finalize
 
 @* A worker's balance in the workers list: label and color (no minus sign), plus an amber "not final" marker while
-   some of the worker's activities have no wage yet (they count as zero). *@
+   some of the worker's activities have no wage yet (they count as zero). The marker links to /finalize for that worker. *@
 <span class="worker-balance">
     <BalanceText Amount="Item.Balance.Amount" IsOwedToUs="Item.Balance.IsOwedToUs" />
     @if (Item.HasUnfinalizedActivities)
     {
         <MudTooltip Text="@NotFinalHint">
-            <span class="worker-balance__not-final" tabindex="0" aria-label="@NotFinalHint">
+            <a class="worker-balance__not-final" href="@FinalizeRoutes.WorkerActivities(Item.Id)" aria-label="@NotFinalHint" @onclick:stopPropagation="true">
                 <MudIcon Icon="@Icons.Material.Rounded.PendingActions" Size="Size.Small" />
                 نهایی نیست
-            </span>
+            </a>
         </MudTooltip>
     }
 </span>
 
 @code {
-    private const string NotFinalHint = "دستمزد بعضی فعالیت‌ها هنوز معلوم نیست و صفر حساب شده است.";
+    private const string NotFinalHint = "دستمزد بعضی فعالیت‌ها هنوز معلوم نیست و صفر حساب شده است. برای نهایی‌کردن گروهی کلیک کنید.";
 
     [Parameter]
     public WorkerQueryModel Item { get; set; }

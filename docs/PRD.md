@@ -421,8 +421,8 @@ All lists (incoming loads, sales, payments and receipts, expenses, activities an
 
 ### Load Finalization
 
-- Choose a type (incoming load, sale or worker activity) and a person, and show the unfinalized loads.
-- **Worker activity:** choose an activity type (and optionally a worker), show the unfinalized activities, and apply one rate to all or selected activities; a missing weight is entered on each row of the same page. Each amount is recalculated as weight × rate.
+- Choose a type (incoming load, sale or worker activity); all unfinalized loads of that type are shown. The person (supplier or buyer) is an optional filter; without it every row shows its person.
+- **Worker activity:** all unfinalized activities are shown; the activity type and the worker are optional filters. Apply one rate to all or selected activities (pre-filled with the type's default rate only when a type is chosen); a missing weight is entered on each row of the same page. Each amount is recalculated as weight × rate.
 - Apply waste and price to all or selected loads (e.g. 3 loads at one price, 5 at another). Manual waste in kg is per load.
 - Single finalization from the load's edit modal is also possible.
 

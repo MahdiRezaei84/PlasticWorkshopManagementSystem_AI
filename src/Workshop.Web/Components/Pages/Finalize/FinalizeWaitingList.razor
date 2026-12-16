@@ -1,0 +1,25 @@
+@* Rows that cannot be finalized on this page yet, under the table: loads or sales without a net weight, and wages whose
+   load has no net weight. The net weight is entered on the load itself, so each row links to its edit modal.
+   They are kept out of the table so "select all" never picks a row that the service would refuse. *@
+<section class="ws-finalize-waiting" aria-label="@Title">
+    <p class="ws-finalize-waiting__title">
+        <MudIcon Icon="@Icons.Material.Rounded.Scale" Size="Size.Small" />
+        <span>@Title</span>
+    </p>
+    <p class="ws-finalize-waiting__text">@Text</p>
+    <ul class="ws-finalize-waiting__list">
+        @ChildContent
+    </ul>
+</section>
+
+@code {
+    [Parameter]
+    public string Title { get; set; }
+
+    [Parameter]
+    public string Text { get; set; }
+
+    // One <li> per row, each with a link to the load's edit modal.
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+}

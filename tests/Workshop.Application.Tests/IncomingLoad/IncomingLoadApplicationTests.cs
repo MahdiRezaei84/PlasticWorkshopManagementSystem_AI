@@ -1012,17 +1012,31 @@ namespace Workshop.Application.Tests.IncomingLoad
         }
 
         [Fact]
-        public void Finalize_WithoutSupplierWasteOrPrice_FailsWithFieldErrors()
+        public void Finalize_WithoutWasteOrPrice_FailsWithFieldErrors()
         {
             var loadId = CreateLoad(Load(1_000, null, null, null));
-            var command = Finalize(null, null, null, Row(loadId));
-            command.PersonId = 0;
+
+            var result = _application.Finalize(Finalize(null, null, null, Row(loadId)));
+
+            Assert.Equal(IncomingLoadMessages.WasteModeRequired, result.FieldErrors[nameof(FinalizeIncomingLoads.WasteMode)]);
+            Assert.Equal(IncomingLoadMessages.PriceRequired, result.FieldErrors[nameof(FinalizeIncomingLoads.PricePerKg)]);
+        }
+
+        [Fact]
+        public void Finalize_WithoutSupplier_TakesLoadsOfEverySupplier()
+        {
+            var firstId = CreateLoad(Load(1_000, null, null, null));
+            var otherCommand = Load(2_000, null, null, null);
+            otherCommand.PersonId = _otherSupplierId;
+            var secondId = CreateLoad(otherCommand);
+            var command = Finalize(WasteMode.None, null, 1_000m, Row(firstId), Row(secondId));
+            command.PersonId = null;
 
             var result = _application.Finalize(command);
 
-            Assert.Equal(IncomingLoadMessages.SupplierRequired, result.FieldErrors[nameof(FinalizeIncomingLoads.PersonId)]);
-            Assert.Equal(IncomingLoadMessages.WasteModeRequired, result.FieldErrors[nameof(FinalizeIncomingLoads.WasteMode)]);
-            Assert.Equal(IncomingLoadMessages.PriceRequired, result.FieldErrors[nameof(FinalizeIncomingLoads.PricePerKg)]);
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(1_000_000m, Item(firstId).TotalAmount);
+            Assert.Equal(2_000_000m, Item(secondId).TotalAmount);
         }
 
         [Theory]

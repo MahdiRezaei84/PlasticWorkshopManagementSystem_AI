@@ -1,0 +1,329 @@
+@using System.Globalization
+@using Workshop.Application.Contracts.IncomingLoad
+@using Workshop.Web.Components.Pages.IncomingLoad
+@inject IIncomingLoadApplication IncomingLoadApplication
+@inject UiNotifier Notifier
+
+@* Batch finalization of incoming loads (PRD §8 Load Finalization): every unfinalized load, or only one supplier's
+   when the page has a supplier filter. The unfinalized loads come from IncomingLoadApplication.Search; the user ticks some of them (or all), chooses the
+   waste and the price and applies them with IncomingLoadApplication.Finalize. With manual waste each row gets its own
+   kilograms. Different prices = several rounds: the finalized loads leave the table after each round.
+   Every number is calculated by the service; this panel only collects the values and shows the result. *@
+@if (_loads.Count == 0 && _loadsWithoutWeight.Count == 0)
+{
+    <div class="ws-list-surface">
+        <EmptyState Icon="@Icons.Material.Rounded.TaskAlt"
+                    Title="بار نهایی‌نشده‌ای نمانده است."
+                    Text="@EmptyText" />
+    </div>
+}
+else
+{
+    <div class="ws-finalize">
+        <div class="ws-finalize__rows">
+            @if (_loads.Count > 0)
+            {
+                <MudHidden Breakpoint="Breakpoint.SmAndDown">
+                    <div class="ws-list-surface">
+                        <MudTable T="IncomingLoadViewModel"
+                                  Items="_loads"
+                                  MultiSelection="true"
+                                  SelectedItems="_selected"
+                                  SelectedItemsChanged="OnSelectionChanged"
+                                  SelectOnRowClick="false"
+                                  Breakpoint="Breakpoint.None"
+                                  RowClassFunc="RowClass"
+                                  Hover="true"
+                                  Elevation="0"
+                                  Class="ws-grid ws-finalize-table">
+                            <HeaderContent>
+                                <MudTh>تاریخ</MudTh>
+                                @if (ShowPerson)
+                                {
+                                    <MudTh>تأمین‌کننده</MudTh>
+                                }
+                                <MudTh Class="ws-finalize-table__number">وزن خالص</MudTh>
+                                <MudTh Class="ws-finalize-table__number">ضایعات فعلی</MudTh>
+                                <MudTh Class="ws-finalize-table__number">قیمت فعلی</MudTh>
+                                <MudTh>وضعیت</MudTh>
+                                @if (_wasteMode == WasteMode.Manual)
+                                {
+                                    <MudTh Class="ws-finalize-table__input">ضایعات (کیلو)</MudTh>
+                                }
+                            </HeaderContent>
+                            <RowTemplate>
+                                <MudTd Class="ws-tabular">
+                                    @context.Date
+                                    <RowError Text="@RowError(context)" />
+                                </MudTd>
+                                @if (ShowPerson)
+                                {
+                                    <MudTd>@context.PersonName</MudTd>
+                                }
+                                <MudTd Class="ws-finalize-table__number">
+                                    <MoneyText Value="context.NetWeight" Unit="@KilogramUnit" EmptyText="@EmptyValueText" />
+                                </MudTd>
+                                <MudTd Class="ws-finalize-table__number">
+                                    <IncomingLoadWaste Item="context" />
+                                </MudTd>
+                                <MudTd Class="ws-finalize-table__number">
+                                    <MoneyText Value="context.PricePerKg" EmptyText="@EmptyValueText" />
+                                </MudTd>
+                                <MudTd>
+                                    <IncomingLoadStatus Item="context" />
+                                </MudTd>
+                                @if (_wasteMode == WasteMode.Manual)
+                                {
+                                    <MudTd Class="ws-finalize-table__input">
+                                        @WasteKilogramsField(context)
+                                    </MudTd>
+                                }
+                            </RowTemplate>
+                        </MudTable>
+                    </div>
+                </MudHidden>
+
+                <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
+                    <div class="ws-finalize-cards">
+                        <div class="ws-finalize-cards__all">
+                            <MudCheckBox T="bool" Value="IsAllSelected" ValueChanged="SelectAll" Color="Color.Primary" Label="@SelectAllText" />
+                        </div>
+                        <div class="ws-card-list__sheet">
+                            @foreach (var load in _loads)
+                            {
+                                <div class="ws-finalize-card ws-list-card--unfinalized">
+                                    <MudCheckBox T="bool"
+                                                 Value="_selected.Contains(load)"
+                                                 ValueChanged="value => Select(load, value)"
+                                                 Color="Color.Primary"
+                                                 aria-label="@(SelectRowText + load.Date)" />
+                                    <div class="ws-finalize-card__body">
+                                        <div class="ws-finalize-card__line">
+                                            <span class="ws-tabular ws-finalize-card__title">@load.Date</span>
+                                            <MoneyText Value="load.NetWeight" Unit="@KilogramUnit" EmptyText="@EmptyValueText" />
+                                        </div>
+                                        @if (ShowPerson)
+                                        {
+                                            <div class="ws-finalize-card__line">@load.PersonName</div>
+                                        }
+                                        <div class="ws-finalize-card__line">
+                                            <IncomingLoadStatus Item="load" />
+                                            <MoneyText Value="load.PricePerKg" EmptyText="@EmptyValueText" />
+                                        </div>
+                                        <RowError Text="@RowError(load)" />
+                                        @if (_wasteMode == WasteMode.Manual)
+                                        {
+                                            @WasteKilogramsField(load)
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </MudHidden>
+            }
+
+            @if (_loadsWithoutWeight.Count > 0)
+            {
+                <FinalizeWaitingList Title="بارهای بدون وزن خالص"
+                                     Text="این بارها هنوز وزن خالص ندارند. اول وزنشان را در خود بار وارد کنید؛ بعد اینجا نهایی می‌شوند.">
+                    @foreach (var load in _loadsWithoutWeight)
+                    {
+                        <li>
+                            <MudLink Href="@NavigationMenu.IncomingLoads.EditHref(load.Id)" Typo="Typo.body2">
+                                بار @WaitingPersonText(load) تاریخ <span class="ws-tabular">@load.Date</span>
+                            </MudLink>
+                        </li>
+                    }
+                </FinalizeWaitingList>
+            }
+        </div>
+
+        @if (_loads.Count > 0)
+        {
+            <FinalizeApplyPanel Title="ضایعات و قیمت"
+                                SelectedCount="_selected.Count"
+                                IsApplying="_isApplying"
+                                OnApply="Apply">
+                <FinalizeWasteFields Mode="_wasteMode"
+                                     ModeChanged="OnWasteModeChanged"
+                                     @bind-Percent="_wastePercent"
+                                     ModeLabel="کسر ضایعات"
+                                     PercentLabel="درصد ضایعات"
+                                     ManualHint="کیلوی ضایعات هر بار را در ردیف خودش وارد کنید."
+                                     ModeError="@ErrorFor(nameof(FinalizeIncomingLoads.WasteMode))"
+                                     PercentError="@ErrorFor(nameof(FinalizeIncomingLoads.WasteValue))" />
+                <div data-ws-amount>
+                    <MudNumericField T="decimal?"
+                                     @bind-Value="_pricePerKg"
+                                     Label="قیمت هر کیلو"
+                                     Format="@NumberFormat"
+                                     Culture="@CultureInfo.InvariantCulture"
+                                     Variant="Variant.Outlined"
+                                     Adornment="Adornment.End"
+                                     AdornmentText="تومان"
+                                     HideSpinButtons="true"
+                                     InputMode="InputMode.numeric"
+                                     Immediate="true"
+                                     Error="HasError(nameof(FinalizeIncomingLoads.PricePerKg))"
+                                     ErrorText="@ErrorFor(nameof(FinalizeIncomingLoads.PricePerKg))" />
+                </div>
+            </FinalizeApplyPanel>
+        }
+    </div>
+}
+
+@code {
+    private const string KilogramUnit = "کیلو";
+    private const string EmptyValueText = "—";
+    private const string SelectAllText = "انتخاب همه";
+    private const string SelectRowText = "انتخاب بار ";
+    private const string NumberFormat = "N0";
+
+    // The supplier filter of the page; empty = the unfinalized loads of every supplier.
+    [Parameter]
+    public long? PersonId { get; set; }
+
+    private bool _isLoaded;
+    private long? _loadedPersonId;
+    private List<IncomingLoadViewModel> _loads = new List<IncomingLoadViewModel>();
+    private List<IncomingLoadViewModel> _loadsWithoutWeight = new List<IncomingLoadViewModel>();
+    private HashSet<IncomingLoadViewModel> _selected = new HashSet<IncomingLoadViewModel>();
+    private Dictionary<long, decimal?> _wasteKilograms = new Dictionary<long, decimal?>();
+    private Dictionary<string, string> _errors = new Dictionary<string, string>();
+    private WasteMode? _wasteMode;
+    private decimal? _wastePercent;
+    private decimal? _pricePerKg;
+    private bool _isApplying;
+
+    private bool IsAllSelected => _loads.Count > 0 && _selected.Count == _loads.Count;
+
+    protected override void OnParametersSet()
+    {
+        if (_isLoaded && PersonId == _loadedPersonId)
+            return;
+
+        _isLoaded = true;
+        _loadedPersonId = PersonId;
+        _errors = new Dictionary<string, string>();
+        LoadRows();
+    }
+
+    #region load
+    // The unfinalized loads (of the chosen supplier, if any), oldest first (the order of the paper notebook). The workshop
+    // has only a few unfinalized loads at a time, so one page of the largest size is enough. Loads without a net weight go to the list under the table.
+    private void LoadRows()
+    {
+        var loads = IncomingLoadApplication.Search(new IncomingLoadSearchModel
+        {
+            PersonId = PersonId,
+            IsFinalized = false,
+            SortBy = IncomingLoadSearchModel.SortByDate,
+            PageSize = PagingDefaults.MaxPageSize,
+        }).Items;
+
+        _loads = loads.Where(x => x.NetWeight.HasValue).ToList();
+        _loadsWithoutWeight = loads.Where(x => !x.NetWeight.HasValue).ToList();
+        _selected = new HashSet<IncomingLoadViewModel>();
+        _wasteKilograms = new Dictionary<long, decimal?>();
+    }
+    #endregion
+
+    #region selection
+    private void OnSelectionChanged(HashSet<IncomingLoadViewModel> selected) => _selected = selected;
+
+    private void SelectAll(bool isSelected)
+    {
+        _selected = isSelected ? new HashSet<IncomingLoadViewModel>(_loads) : new HashSet<IncomingLoadViewModel>();
+    }
+
+    private void Select(IncomingLoadViewModel load, bool isSelected)
+    {
+        if (isSelected)
+            _selected.Add(load);
+        else
+            _selected.Remove(load);
+    }
+    #endregion
+
+    #region apply
+    // Sends every listed load with its tick and its own kilograms; the service checks them all and saves them together.
+    // After a successful round the finalized loads leave the table; on failure the errors appear on their rows.
+    private void Apply()
+    {
+        _isApplying = true;
+        var result = IncomingLoadApplication.Finalize(new FinalizeIncomingLoads
+        {
+            PersonId = PersonId,
+            WasteMode = _wasteMode,
+            WasteValue = _wastePercent,
+            PricePerKg = _pricePerKg,
+            Loads = _loads.Select(x => new FinalizeIncomingLoadRow
+            {
+                LoadId = x.Id,
+                IsSelected = _selected.Contains(x),
+                WasteKilograms = _wasteKilograms.GetValueOrDefault(x.Id),
+            }).ToList(),
+        });
+        _isApplying = false;
+
+        _errors = result.FieldErrors;
+        Notifier.ShowResult(result);
+        if (result.IsSucceeded)
+            LoadRows();
+    }
+
+    // A new mode starts with an empty percent, so kilograms are never read as a percent.
+    private void OnWasteModeChanged(WasteMode? wasteMode)
+    {
+        _wasteMode = wasteMode;
+        _wastePercent = null;
+    }
+    #endregion
+
+    #region display
+    // Every row here is unfinalized: the amber bar (PRD §11.8).
+    private static string RowClass(IncomingLoadViewModel load, int index) => "ws-row--unfinalized";
+
+    // Without a supplier filter the rows are of several suppliers, so every row shows its supplier.
+    private bool ShowPerson => !PersonId.HasValue;
+
+    private string EmptyText
+    {
+        get
+        {
+            if (ShowPerson)
+                return "همهٔ بارها وزن، ضایعات و قیمت دارند.";
+
+            return "همهٔ بارهای این تأمین‌کننده وزن، ضایعات و قیمت دارند. تأمین‌کنندهٔ دیگری را انتخاب کنید.";
+        }
+    }
+
+    private string WaitingPersonText(IncomingLoadViewModel load) => ShowPerson ? "از " + load.PersonName : null;
+
+    private bool HasError(string fieldName) => _errors.ContainsKey(fieldName);
+
+    private string ErrorFor(string fieldName) => _errors.TryGetValue(fieldName, out var error) ? error : null;
+
+    private string RowError(IncomingLoadViewModel load) => ErrorFor(FinalizeIncomingLoadRow.FieldName(load.Id));
+
+    // The manual waste of one load, in its own row (table cell on desktop, inside the card on phones).
+    private RenderFragment WasteKilogramsField(IncomingLoadViewModel load) => @<div data-ws-amount class="ws-finalize-row-input">
+        <MudNumericField T="decimal?"
+                         Value="_wasteKilograms.GetValueOrDefault(load.Id)"
+                         ValueChanged="value => _wasteKilograms[load.Id] = value"
+                         Label="ضایعات"
+                         Format="@NumberFormat"
+                         Culture="@CultureInfo.InvariantCulture"
+                         Variant="Variant.Outlined"
+                         Margin="Margin.Dense"
+                         Adornment="Adornment.End"
+                         AdornmentText="@KilogramUnit"
+                         HideSpinButtons="true"
+                         InputMode="InputMode.numeric"
+                         Immediate="true"
+                         Error="HasError(FinalizeIncomingLoadRow.WasteKilogramsFieldName(load.Id))"
+                         ErrorText="@ErrorFor(FinalizeIncomingLoadRow.WasteKilogramsFieldName(load.Id))" />
+    </div>;
+    #endregion
+}

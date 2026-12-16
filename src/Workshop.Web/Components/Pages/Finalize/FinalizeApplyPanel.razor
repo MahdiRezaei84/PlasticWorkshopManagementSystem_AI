@@ -1,0 +1,58 @@
+@* The "apply" panel of the finalization page (PRD §8 Load Finalization): the values given to the selected rows
+   (waste and price, or the rate) and the "Apply to selected" button with the number of selected rows.
+   Desktop: a card that stays in view beside the table. Phones: fixed at the bottom of the screen (see css/finalize.css).
+   The button stays enabled with nothing selected, so the service can say "no row selected" (PRD §9). *@
+<aside class="ws-finalize-apply" aria-label="@Title">
+    <MudText Typo="Typo.subtitle1" Class="ws-finalize-apply__title">@Title</MudText>
+    <div class="ws-finalize-apply__fields">
+        @ChildContent
+    </div>
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               StartIcon="@Icons.Material.Rounded.DoneAll"
+               FullWidth="true"
+               Disabled="IsApplying"
+               Class="ws-finalize-apply__button"
+               OnClick="OnApply">
+        @if (IsApplying)
+        {
+            <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+        }
+        else
+        {
+            @ButtonText
+        }
+    </MudButton>
+</aside>
+
+@code {
+    private const string NothingSelectedText = "اعمال روی انتخاب‌شده‌ها";
+    private const string ApplyTextStart = "اعمال روی ";
+    private const string ApplyTextEnd = " مورد انتخاب‌شده";
+
+    [Parameter]
+    public string Title { get; set; }
+
+    [Parameter]
+    public RenderFragment ChildContent { get; set; }
+
+    [Parameter]
+    public int SelectedCount { get; set; }
+
+    [Parameter]
+    public bool IsApplying { get; set; }
+
+    [Parameter]
+    public EventCallback OnApply { get; set; }
+
+    private string ButtonText
+    {
+        get
+        {
+            if (SelectedCount == 0)
+                return NothingSelectedText;
+
+            return ApplyTextStart + PersianNumber.Format(SelectedCount) + ApplyTextEnd;
+        }
+    }
+}

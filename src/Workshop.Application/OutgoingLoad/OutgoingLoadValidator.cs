@@ -123,17 +123,14 @@ namespace Workshop.Application
         #endregion
 
         #region finalize
-        // Batch finalization: the buyer, the loss and the price are required, at least one sale must be selected,
-        // and every selected sale must be a not deleted, still unfinalized sale of that buyer with a net weight
-        // (a sale without a net weight is finalized by editing it). sales = the selected sales found in the database.
-        // Every row is checked, so the page can show all wrong rows at once.
+        // Batch finalization: the loss and the price are required, at least one sale must be selected, and every selected
+        // sale must be a not deleted, still unfinalized sale with a net weight (a sale without a net weight is finalized by
+        // editing it). When the page has a buyer filter, every sale must also be of that buyer.
+        // sales = the selected sales found in the database. Every row is checked, so the page can show all wrong rows at once.
         public static OperationResult ValidateFinalize(FinalizeOutgoingLoads command, List<FinalizeOutgoingLoadRow> selectedRows,
             List<OutgoingLoad> sales)
         {
             var operation = new OperationResult();
-
-            if (command.PersonId == 0)
-                operation.AddFieldError(nameof(FinalizeOutgoingLoads.PersonId), OutgoingLoadMessages.BuyerRequired);
 
             if (!command.LossMode.HasValue)
                 operation.AddFieldError(nameof(FinalizeOutgoingLoads.LossMode), OutgoingLoadMessages.LossModeRequired);
@@ -161,7 +158,7 @@ namespace Workshop.Application
 
             if (sale == null)
                 operation.AddFieldError(fieldName, OutgoingLoadMessages.SaleNotFound);
-            else if (sale.PersonId != command.PersonId)
+            else if (command.PersonId.HasValue && sale.PersonId != command.PersonId.Value)
                 operation.AddFieldError(fieldName, OutgoingLoadMessages.SaleOfAnotherBuyer);
             else if (sale.IsFinalized())
                 operation.AddFieldError(fieldName, OutgoingLoadMessages.SaleAlreadyFinalized);

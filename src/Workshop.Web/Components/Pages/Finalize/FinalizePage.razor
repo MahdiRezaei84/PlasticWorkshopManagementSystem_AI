@@ -1,0 +1,210 @@
+@page "/finalize"
+@using Workshop.Application.Contracts.ActivityType
+@using Workshop.Application.Contracts.Person
+@inject IPersonApplication PersonApplication
+@inject IActivityTypeApplication ActivityTypeApplication
+@inject NavigationManager Navigation
+
+<PageTitle>نهایی‌کردن گروهی</PageTitle>
+
+@* Load finalization (PRD §8 Load Finalization, §10 /finalize): not in the menu, opened from the warnings of the incoming
+   loads, sales, workers and wage ledger pages. First the type (incoming loads, sales or worker activities); the panel
+   below then lists everything of that type that is still unfinalized and applies the values to the selected rows.
+   The person (loads, sales) or the activity type and the worker (activities) are optional filters of that list.
+   The selection lives in the URL (?type=incoming&personId=5), so links preselect it and Back / refresh keep it:
+   changing a choice only rewrites the URL, and the page reads its state back from it. *@
+<PageHeader Title="نهایی‌کردن گروهی" ShowCount="false" />
+
+<section class="ws-finalize-select" aria-label="انتخاب">
+    <MudToggleGroup T="string"
+                    Value="@Type"
+                    ValueChanged="OnTypeChanged"
+                    Color="Color.Primary"
+                    CheckMark="false"
+                    FixedContent="true"
+                    Class="ws-finalize-select__types">
+        <MudToggleItem Value="@FinalizeRoutes.IncomingLoadsType">
+            <MudIcon Icon="@Icons.Material.Rounded.MoveToInbox" Size="Size.Small" />
+            <span>بار ورودی</span>
+        </MudToggleItem>
+        <MudToggleItem Value="@FinalizeRoutes.SalesType">
+            <MudIcon Icon="@Icons.Material.Rounded.LocalShipping" Size="Size.Small" />
+            <span>فروش</span>
+        </MudToggleItem>
+        <MudToggleItem Value="@FinalizeRoutes.WorkerActivitiesType">
+            <MudIcon Icon="@Icons.Material.Rounded.Engineering" Size="Size.Small" />
+            <span>دستمزد کارگر</span>
+        </MudToggleItem>
+    </MudToggleGroup>
+
+    <div class="ws-finalize-select__fields">
+        @if (Type == FinalizeRoutes.WorkerActivitiesType)
+        {
+            <MudSelect T="long?"
+                       Value="ActivityTypeIdQuery"
+                       ValueChanged="OnActivityTypeChanged"
+                       ToStringFunc="ActivityTypeName"
+                       Label="نوع فعالیت"
+                       Placeholder="همهٔ انواع"
+                       AdornmentIcon="@Icons.Material.Rounded.Category"
+                       Variant="Variant.Outlined"
+                       Clearable="true">
+                @foreach (var activityType in _activityTypes)
+                {
+                    <MudSelectItem T="long?" Value="activityType.Id">@activityType.Name</MudSelectItem>
+                }
+            </MudSelect>
+            <MudAutocomplete T="long?"
+                             Value="WorkerIdQuery"
+                             ValueChanged="OnWorkerChanged"
+                             SearchFunc="(text, token) => DropdownSearch.Search(_workers, text, x => x.FullName, x => (long?)x.Id)"
+                             ToStringFunc="WorkerName"
+                             Label="کارگر"
+                             Placeholder="همهٔ کارگران"
+                             Variant="Variant.Outlined"
+                             Strict="false"
+                             MaxItems="null"
+                             CoerceText="true"
+                             ResetValueOnEmptyText="true"
+                             Clearable="true" />
+        }
+        else
+        {
+            <MudAutocomplete T="long?"
+                             Value="PersonIdQuery"
+                             ValueChanged="OnPersonChanged"
+                             SearchFunc="(text, token) => DropdownSearch.Search(Persons, text, x => x.FullName, x => (long?)x.Id)"
+                             ToStringFunc="PersonName"
+                             Label="@PersonLabel"
+                             Placeholder="@AllPersonsText"
+                             Variant="Variant.Outlined"
+                             Strict="false"
+                             MaxItems="null"
+                             CoerceText="true"
+                             ResetValueOnEmptyText="true"
+                             Clearable="true">
+                <ItemTemplate Context="personId">@PersonItemText(personId)</ItemTemplate>
+            </MudAutocomplete>
+        }
+    </div>
+</section>
+
+@if (Type == FinalizeRoutes.IncomingLoadsType)
+{
+    <IncomingLoadFinalizePanel PersonId="PersonIdQuery" />
+}
+else if (Type == FinalizeRoutes.SalesType)
+{
+    <OutgoingLoadFinalizePanel PersonId="PersonIdQuery" />
+}
+else
+{
+    <WorkerActivityFinalizePanel ActivityTypeId="ActivityTypeIdQuery"
+                                 WorkerId="WorkerIdQuery"
+                                 DefaultRatePerKg="DefaultRate(ActivityTypeIdQuery)" />
+}
+
+@code {
+    private const string SupplierLabel = "تأمین‌کننده";
+    private const string BuyerLabel = "خریدار";
+    private const string AllSuppliersText = "همهٔ تأمین‌کنندگان";
+    private const string AllBuyersText = "همهٔ خریداران";
+    private const string InactiveSuffix = " (غیرفعال)";
+
+    [SupplyParameterFromQuery(Name = FinalizeRoutes.TypeParameter)]
+    public string TypeQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = FinalizeRoutes.PersonIdParameter)]
+    public long? PersonIdQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = FinalizeRoutes.ActivityTypeIdParameter)]
+    public long? ActivityTypeIdQuery { get; set; }
+
+    [SupplyParameterFromQuery(Name = FinalizeRoutes.WorkerIdParameter)]
+    public long? WorkerIdQuery { get; set; }
+
+    private List<PersonViewModel> _suppliers = new List<PersonViewModel>();
+    private List<PersonViewModel> _buyers = new List<PersonViewModel>();
+    private List<PersonViewModel> _workers = new List<PersonViewModel>();
+    private List<ActivityTypeViewModel> _activityTypes = new List<ActivityTypeViewModel>();
+
+    // An unknown or missing type opens the page on incoming loads.
+    private string Type
+    {
+        get
+        {
+            if (TypeQuery == FinalizeRoutes.SalesType || TypeQuery == FinalizeRoutes.WorkerActivitiesType)
+                return TypeQuery;
+
+            return FinalizeRoutes.IncomingLoadsType;
+        }
+    }
+
+    private List<PersonViewModel> Persons => Type == FinalizeRoutes.SalesType ? _buyers : _suppliers;
+
+    private string PersonLabel => Type == FinalizeRoutes.SalesType ? BuyerLabel : SupplierLabel;
+
+    private string AllPersonsText => Type == FinalizeRoutes.SalesType ? AllBuyersText : AllSuppliersText;
+
+    protected override void OnInitialized()
+    {
+        _suppliers = PersonApplication.GetSuppliers();
+        _buyers = PersonApplication.GetBuyers();
+        _workers = PersonApplication.GetActiveWorkers();
+        _activityTypes = ActivityTypeApplication.GetActiveActivityTypes();
+    }
+
+    #region selection
+    // Every choice only rewrites the URL (replacing the current entry); the page then reads it back as its state.
+    private void OnTypeChanged(string type)
+    {
+        ChangeQuery(new Dictionary<string, object>
+        {
+            [FinalizeRoutes.TypeParameter] = type,
+            [FinalizeRoutes.PersonIdParameter] = null,
+            [FinalizeRoutes.ActivityTypeIdParameter] = null,
+            [FinalizeRoutes.WorkerIdParameter] = null,
+        });
+    }
+
+    private void OnPersonChanged(long? personId)
+    {
+        ChangeQuery(new Dictionary<string, object> { [FinalizeRoutes.PersonIdParameter] = personId });
+    }
+
+    private void OnActivityTypeChanged(long? activityTypeId)
+    {
+        ChangeQuery(new Dictionary<string, object> { [FinalizeRoutes.ActivityTypeIdParameter] = activityTypeId });
+    }
+
+    private void OnWorkerChanged(long? workerId)
+    {
+        ChangeQuery(new Dictionary<string, object> { [FinalizeRoutes.WorkerIdParameter] = workerId });
+    }
+
+    private void ChangeQuery(Dictionary<string, object> parameters)
+    {
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(parameters), replace: true);
+    }
+    #endregion
+
+    #region display
+    private string PersonName(long? id) => Persons.FirstOrDefault(x => x.Id == id)?.FullName;
+
+    private string PersonItemText(long? id)
+    {
+        var person = Persons.FirstOrDefault(x => x.Id == id);
+        if (person is null)
+            return null;
+
+        return person.IsActive ? person.FullName : person.FullName + InactiveSuffix;
+    }
+
+    private string WorkerName(long? id) => _workers.FirstOrDefault(x => x.Id == id)?.FullName;
+
+    private string ActivityTypeName(long? id) => _activityTypes.FirstOrDefault(x => x.Id == id)?.Name;
+
+    // Empty when no activity type is chosen: the rows can then be of several types, so there is no one default rate.
+    private decimal? DefaultRate(long? activityTypeId) => _activityTypes.FirstOrDefault(x => x.Id == activityTypeId)?.DefaultRatePerKg;
+    #endregion
+}

@@ -1,0 +1,91 @@
+@using System.Globalization
+
+@* The waste (incoming loads) or loss (sales) part of the apply panel: the deduction mode, required here, and the
+   percent when the mode is "percent". With "manual" every row gets its own kilograms, so a hint points to the rows.
+   The texts (waste or loss) come from the panel that uses it. *@
+<MudSelect T="WasteMode?"
+           Value="Mode"
+           ValueChanged="ModeChanged"
+           ToStringFunc="ModeText"
+           Label="@ModeLabel"
+           Placeholder="انتخاب کنید"
+           Variant="Variant.Outlined"
+           Error="!string.IsNullOrEmpty(ModeError)"
+           ErrorText="@ModeError">
+    @foreach (var mode in ModeTexts)
+    {
+        <MudSelectItem T="WasteMode?" Value="mode.Key">@mode.Value</MudSelectItem>
+    }
+</MudSelect>
+
+@if (Mode == WasteMode.Percent)
+{
+    <MudNumericField T="decimal?"
+                     Value="Percent"
+                     ValueChanged="PercentChanged"
+                     Label="@PercentLabel"
+                     Min="0"
+                     Max="LoadCalculator.MaxPercent"
+                     Format="@PercentFormat"
+                     Culture="@CultureInfo.InvariantCulture"
+                     Variant="Variant.Outlined"
+                     Adornment="Adornment.End"
+                     AdornmentText="٪"
+                     HideSpinButtons="true"
+                     InputMode="PercentInputMode"
+                     Immediate="true"
+                     HelperText="@PercentHint"
+                     Error="!string.IsNullOrEmpty(PercentError)"
+                     ErrorText="@PercentError" />
+}
+else if (Mode == WasteMode.Manual)
+{
+    <p class="ws-finalize-apply__hint">
+        <MudIcon Icon="@Icons.Material.Rounded.EditNote" Size="Size.Small" />
+        @ManualHint
+    </p>
+}
+
+@code {
+    private const string PercentFormat = "0.##";
+    private const string PercentHint = "بین ۰ تا ۱۰۰؛ مثلاً ۵ یا ۴٫۵";
+
+    // Phones show a numeric keyboard with a decimal point for the percent.
+    private const InputMode PercentInputMode = InputMode.@decimal;
+
+    private static readonly Dictionary<WasteMode, string> ModeTexts = new Dictionary<WasteMode, string>
+    {
+        [WasteMode.None] = "بدون کسر",
+        [WasteMode.Manual] = "دستی (کیلوگرم، برای هر ردیف)",
+        [WasteMode.Percent] = "درصدی",
+    };
+
+    [Parameter]
+    public WasteMode? Mode { get; set; }
+
+    [Parameter]
+    public EventCallback<WasteMode?> ModeChanged { get; set; }
+
+    [Parameter]
+    public decimal? Percent { get; set; }
+
+    [Parameter]
+    public EventCallback<decimal?> PercentChanged { get; set; }
+
+    [Parameter]
+    public string ModeLabel { get; set; }
+
+    [Parameter]
+    public string PercentLabel { get; set; }
+
+    [Parameter]
+    public string ManualHint { get; set; }
+
+    [Parameter]
+    public string ModeError { get; set; }
+
+    [Parameter]
+    public string PercentError { get; set; }
+
+    private static string ModeText(WasteMode? mode) => mode.HasValue ? ModeTexts[mode.Value] : null;
+}
