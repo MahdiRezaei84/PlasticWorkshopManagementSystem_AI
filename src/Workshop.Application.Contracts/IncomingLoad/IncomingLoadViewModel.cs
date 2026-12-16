@@ -2,7 +2,7 @@ using _0_Framework.Application;
 
 namespace Workshop.Application.Contracts.IncomingLoad
 {
-    // PayableWeight and TotalAmount are empty while the load is unfinalized; UnfinalizedReason then says what is missing.
+    // PayableWeight and TotalAmount are empty while the load is unfinalized (net weight, waste or price not set); UnfinalizedReason then says what is missing.
     // WorkerName = the worker of the load's wage activity; empty when the load has no worker wage.
     public class IncomingLoadViewModel
     {
@@ -13,7 +13,7 @@ namespace Workshop.Application.Contracts.IncomingLoad
         public string WorkerName { get; set; }
         public int? GrossWeight { get; set; }
         public int? TareWeight { get; set; }
-        public int NetWeight { get; set; }
+        public int? NetWeight { get; set; }
         public WasteMode? WasteMode { get; set; }
         public decimal? WasteValue { get; set; }
         public int? WasteWeight { get; set; }

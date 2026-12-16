@@ -95,7 +95,7 @@ namespace Workshop.Application.Tests.IncomingLoad
             Assert.False(saved.IsTotalAmountManual);
         }
         [Theory]
-        [InlineData(null, null, IncomingLoadUnfinalizedReason.WasteAndPriceMissing)]
+        [InlineData(null, null, IncomingLoadUnfinalizedReason.WasteMissing | IncomingLoadUnfinalizedReason.PriceMissing)]
         [InlineData(null, 20_000, IncomingLoadUnfinalizedReason.WasteMissing)]
         [InlineData(WasteMode.None, null, IncomingLoadUnfinalizedReason.PriceMissing)]
         public void Create_WasteOrPriceNotDetermined_IsUnfinalizedWithoutTotal(WasteMode? wasteMode, int? price,
@@ -109,6 +109,53 @@ namespace Workshop.Application.Tests.IncomingLoad
             Assert.Equal(reason, saved.UnfinalizedReason);
             Assert.Null(saved.TotalAmount);
             Assert.Equal(800, saved.NetWeight);
+        }
+
+        [Fact]
+        public void Create_WithoutNetWeight_IsSavedUnfinalizedWithoutPayableWeightOrTotal()
+        {
+            var result = _application.Create(Load(null, WasteMode.None, null, 10_000m));
+
+            Assert.True(result.IsSucceeded);
+            var saved = SingleItem();
+            Assert.Null(saved.NetWeight);
+            Assert.Null(saved.PayableWeight);
+            Assert.Null(saved.TotalAmount);
+            Assert.False(saved.IsFinalized);
+            Assert.Equal(IncomingLoadUnfinalizedReason.WeightMissing, saved.UnfinalizedReason);
+            Assert.Single(_application.Search(new IncomingLoadSearchModel { IsFinalized = false }).Items);
+            Assert.Equal(1, _application.GetSummary(Today).UnfinalizedCount);
+        }
+
+        [Fact]
+        public void Create_NothingKnownButTheSupplier_ReasonListsWeightWasteAndPrice()
+        {
+            _application.Create(Load(null, null, null, null));
+
+            Assert.Equal(IncomingLoadUnfinalizedReason.WeightMissing | IncomingLoadUnfinalizedReason.WasteMissing
+                | IncomingLoadUnfinalizedReason.PriceMissing, SingleItem().UnfinalizedReason);
+        }
+
+        [Fact]
+        public void Edit_NetWeightEnteredLater_FinalizesTheLoadAndItsWage()
+        {
+            _application.Create(WithWage(Load(null, WasteMode.Percent, 5m, 20_000m), _loadingId, 2_000m));
+            var activity = Assert.Single(Activities());
+            Assert.Null(activity.Weight);
+            Assert.Null(activity.Amount);
+            Assert.False(activity.IsFinalized);
+
+            var details = _application.GetDetails(SingleItem().Id);
+            details.NetWeight = 695;
+            _application.Edit(details);
+
+            var saved = SingleItem();
+            Assert.True(saved.IsFinalized);
+            Assert.Equal(660, saved.PayableWeight);
+            Assert.Equal(13_200_000m, saved.TotalAmount);
+            activity = Assert.Single(Activities());
+            Assert.Equal(695, activity.Weight);
+            Assert.Equal(1_390_000m, activity.Amount);
         }
 
         [Fact]
@@ -742,7 +789,6 @@ namespace Workshop.Application.Tests.IncomingLoad
         }
 
         [Theory]
-        [InlineData(null, IncomingLoadMessages.NetWeightRequired)]
         [InlineData(0, IncomingLoadMessages.NetWeightMustBePositive)]
         [InlineData(-5, IncomingLoadMessages.NetWeightMustBePositive)]
         public void Create_NetWeightTypedIn_MustBePositive(int? netWeight, string message)

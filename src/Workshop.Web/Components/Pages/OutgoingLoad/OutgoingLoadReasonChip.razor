@@ -10,15 +10,31 @@
 </MudChip>
 
 @code {
-    private static readonly Dictionary<OutgoingLoadUnfinalizedReason, string> Texts = new Dictionary<OutgoingLoadUnfinalizedReason, string>
+    private const string WithoutText = "بدون ";
+    private const string AndText = " و ";
+    private const string CommaText = "، ";
+
+    // What is missing, in this order: "بدون وزن، افت و قیمت".
+    private static readonly List<KeyValuePair<OutgoingLoadUnfinalizedReason, string>> Parts = new List<KeyValuePair<OutgoingLoadUnfinalizedReason, string>>
     {
-        [OutgoingLoadUnfinalizedReason.LossMissing] = "بدون افت",
-        [OutgoingLoadUnfinalizedReason.PriceMissing] = "بدون قیمت",
-        [OutgoingLoadUnfinalizedReason.LossAndPriceMissing] = "بدون افت و قیمت",
+        new KeyValuePair<OutgoingLoadUnfinalizedReason, string>(OutgoingLoadUnfinalizedReason.WeightMissing, "وزن"),
+        new KeyValuePair<OutgoingLoadUnfinalizedReason, string>(OutgoingLoadUnfinalizedReason.LossMissing, "افت"),
+        new KeyValuePair<OutgoingLoadUnfinalizedReason, string>(OutgoingLoadUnfinalizedReason.PriceMissing, "قیمت"),
     };
 
     [Parameter]
     public OutgoingLoadUnfinalizedReason Reason { get; set; }
 
-    private string Text => Texts[Reason];
+    // E.g. "بدون قیمت", "بدون وزن و قیمت", "بدون وزن، افت و قیمت".
+    private string Text
+    {
+        get
+        {
+            var missing = Parts.Where(x => Reason.HasFlag(x.Key)).Select(x => x.Value).ToList();
+            if (missing.Count == 1)
+                return WithoutText + missing[0];
+
+            return WithoutText + string.Join(CommaText, missing.Take(missing.Count - 1)) + AndText + missing[^1];
+        }
+    }
 }

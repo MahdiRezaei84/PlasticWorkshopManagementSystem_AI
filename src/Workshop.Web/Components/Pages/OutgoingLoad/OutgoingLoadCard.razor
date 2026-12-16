@@ -12,7 +12,7 @@
         <span class="outgoing-card__product">@Item.ProductTypeName</span>
         <span class="outgoing-card__weight">
             خالص
-            <MoneyText Value="Item.NetWeight" Unit="@KilogramUnit" />
+            <MoneyText Value="Item.NetWeight" Unit="@KilogramUnit" EmptyText="@EmptyValueText" />
         </span>
     </div>
     <div class="outgoing-card__status">

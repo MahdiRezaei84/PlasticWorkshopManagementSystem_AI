@@ -8,10 +8,11 @@ namespace Workshop.Domain.OutgoingLoadAgg
 {
     // A sale: processed material (of one ProductType) the workshop sold to a buyer, who owes the workshop its TotalAmount.
     // It works like IncomingLoad, with "loss" instead of "waste":
-    // NetWeight comes from the truck scale (GrossWeight - TareWeight) or is typed in directly.
+    // NetWeight comes from the truck scale (GrossWeight - TareWeight) or is typed in directly. It may stay empty while
+    // the weight is not known yet; it is then entered later by editing.
     // The loss is deducted from the net weight (LossMode + LossValue -> LossWeight), the rest is PayableWeight,
     // and TotalAmount = PayableWeight x PricePerKg, unless it was corrected by hand (IsTotalAmountManual).
-    // While the loss (LossMode empty) or the price is not determined, the sale is "unfinalized": it has no
+    // While the net weight, the loss (LossMode empty) or the price is not determined, the sale is "unfinalized": it has no
     // PayableWeight or TotalAmount and counts as zero in the buyer's balance.
     // All weights and amounts are calculated by OutgoingLoadApplication; this class only keeps them.
     // Sales are transactions: they are soft-deleted (IsDeleted) and can be restored.
@@ -30,7 +31,7 @@ namespace Workshop.Domain.OutgoingLoadAgg
         public long ProductTypeId { get; private set; }
         public int? GrossWeight { get; private set; }
         public int? TareWeight { get; private set; }
-        public int NetWeight { get; private set; }
+        public int? NetWeight { get; private set; }
         public WasteMode? LossMode { get; private set; }
         public decimal? LossValue { get; private set; }
         public int? LossWeight { get; private set; }
@@ -48,7 +49,7 @@ namespace Workshop.Domain.OutgoingLoadAgg
         #endregion
 
         #region constructor
-        public OutgoingLoad(DateTime date, long personId, long productTypeId, int? grossWeight, int? tareWeight, int netWeight,
+        public OutgoingLoad(DateTime date, long personId, long productTypeId, int? grossWeight, int? tareWeight, int? netWeight,
             WasteMode? lossMode, decimal? lossValue, int? lossWeight, int? payableWeight, decimal? pricePerKg,
             decimal? totalAmount, bool isTotalAmountManual, string description)
         {
@@ -72,7 +73,7 @@ namespace Workshop.Domain.OutgoingLoadAgg
         #endregion
 
         #region edit
-        public void Edit(DateTime date, long personId, long productTypeId, int? grossWeight, int? tareWeight, int netWeight,
+        public void Edit(DateTime date, long personId, long productTypeId, int? grossWeight, int? tareWeight, int? netWeight,
             WasteMode? lossMode, decimal? lossValue, int? lossWeight, int? payableWeight, decimal? pricePerKg,
             decimal? totalAmount, bool isTotalAmountManual, string description)
         {
@@ -164,10 +165,10 @@ namespace Workshop.Domain.OutgoingLoadAgg
         #endregion
 
         #region is finalized
-        // Final = both the loss (None counts as determined) and the price are set.
+        // Final = the net weight, the loss (None counts as determined) and the price are all set.
         public bool IsFinalized()
         {
-            return LossMode.HasValue && PricePerKg.HasValue;
+            return NetWeight.HasValue && LossMode.HasValue && PricePerKg.HasValue;
         }
         #endregion
     }

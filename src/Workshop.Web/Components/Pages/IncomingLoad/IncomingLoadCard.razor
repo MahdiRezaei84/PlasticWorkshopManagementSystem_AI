@@ -11,7 +11,7 @@
         <span class="ws-tabular">@Item.Date</span>
         <span class="incoming-card__weight">
             خالص
-            <MoneyText Value="Item.NetWeight" Unit="@KilogramUnit" />
+            <MoneyText Value="Item.NetWeight" Unit="@KilogramUnit" EmptyText="@EmptyValueText" />
         </span>
     </div>
     <div class="incoming-card__status">

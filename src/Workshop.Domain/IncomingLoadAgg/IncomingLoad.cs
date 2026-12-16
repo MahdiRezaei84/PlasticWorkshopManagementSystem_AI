@@ -6,10 +6,11 @@ using Workshop.Domain.WorkerActivityAgg;
 namespace Workshop.Domain.IncomingLoadAgg
 {
     // A load of scrap a supplier brought to the workshop (a purchase): the workshop owes the supplier its TotalAmount.
-    // NetWeight comes from the truck scale (GrossWeight - TareWeight) or is typed in directly.
+    // NetWeight comes from the truck scale (GrossWeight - TareWeight) or is typed in directly. It may stay empty while
+    // the weight is not known yet; it is then entered later by editing.
     // The waste is deducted from the net weight (WasteMode + WasteValue -> WasteWeight), the rest is PayableWeight,
     // and TotalAmount = PayableWeight x PricePerKg, unless it was corrected by hand (IsTotalAmountManual).
-    // While the waste (WasteMode empty) or the price is not determined, the load is "unfinalized": it has no
+    // While the net weight, the waste (WasteMode empty) or the price is not determined, the load is "unfinalized": it has no
     // PayableWeight or TotalAmount and counts as zero in the supplier's balance.
     // All weights and amounts are calculated by IncomingLoadApplication; this class only keeps them.
     // Loads are transactions: they are soft-deleted (IsDeleted) and can be restored.
@@ -26,7 +27,7 @@ namespace Workshop.Domain.IncomingLoadAgg
         public long PersonId { get; private set; }
         public int? GrossWeight { get; private set; }
         public int? TareWeight { get; private set; }
-        public int NetWeight { get; private set; }
+        public int? NetWeight { get; private set; }
         public WasteMode? WasteMode { get; private set; }
         public decimal? WasteValue { get; private set; }
         public int? WasteWeight { get; private set; }
@@ -43,7 +44,7 @@ namespace Workshop.Domain.IncomingLoadAgg
         #endregion
 
         #region constructor
-        public IncomingLoad(DateTime date, long personId, int? grossWeight, int? tareWeight, int netWeight, WasteMode? wasteMode,
+        public IncomingLoad(DateTime date, long personId, int? grossWeight, int? tareWeight, int? netWeight, WasteMode? wasteMode,
             decimal? wasteValue, int? wasteWeight, int? payableWeight, decimal? pricePerKg, decimal? totalAmount,
             bool isTotalAmountManual, string description)
         {
@@ -66,7 +67,7 @@ namespace Workshop.Domain.IncomingLoadAgg
         #endregion
 
         #region edit
-        public void Edit(DateTime date, long personId, int? grossWeight, int? tareWeight, int netWeight, WasteMode? wasteMode,
+        public void Edit(DateTime date, long personId, int? grossWeight, int? tareWeight, int? netWeight, WasteMode? wasteMode,
             decimal? wasteValue, int? wasteWeight, int? payableWeight, decimal? pricePerKg, decimal? totalAmount,
             bool isTotalAmountManual, string description)
         {
@@ -156,10 +157,10 @@ namespace Workshop.Domain.IncomingLoadAgg
         #endregion
 
         #region is finalized
-        // Final = both the waste (None counts as determined) and the price are set.
+        // Final = the net weight, the waste (None counts as determined) and the price are all set.
         public bool IsFinalized()
         {
-            return WasteMode.HasValue && PricePerKg.HasValue;
+            return NetWeight.HasValue && WasteMode.HasValue && PricePerKg.HasValue;
         }
         #endregion
     }

@@ -112,11 +112,13 @@ namespace Workshop.Infrastructure.Repository
                     PricePerKg = x.PricePerKg,
                     TotalAmount = x.TotalAmount,
                     IsTotalAmountManual = x.IsTotalAmountManual,
-                    IsFinalized = x.LossMode.HasValue && x.PricePerKg.HasValue,
-                    UnfinalizedReason = x.LossMode.HasValue && x.PricePerKg.HasValue ? null
-                        : !x.LossMode.HasValue && !x.PricePerKg.HasValue ? OutgoingLoadUnfinalizedReason.LossAndPriceMissing
-                        : !x.LossMode.HasValue ? OutgoingLoadUnfinalizedReason.LossMissing
-                        : OutgoingLoadUnfinalizedReason.PriceMissing,
+                    IsFinalized = x.NetWeight.HasValue && x.LossMode.HasValue && x.PricePerKg.HasValue,
+                    // Each missing value adds its flag (see OutgoingLoadUnfinalizedReason); nothing missing = final.
+                    UnfinalizedReason = x.NetWeight.HasValue && x.LossMode.HasValue && x.PricePerKg.HasValue ? null
+                        : (OutgoingLoadUnfinalizedReason?)(
+                            (x.NetWeight.HasValue ? 0 : (int)OutgoingLoadUnfinalizedReason.WeightMissing)
+                            | (x.LossMode.HasValue ? 0 : (int)OutgoingLoadUnfinalizedReason.LossMissing)
+                            | (x.PricePerKg.HasValue ? 0 : (int)OutgoingLoadUnfinalizedReason.PriceMissing)),
                     Description = x.Description,
                     CreatedAt = PersianDate.ToPersianString(x.CreatedAt),
                     CreatedBy = x.CreatedBy,
@@ -145,13 +147,13 @@ namespace Workshop.Infrastructure.Repository
             return new OutgoingLoadSummaryViewModel
             {
                 TodayCount = todaySales.Count(),
-                TodayNetWeight = todaySales.Sum(x => x.NetWeight),
+                TodayNetWeight = todaySales.Sum(x => x.NetWeight) ?? 0,
                 MonthTotalAmount = _context.OutgoingLoads
                     .Where(x => x.Date >= monthStart && x.Date < tomorrow && x.TotalAmount.HasValue)
                     .Select(x => x.TotalAmount.Value)
                     .ToList()
                     .Sum(),
-                UnfinalizedCount = _context.OutgoingLoads.Count(x => !x.LossMode.HasValue || !x.PricePerKg.HasValue),
+                UnfinalizedCount = _context.OutgoingLoads.Count(x => !x.NetWeight.HasValue || !x.LossMode.HasValue || !x.PricePerKg.HasValue),
             };
         }
         #endregion
@@ -176,7 +178,7 @@ namespace Workshop.Infrastructure.Repository
                 query = query.Where(x => x.Description.Contains(searchModel.Text) || x.Person.FullName.Contains(searchModel.Text));
 
             if (searchModel.IsFinalized.HasValue)
-                query = query.Where(x => (x.LossMode.HasValue && x.PricePerKg.HasValue) == searchModel.IsFinalized.Value);
+                query = query.Where(x => (x.NetWeight.HasValue && x.LossMode.HasValue && x.PricePerKg.HasValue) == searchModel.IsFinalized.Value);
 
             return query;
         }

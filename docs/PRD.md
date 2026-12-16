@@ -257,7 +257,7 @@ WorkerBalance = OpeningBalance + Sum(WorkerActivity.Amount) - Sum(WorkerAdvance.
 
 - **Sign:** positive means we owe them, negative means they owe us. Pages never show a minus sign; the number is shown with a different label and color.
 - **Opening balance:** each person's and worker's receivable or debt from the paper notebook is entered once in `OpeningBalance` on launch day.
-- **Unfinalized load:** a load whose price or waste is not yet set has no amount and counts as zero in the formula. The person page warns that the balance is not final.
+- **Unfinalized load:** a load whose net weight, price or waste is not yet set has no amount and counts as zero in the formula. The person page warns that the balance is not final.
 - **Unfinalized worker activity:** a weight-based activity whose weight or rate (or both) is not known yet has no amount and counts as zero in the worker balance. The wage ledger and the workers list warn that the balance is not final.
 - **Balance brought forward:** statements are shown with a date filter. The first row is "… owed from previous account", calculated with the same formula over transactions before the start date and not stored. There is no fiscal period table.
 - **Discount:** the forgiven remainder when settling an account with a person is a Payment row with `Method = Discount`; the load amount is not touched. Discount rows are not counted in money reports.
@@ -298,7 +298,7 @@ Audit and soft-delete fields are filled automatically in `WorkshopContext.SaveCh
 | PersonId | long | Supplier |
 | GrossWeight | int? | Loaded truck weight |
 | TareWeight | int? | Empty truck weight |
-| NetWeight | int | Net weight |
+| NetWeight | int? | Net weight; empty while not known yet (the load is then unfinalized; decided after T10.4) |
 | WasteMode | enum? | None, Manual, Percent; empty = not determined |
 | WasteValue | decimal(9,2)? | Kilograms (Manual, whole numbers) or percent with at most two decimals (e.g. 4.5) |
 | WasteWeight | int? | Waste weight, calculated and stored |
@@ -406,9 +406,9 @@ All lists (incoming loads, sales, payments and receipts, expenses, activities an
 
 ### Incoming Load
 
-- If gross and tare weights are entered, net weight is calculated automatically; otherwise it is entered manually. Weights are positive integers and tare is less than gross.
+- If gross and tare weights are entered, net weight is calculated automatically; otherwise it is entered manually, or left empty while it is not known yet (the load is then unfinalized and the weight is entered later by editing). Gross and tare always go together. Weights are positive integers and tare is less than gross.
 - Waste deduction: none, manual (kg), percentage. "No deduction" is different from "not determined".
-- Price and waste are set at recording time or later. A load is final when both are set.
+- Net weight, price and waste are set at recording time or later. A load is final when all three are set.
 - `TotalAmount` is calculated automatically but can be corrected manually.
 - The checkbox "This load has worker wages" reveals worker, activity type and rate. The activity type is **preselected with "Sorting"** and can be changed; choosing a type fills the rate with that type's default rate (editable). If the chosen type needs a product type, a required product type field appears; otherwise it is hidden and saved empty. A WorkerActivity with `IncomingLoadId` and the load's **net weight** is created; both are saved with one `SaveChanges`. If the rate is left empty (or the type has no default rate), the activity is saved unfinalized.
 
@@ -434,7 +434,7 @@ All lists (incoming loads, sales, payments and receipts, expenses, activities an
   - **Fixed amount** (e.g. bonus): no weight or rate; the amount is entered directly and is required. Always final.
   - The mode is not stored: an activity with no weight, no rate and an amount is a fixed-amount activity; any other is by weight.
 - An unfinalized activity is shown with an amber bar, a reason badge ("weight not set", "rate not set" or "weight and rate not set") and a "Complete" button that opens its edit modal; completing it recalculates the amount. Many activities can be finalized at once on the finalization page.
-- Activities created from an incoming load or a sale always have the net weight; only their rate can be left empty, and they are then unfinalized.
+- Activities created from an incoming load or a sale always take the load's net weight (empty while the load's net weight is not known); their rate can be left empty. Without either they are unfinalized, and they get the weight when the load does.
 - Product type: activity types have a "Needs product type" setting (e.g. grinding). For those types the product type field is shown and required; for other types it is hidden and saved empty. An activity created from a sale reads the product type from the sale itself.
 - Editing or deleting the related load also edits or deletes the activity.
 - Changing a default rate does not affect earlier activities.

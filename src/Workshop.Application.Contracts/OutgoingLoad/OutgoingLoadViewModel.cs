@@ -2,7 +2,7 @@ using _0_Framework.Application;
 
 namespace Workshop.Application.Contracts.OutgoingLoad
 {
-    // PayableWeight and TotalAmount are empty while the sale is unfinalized; UnfinalizedReason then says what is missing.
+    // PayableWeight and TotalAmount are empty while the sale is unfinalized (net weight, loss or price not set); UnfinalizedReason then says what is missing.
     public class OutgoingLoadViewModel
     {
         public long Id { get; set; }
@@ -13,7 +13,7 @@ namespace Workshop.Application.Contracts.OutgoingLoad
         public string ProductTypeName { get; set; }
         public int? GrossWeight { get; set; }
         public int? TareWeight { get; set; }
-        public int NetWeight { get; set; }
+        public int? NetWeight { get; set; }
         public WasteMode? LossMode { get; set; }
         public decimal? LossValue { get; set; }
         public int? LossWeight { get; set; }

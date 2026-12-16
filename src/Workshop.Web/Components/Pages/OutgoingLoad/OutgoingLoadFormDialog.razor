@@ -125,7 +125,7 @@
                                                  InputMode="InputMode.numeric"
                                                  Immediate="true"
                                                  Clearable="true"
-                                                 HelperText="بدون باسکول، وزن خالص را مستقیم وارد کنید."
+                                                 HelperText="بدون باسکول، وزن خالص را وارد کنید؛ اگر هنوز معلوم نیست، خالی بگذارید."
                                                  Error="HasError(nameof(CreateOutgoingLoad.NetWeight))"
                                                  ErrorText="@ErrorFor(nameof(CreateOutgoingLoad.NetWeight))" />
                             </div>
@@ -273,7 +273,7 @@
             <LoadLiveSummary Calculation="calculation"
                              DeductionLabel="افت"
                              PayableWeightLabel="وزن قابل محاسبه"
-                             PendingText="افت یا قیمت هنوز معلوم نیست؛ فروش نهایی‌نشده ذخیره می‌شود و بعداً با «ثبت قیمت» کامل می‌شود."
+                             PendingText="وزن خالص، افت یا قیمت هنوز معلوم نیست؛ فروش نهایی‌نشده ذخیره می‌شود و بعداً با «ثبت قیمت» کامل می‌شود."
                              IsTotalAmountManual="_model.IsTotalAmountManual && calculation.TotalAmount.HasValue"
                              HasWorkerWage="_model.WorkerWage.HasWorkerWage"
                              WorkerWageAmount="WorkerWageAmount(calculation)" />

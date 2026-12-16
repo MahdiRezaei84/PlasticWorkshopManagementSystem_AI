@@ -37,7 +37,7 @@ namespace Workshop.Application
             var calculation = Calculate(command);
             var sale = new OutgoingLoad(command.Date.Value.Date, command.PersonId, command.ProductTypeId,
                 ScaleWeight(command, command.GrossWeight), ScaleWeight(command, command.TareWeight),
-                calculation.NetWeight.Value, command.LossMode, LossValueToSave(command), calculation.WasteWeight,
+                calculation.NetWeight, command.LossMode, LossValueToSave(command), calculation.WasteWeight,
                 calculation.PayableWeight, PriceToSave(command), calculation.TotalAmount, IsTotalAmountManual(command, calculation),
                 NormalizeDescription(command.Description));
             ApplyWorkerWage(sale, command.WorkerWage);
@@ -66,7 +66,7 @@ namespace Workshop.Application
             var calculation = Calculate(command);
             sale.Edit(command.Date.Value.Date, command.PersonId, command.ProductTypeId,
                 ScaleWeight(command, command.GrossWeight), ScaleWeight(command, command.TareWeight),
-                calculation.NetWeight.Value, command.LossMode, LossValueToSave(command), calculation.WasteWeight,
+                calculation.NetWeight, command.LossMode, LossValueToSave(command), calculation.WasteWeight,
                 calculation.PayableWeight, PriceToSave(command), calculation.TotalAmount, IsTotalAmountManual(command, calculation),
                 NormalizeDescription(command.Description));
             ApplyWorkerWage(sale, command.WorkerWage);
@@ -99,7 +99,8 @@ namespace Workshop.Application
 
         #region worker wage
         // Ticked: the sale adds or edits its activity with its own net weight (wages are paid on the net weight, not on the
-        // payable weight) and its own product type. Without a rate the amount stays empty and the activity is unfinalized.
+        // payable weight) and its own product type. Without a rate or a net weight the amount stays empty and the activity
+        // is unfinalized.
         // Not ticked: an existing activity is deleted.
         private static void ApplyWorkerWage(OutgoingLoad sale, WorkerWage workerWage)
         {

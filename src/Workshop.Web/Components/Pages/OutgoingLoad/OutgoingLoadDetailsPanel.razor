@@ -29,7 +29,7 @@
                 <DetailsField Label="وزن پر"><MoneyText Value="Item.GrossWeight" Unit="@KilogramUnit" /></DetailsField>
                 <DetailsField Label="وزن خالی"><MoneyText Value="Item.TareWeight" Unit="@KilogramUnit" /></DetailsField>
             }
-            <DetailsField Label="وزن خالص"><MoneyText Value="Item.NetWeight" Unit="@KilogramUnit" /></DetailsField>
+            <DetailsField Label="وزن خالص"><MoneyText Value="Item.NetWeight" Unit="@KilogramUnit" EmptyText="@NotDeterminedText" /></DetailsField>
             <DetailsField Label="افت"><OutgoingLoadLoss Item="Item" /></DetailsField>
             <DetailsField Label="وزن قابل محاسبه">
                 <MoneyText Value="Item.PayableWeight" Unit="@KilogramUnit" EmptyText="@EmptyValueText" />

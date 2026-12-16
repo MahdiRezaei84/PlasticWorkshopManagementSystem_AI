@@ -72,6 +72,7 @@ namespace Workshop.Application
 
         #region complete rate
         // The weight of a load's (or a sale's) activity is its net weight; only the rate (and so the amount) changes.
+        // While the load's net weight is not known, the amount stays empty; it is calculated when the load gets its weight.
         private OperationResult CompleteRate(WorkerActivity activity, EditWorkerActivity command)
         {
             var operation = new OperationResult();
@@ -80,7 +81,7 @@ namespace Workshop.Application
                 return operation.Failed(WorkerActivityMessages.EditFormHasErrors);
 
             var ratePerKg = MoneyRounding.Round(command.RatePerKg);
-            activity.CompleteRate(ratePerKg, MoneyRounding.AmountOf(activity.Weight.Value, ratePerKg));
+            activity.CompleteRate(ratePerKg, MoneyRounding.AmountOf(activity.Weight, ratePerKg));
             _workerActivityRepository.SaveChanges();
 
             return operation.Succeeded(WorkerActivityMessages.EditSucceeded);

@@ -27,7 +27,6 @@ namespace Workshop.Application
         public const string GrossWeightMustBePositive = "وزن پر باید بیشتر از صفر باشد.";
         public const string TareWeightMustBePositive = "وزن خالی باید بیشتر از صفر باشد.";
         public const string TareMustBeLessThanGross = "وزن خالی باید کمتر از وزن پر باشد.";
-        public const string NetWeightRequired = "وزن خالص را وارد کنید.";
         public const string NetWeightMustBePositive = "وزن خالص باید بیشتر از صفر باشد.";
         public const string WasteKilogramsRequired = "مقدار ضایعات را به کیلوگرم وارد کنید.";
         public const string WasteKilogramsOutOfRange = "ضایعات باید بین صفر و وزن خالص باشد.";

@@ -341,7 +341,7 @@ namespace Workshop.Infrastructure.Migrations
                     b.Property<bool>("IsTotalAmountManual")
                         .HasColumnType("bit");
 
-                    b.Property<int>("NetWeight")
+                    b.Property<int?>("NetWeight")
                         .HasColumnType("int");
 
                     b.Property<int?>("PayableWeight")
@@ -429,7 +429,7 @@ namespace Workshop.Infrastructure.Migrations
                     b.Property<int?>("LossWeight")
                         .HasColumnType("int");
 
-                    b.Property<int>("NetWeight")
+                    b.Property<int?>("NetWeight")
                         .HasColumnType("int");
 
                     b.Property<int?>("PayableWeight")

@@ -50,7 +50,7 @@ namespace Workshop.Application
 
         #region weights
         // Truck scale: gross and tare go together, both positive, tare less than gross (so the net weight is positive).
-        // Without them the net weight is typed in and must be positive.
+        // Without them the net weight is typed in and must be positive, or stays empty while it is not known yet.
         // Also used by OutgoingLoadValidator (a sale has the same weights), so it takes the plain values.
         public static void ValidateWeights(OperationResult operation, int? grossWeight, int? tareWeight, int? netWeight)
         {
@@ -75,9 +75,7 @@ namespace Workshop.Application
 
         private static void ValidateNetWeight(OperationResult operation, int? netWeight)
         {
-            if (!netWeight.HasValue)
-                operation.AddFieldError(nameof(CreateIncomingLoad.NetWeight), IncomingLoadMessages.NetWeightRequired);
-            else if (netWeight.Value <= 0)
+            if (netWeight.HasValue && netWeight.Value <= 0)
                 operation.AddFieldError(nameof(CreateIncomingLoad.NetWeight), IncomingLoadMessages.NetWeightMustBePositive);
         }
         #endregion

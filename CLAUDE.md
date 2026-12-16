@@ -77,7 +77,7 @@ Projects and references (dependencies point inward):
   `OpeningBalance + Σ IncomingLoad.TotalAmount − Σ Payment(Paid) − Σ OutgoingLoad.TotalAmount + Σ Payment(Received)`
 - **Worker balance:** `OpeningBalance + Σ WorkerActivity.Amount − Σ WorkerAdvance.Amount`
 - Positive = we owe them; negative = they owe us. The UI never shows a minus sign — use a label and color instead.
-- Unfinalized load (price or waste not set) counts as zero and triggers a "balance not final" warning.
+- Unfinalized load (net weight, price or waste not set) counts as zero and triggers a "balance not final" warning.
 - "Brought forward" row in statements is calculated with the same formula for transactions before the start date; never stored. No fiscal-period table.
 - Discount = a `Payment` with `Method = Discount`; load amounts are never changed. Discounts are excluded from money reports.
 - Direct transfer = two `Payment` rows sharing a `TransferGroupId`; edited and deleted together.

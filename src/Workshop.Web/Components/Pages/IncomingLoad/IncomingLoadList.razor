@@ -11,7 +11,7 @@
 
 @* Incoming loads (PRD §8 Incoming Load, §10 /incoming-loads, §11.4).
    Desktop: summary cards, then a table with server-side search, filters, sort and paging. Phones: cards with "Show more".
-   Unfinalized loads (waste or price not set) have an amber bar, a reason badge and "Set price".
+   Unfinalized loads (net weight, waste or price not set) have an amber bar, a reason badge and "Set price".
    Add and edit open the large load modal through FormDialogLauncher (?create=1 / ?edit={id}, also from direct links).
    Details opens the details panel (on phones: tapping a card). After an edit the row gets a soft color that fades away.
    ?status=unfinalized (e.g. a link from a warning) opens the list filtered to the unfinalized loads. *@
@@ -115,7 +115,7 @@
                 </TemplateColumn>
                 <PropertyColumn Property="x => x.NetWeight" Title="وزن خالص" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
                     <CellTemplate>
-                        <MoneyText Value="context.Item.NetWeight" Unit="@KilogramUnit" />
+                        <MoneyText Value="context.Item.NetWeight" Unit="@KilogramUnit" EmptyText="@EmptyValueText" />
                     </CellTemplate>
                 </PropertyColumn>
                 <TemplateColumn Title="ضایعات" Sortable="false" HeaderClass="ws-grid__number" CellClass="ws-grid__number">

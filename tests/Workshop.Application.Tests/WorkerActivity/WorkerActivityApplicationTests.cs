@@ -456,6 +456,28 @@ namespace Workshop.Application.Tests.WorkerActivity
         }
 
         [Fact]
+        public void Edit_ActivityOfALoadWithoutNetWeight_KeepsTheRateWithoutAmount()
+        {
+            var load = new Domain.IncomingLoadAgg.IncomingLoad(Today, _supplierId, null, null, null, null, null, null, null,
+                null, null, false, null);
+            load.SetWorkerActivity(_workerId, _loadingId, null, null, null);
+            _context.IncomingLoads.Add(load);
+            _context.SaveChanges();
+            _context.ChangeTracker.Clear();
+            var command = _application.GetDetails(_context.WorkerActivities.Single().Id);
+            command.RatePerKg = 2_000;
+
+            var result = _application.Edit(command);
+
+            Assert.True(result.IsSucceeded);
+            _context.ChangeTracker.Clear();
+            var saved = _context.WorkerActivities.Single();
+            Assert.Null(saved.Weight);
+            Assert.Equal(2_000m, saved.RatePerKg);
+            Assert.Null(saved.Amount);
+        }
+
+        [Fact]
         public void Edit_ActivityOfALoad_RateMustBePositive()
         {
             var id = AddLoadActivity(600, null);

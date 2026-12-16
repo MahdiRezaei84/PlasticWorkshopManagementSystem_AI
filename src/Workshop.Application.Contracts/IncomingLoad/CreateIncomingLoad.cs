@@ -5,7 +5,7 @@ namespace Workshop.Application.Contracts.IncomingLoad
 {
     // What the "record incoming load" form sends. PersonId is the supplier.
     // GrossWeight and TareWeight come from the truck scale; when both are given the net weight is calculated from them
-    // and NetWeight is ignored. Otherwise NetWeight is typed in.
+    // and NetWeight is ignored. Otherwise NetWeight is typed in, or left empty while it is not known yet.
     // WasteMode empty = waste not determined yet. WasteValue is the kilograms (Manual) or the percent (Percent).
     // PricePerKg empty = price not determined yet.
     // TotalAmount is used only when IsTotalAmountManual is ticked and the load is final; otherwise the service calculates it.

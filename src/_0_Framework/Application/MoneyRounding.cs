@@ -36,6 +36,15 @@ namespace _0_Framework.Application
             return AmountOf(weight, ratePerKg.Value);
         }
 
+        // Empty while the weight or the rate is not known yet (e.g. the wage of a load whose net weight is not known).
+        public static decimal? AmountOf(int? weight, decimal? ratePerKg)
+        {
+            if (!weight.HasValue)
+                return null;
+
+            return AmountOf(weight.Value, ratePerKg);
+        }
+
         public static int PercentOf(int value, decimal percent)
         {
             return RoundToInt(value * percent / 100);

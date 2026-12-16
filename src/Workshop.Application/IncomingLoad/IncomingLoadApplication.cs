@@ -37,7 +37,7 @@ namespace Workshop.Application
 
             var calculation = Calculate(command);
             var load = new IncomingLoad(command.Date.Value.Date, command.PersonId, ScaleWeight(command, command.GrossWeight),
-                ScaleWeight(command, command.TareWeight), calculation.NetWeight.Value, command.WasteMode, WasteValueToSave(command),
+                ScaleWeight(command, command.TareWeight), calculation.NetWeight, command.WasteMode, WasteValueToSave(command),
                 calculation.WasteWeight, calculation.PayableWeight, PriceToSave(command), calculation.TotalAmount,
                 IsTotalAmountManual(command, calculation), NormalizeDescription(command.Description));
             ApplyWorkerWage(load, command.WorkerWage, activityType);
@@ -66,7 +66,7 @@ namespace Workshop.Application
 
             var calculation = Calculate(command);
             load.Edit(command.Date.Value.Date, command.PersonId, ScaleWeight(command, command.GrossWeight),
-                ScaleWeight(command, command.TareWeight), calculation.NetWeight.Value, command.WasteMode, WasteValueToSave(command),
+                ScaleWeight(command, command.TareWeight), calculation.NetWeight, command.WasteMode, WasteValueToSave(command),
                 calculation.WasteWeight, calculation.PayableWeight, PriceToSave(command), calculation.TotalAmount,
                 IsTotalAmountManual(command, calculation), NormalizeDescription(command.Description));
             ApplyWorkerWage(load, command.WorkerWage, activityType);
@@ -109,8 +109,8 @@ namespace Workshop.Application
 
         #region worker wage
         // Ticked: the load adds or edits its activity with its own net weight (wages are paid on the net weight, not on the
-        // payable weight). The product type is kept only for activity types that need one. Without a rate the amount stays
-        // empty and the activity is unfinalized. Not ticked: an existing activity is deleted.
+        // payable weight). The product type is kept only for activity types that need one. Without a rate or a net weight
+        // the amount stays empty and the activity is unfinalized. Not ticked: an existing activity is deleted.
         private static void ApplyWorkerWage(IncomingLoad load, WorkerWage workerWage, ActivityType activityType)
         {
             if (workerWage == null || !workerWage.HasWorkerWage)
