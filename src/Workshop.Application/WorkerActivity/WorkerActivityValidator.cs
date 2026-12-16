@@ -106,6 +106,68 @@ namespace Workshop.Application
         }
         #endregion
 
+        #region finalize
+        // Batch finalization: the activity type and a positive rate are required and at least one activity must be selected.
+        // Every selected activity must be a not deleted, still unfinalized activity of that type (and of the chosen worker,
+        // when one is chosen). An activity without a weight needs a positive weight on its row, unless it belongs to a load
+        // or a sale: its weight is the load's net weight, which is entered on the load itself.
+        // activities = the selected activities found in the database. Every row is checked, so the page can show all
+        // wrong rows at once.
+        public static OperationResult ValidateFinalize(FinalizeWorkerActivities command,
+            List<FinalizeWorkerActivityRow> selectedRows, List<WorkerActivity> activities)
+        {
+            var operation = new OperationResult();
+
+            if (command.ActivityTypeId == 0)
+                operation.AddFieldError(nameof(FinalizeWorkerActivities.ActivityTypeId), WorkerActivityMessages.ActivityTypeRequired);
+
+            if (!command.RatePerKg.HasValue)
+                operation.AddFieldError(nameof(FinalizeWorkerActivities.RatePerKg), WorkerActivityMessages.RateRequired);
+            else
+                ValidateRate(operation, nameof(FinalizeWorkerActivities.RatePerKg), command.RatePerKg);
+
+            if (selectedRows.Count == 0)
+                operation.AddFieldError(nameof(FinalizeWorkerActivities.Activities), WorkerActivityMessages.NoActivitySelected);
+
+            foreach (var row in selectedRows)
+                ValidateFinalizeRow(operation, command, row, activities.FirstOrDefault(x => x.Id == row.ActivityId));
+
+            return operation;
+        }
+
+        private static void ValidateFinalizeRow(OperationResult operation, FinalizeWorkerActivities command,
+            FinalizeWorkerActivityRow row, WorkerActivity activity)
+        {
+            var fieldName = FinalizeWorkerActivityRow.FieldName(row.ActivityId);
+
+            if (activity == null)
+                operation.AddFieldError(fieldName, WorkerActivityMessages.ActivityNotFound);
+            else if (activity.ActivityTypeId != command.ActivityTypeId)
+                operation.AddFieldError(fieldName, WorkerActivityMessages.ActivityOfAnotherType);
+            else if (command.WorkerId.HasValue && activity.WorkerId != command.WorkerId.Value)
+                operation.AddFieldError(fieldName, WorkerActivityMessages.ActivityOfAnotherWorker);
+            else if (activity.IsFinalized())
+                operation.AddFieldError(fieldName, WorkerActivityMessages.ActivityAlreadyFinalized);
+            else if (!activity.Weight.HasValue)
+                ValidateMissingWeight(operation, row, activity);
+        }
+
+        private static void ValidateMissingWeight(OperationResult operation, FinalizeWorkerActivityRow row,
+            WorkerActivity activity)
+        {
+            var fieldName = FinalizeWorkerActivityRow.WeightFieldName(row.ActivityId);
+
+            if (activity.IsFromIncomingLoad())
+                operation.AddFieldError(fieldName, WorkerActivityMessages.WeightComesFromLoad);
+            else if (activity.IsFromOutgoingLoad())
+                operation.AddFieldError(fieldName, WorkerActivityMessages.WeightComesFromSale);
+            else if (!row.Weight.HasValue)
+                operation.AddFieldError(fieldName, WorkerActivityMessages.WeightRequired);
+            else if (row.Weight.Value <= 0)
+                operation.AddFieldError(fieldName, WorkerActivityMessages.FinalizeWeightMustBePositive);
+        }
+        #endregion
+
         #region is usable
         // An active item can always be chosen; an inactive one only if the edited activity already has it.
         private static bool IsUsable(bool isActive, long id, long? currentId)

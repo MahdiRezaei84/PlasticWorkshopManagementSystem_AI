@@ -108,6 +108,17 @@ namespace Workshop.Domain.WorkerActivityAgg
         }
         #endregion
 
+        #region complete
+        // Batch finalization: sets the weight and the rate of an unfinalized by-weight activity together with the amount
+        // calculated by WorkerActivityApplication. An activity of a load or a sale keeps its own weight (the load's net weight).
+        public void Complete(int weight, decimal ratePerKg, decimal amount)
+        {
+            Weight = weight;
+            RatePerKg = ratePerKg;
+            Amount = amount;
+        }
+        #endregion
+
         #region is from incoming load
         public bool IsFromIncomingLoad()
         {

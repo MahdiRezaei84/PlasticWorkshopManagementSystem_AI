@@ -9,5 +9,6 @@ namespace Workshop.Domain.WorkerActivityAgg
         EditWorkerActivity GetDetails(long id);
         PagedResult<WorkerActivityViewModel> Search(WorkerActivitySearchModel searchModel);
         WorkerActivity GetDeleted(long id);
+        List<WorkerActivity> GetByIds(List<long> ids);
     }
 }

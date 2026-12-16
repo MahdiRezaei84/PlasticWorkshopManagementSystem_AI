@@ -88,6 +88,36 @@ namespace Workshop.Application
         }
         #endregion
 
+        #region finalize
+        // Batch finalization: one rate is applied to the selected unfinalized activities of one activity type (and worker).
+        // An activity without a weight takes the weight typed on its row. Amount = weight x rate, calculated here.
+        // All rows are checked first; when any row is wrong nothing is saved. The activities are then saved together
+        // with one SaveChanges. Activities of loads and sales are finalized the same way (their weight is the load's).
+        public OperationResult Finalize(FinalizeWorkerActivities command)
+        {
+            var selectedRows = command.Activities.Where(x => x.IsSelected).ToList();
+            var activities = _workerActivityRepository.GetByIds(selectedRows.Select(x => x.ActivityId).ToList());
+            var operation = WorkerActivityValidator.ValidateFinalize(command, selectedRows, activities);
+            if (selectedRows.Count == 0)
+                return operation.Failed(WorkerActivityMessages.FinalizeNoActivitySelected);
+
+            if (operation.FieldErrors.Count > 0)
+                return operation.Failed(WorkerActivityMessages.FinalizeFormHasErrors);
+
+            var ratePerKg = MoneyRounding.Round(command.RatePerKg.Value);
+            foreach (var row in selectedRows)
+            {
+                var activity = activities.First(x => x.Id == row.ActivityId);
+                var weight = activity.Weight ?? row.Weight.Value;
+                activity.Complete(weight, ratePerKg, MoneyRounding.AmountOf(weight, ratePerKg));
+            }
+
+            _workerActivityRepository.SaveChanges();
+
+            return operation.Succeeded(WorkerActivityMessages.FinalizeSucceeded(selectedRows.Count));
+        }
+        #endregion
+
         #region validate
         // Loads the chosen worker and product type, then lets the validator check everything.
         private OperationResult Validate(CreateWorkerActivity command, ActivityType activityType, WorkerActivity currentActivity)

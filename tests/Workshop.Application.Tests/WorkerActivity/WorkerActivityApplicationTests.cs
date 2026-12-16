@@ -572,7 +572,260 @@ namespace Workshop.Application.Tests.WorkerActivity
         }
         #endregion
 
+        #region finalize
+        [Fact]
+        public void Finalize_OneRateToAll_CalculatesAndRoundsEveryAmount()
+        {
+            var firstId = CreateActivity(ByWeight(695, null));
+            var secondId = CreateActivity(ByWeight(1_000, null));
+
+            var result = _application.Finalize(Finalize(_loadingId, 4_999.5m, Row(firstId), Row(secondId)));
+
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(WorkerActivityMessages.FinalizeSucceeded(2), result.Message);
+            var first = Activity(firstId);
+            Assert.Equal(5_000m, first.RatePerKg);
+            Assert.Equal(3_475_000m, first.Amount);
+            Assert.True(first.IsFinalized());
+            Assert.Equal(5_000_000m, Activity(secondId).Amount);
+        }
+
+        [Fact]
+        public void Finalize_PartialSelection_FinalizesOnlyTheSelectedActivities()
+        {
+            var firstId = CreateActivity(ByWeight(100, null));
+            var secondId = CreateActivity(ByWeight(100, null));
+            var notSelected = Row(secondId);
+            notSelected.IsSelected = false;
+
+            var result = _application.Finalize(Finalize(_loadingId, 1_000m, Row(firstId), notSelected));
+
+            Assert.Equal(WorkerActivityMessages.FinalizeSucceeded(1), result.Message);
+            Assert.Equal(100_000m, Activity(firstId).Amount);
+            Assert.Null(Activity(secondId).Amount);
+            Assert.Null(Activity(secondId).RatePerKg);
+        }
+
+        [Fact]
+        public void Finalize_MissingWeight_IsTakenFromTheRow_ExistingWeightIsKept()
+        {
+            var withoutWeightId = CreateActivity(ByWeight(null, null));
+            var withWeightId = CreateActivity(ByWeight(300, null));
+
+            var result = _application.Finalize(Finalize(_loadingId, 1_000m, Row(withoutWeightId, 250), Row(withWeightId, 999)));
+
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(250, Activity(withoutWeightId).Weight);
+            Assert.Equal(250_000m, Activity(withoutWeightId).Amount);
+            Assert.Equal(300, Activity(withWeightId).Weight);
+            Assert.Equal(300_000m, Activity(withWeightId).Amount);
+        }
+
+        [Fact]
+        public void Finalize_ActivityWithRateButNoWeight_GetsTheBatchRate()
+        {
+            var activityId = CreateActivity(ByWeight(null, 3_000m));
+
+            _application.Finalize(Finalize(_loadingId, 1_000m, Row(activityId, 10)));
+
+            Assert.Equal(1_000m, Activity(activityId).RatePerKg);
+            Assert.Equal(10_000m, Activity(activityId).Amount);
+        }
+
+        [Theory]
+        [InlineData(null, WorkerActivityMessages.WeightRequired)]
+        [InlineData(0, WorkerActivityMessages.FinalizeWeightMustBePositive)]
+        public void Finalize_MissingOrInvalidRowWeight_BlocksTheWholeBatch(int? weight, string message)
+        {
+            var validId = CreateActivity(ByWeight(100, null));
+            var withoutWeightId = CreateActivity(ByWeight(null, null));
+
+            var result = _application.Finalize(Finalize(_loadingId, 1_000m, Row(validId), Row(withoutWeightId, weight)));
+
+            Assert.False(result.IsSucceeded);
+            Assert.Equal(WorkerActivityMessages.FinalizeFormHasErrors, result.Message);
+            Assert.Equal(message, result.FieldErrors[FinalizeWorkerActivityRow.WeightFieldName(withoutWeightId)]);
+            Assert.Null(Activity(validId).Amount);
+            Assert.Null(Activity(withoutWeightId).Weight);
+        }
+
+        [Fact]
+        public void Finalize_RowsOfAnotherTypeOrWorkerFinalDeletedOrUnknown_AreRejected()
+        {
+            var otherTypeCommand = ByWeight(100, null);
+            otherTypeCommand.ActivityTypeId = _grindingId;
+            otherTypeCommand.ProductTypeId = _crystalId;
+            var otherTypeId = CreateActivity(otherTypeCommand);
+            var otherWorkerCommand = ByWeight(100, null);
+            otherWorkerCommand.WorkerId = _otherWorkerId;
+            var otherWorkerId = CreateActivity(otherWorkerCommand);
+            var finalId = CreateActivity(ByWeight(100, 500m));
+            var deletedId = CreateActivity(ByWeight(100, null));
+            _application.Delete(deletedId);
+            var command = Finalize(_loadingId, 1_000m, Row(otherTypeId), Row(otherWorkerId), Row(finalId), Row(deletedId), Row(999));
+            command.WorkerId = _workerId;
+
+            var result = _application.Finalize(command);
+
+            Assert.False(result.IsSucceeded);
+            Assert.Equal(WorkerActivityMessages.ActivityOfAnotherType, result.FieldErrors[FinalizeWorkerActivityRow.FieldName(otherTypeId)]);
+            Assert.Equal(WorkerActivityMessages.ActivityOfAnotherWorker,
+                result.FieldErrors[FinalizeWorkerActivityRow.FieldName(otherWorkerId)]);
+            Assert.Equal(WorkerActivityMessages.ActivityAlreadyFinalized, result.FieldErrors[FinalizeWorkerActivityRow.FieldName(finalId)]);
+            Assert.Equal(WorkerActivityMessages.ActivityNotFound, result.FieldErrors[FinalizeWorkerActivityRow.FieldName(deletedId)]);
+            Assert.Equal(WorkerActivityMessages.ActivityNotFound, result.FieldErrors[FinalizeWorkerActivityRow.FieldName(999)]);
+            Assert.Equal(50_000m, Activity(finalId).Amount);
+        }
+
+        [Fact]
+        public void Finalize_WithoutWorker_TakesActivitiesOfEveryWorker()
+        {
+            var firstId = CreateActivity(ByWeight(100, null));
+            var otherWorkerCommand = ByWeight(200, null);
+            otherWorkerCommand.WorkerId = _otherWorkerId;
+            var secondId = CreateActivity(otherWorkerCommand);
+
+            var result = _application.Finalize(Finalize(_loadingId, 1_000m, Row(firstId), Row(secondId)));
+
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(200_000m, Activity(secondId).Amount);
+        }
+
+        [Fact]
+        public void Finalize_NothingSelected_Fails()
+        {
+            var result = _application.Finalize(Finalize(_loadingId, 1_000m));
+
+            Assert.False(result.IsSucceeded);
+            Assert.Equal(WorkerActivityMessages.FinalizeNoActivitySelected, result.Message);
+            Assert.Equal(WorkerActivityMessages.NoActivitySelected, result.FieldErrors[nameof(FinalizeWorkerActivities.Activities)]);
+        }
+
+        [Theory]
+        [InlineData(null, WorkerActivityMessages.RateRequired)]
+        [InlineData("0.4", WorkerActivityMessages.RateMustBePositive)]
+        [InlineData("-5", WorkerActivityMessages.RateMustBePositive)]
+        public void Finalize_RateMissingOrNotPositive_IsRefused(string rate, string message)
+        {
+            var activityId = CreateActivity(ByWeight(100, null));
+            decimal? ratePerKg = rate == null ? null : decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture);
+            var command = Finalize(0, ratePerKg, Row(activityId));
+
+            var result = _application.Finalize(command);
+
+            Assert.Equal(message, result.FieldErrors[nameof(FinalizeWorkerActivities.RatePerKg)]);
+            Assert.Equal(WorkerActivityMessages.ActivityTypeRequired,
+                result.FieldErrors[nameof(FinalizeWorkerActivities.ActivityTypeId)]);
+            Assert.Null(Activity(activityId).Amount);
+        }
+
+        [Fact]
+        public void Finalize_ActivitiesOfALoadAndASale_AreFinalizedOnTheirNetWeight()
+        {
+            var loadActivityId = AddLinkedActivity(true, 695);
+            var saleActivityId = AddLinkedActivity(false, 1_000);
+
+            var result = _application.Finalize(Finalize(_loadingId, 2_000m, Row(loadActivityId, 5), Row(saleActivityId)));
+
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(695, Activity(loadActivityId).Weight);
+            Assert.Equal(1_390_000m, Activity(loadActivityId).Amount);
+            Assert.Equal(2_000_000m, Activity(saleActivityId).Amount);
+        }
+
+        [Fact]
+        public void Finalize_ActivityOfALoadOrSaleWithoutNetWeight_IsRejected()
+        {
+            var loadActivityId = AddLinkedActivity(true, null);
+            var saleActivityId = AddLinkedActivity(false, null);
+
+            var result = _application.Finalize(Finalize(_loadingId, 2_000m, Row(loadActivityId, 100), Row(saleActivityId, 100)));
+
+            Assert.Equal(WorkerActivityMessages.WeightComesFromLoad,
+                result.FieldErrors[FinalizeWorkerActivityRow.WeightFieldName(loadActivityId)]);
+            Assert.Equal(WorkerActivityMessages.WeightComesFromSale,
+                result.FieldErrors[FinalizeWorkerActivityRow.WeightFieldName(saleActivityId)]);
+            Assert.Null(Activity(loadActivityId).Weight);
+        }
+
+        [Fact]
+        public void Search_UnfinalizedActivitiesOfOneType_ListsWhatThePageFinalizes()
+        {
+            CreateActivity(ByWeight(100, 1_000m));
+            var unfinalizedId = CreateActivity(ByWeight(100, null));
+            var otherTypeCommand = ByWeight(100, null);
+            otherTypeCommand.ActivityTypeId = _grindingId;
+            otherTypeCommand.ProductTypeId = _crystalId;
+            CreateActivity(otherTypeCommand);
+
+            var items = _application.Search(new WorkerActivitySearchModel { ActivityTypeId = _loadingId, IsFinalized = false }).Items;
+
+            Assert.Equal(unfinalizedId, Assert.Single(items).Id);
+        }
+        #endregion
+
         #region helpers
+        private long CreateActivity(CreateWorkerActivity command)
+        {
+            Assert.True(_application.Create(command).IsSucceeded);
+            return _context.WorkerActivities.Max(x => x.Id);
+        }
+
+        private static FinalizeWorkerActivities Finalize(long activityTypeId, decimal? rate,
+            params FinalizeWorkerActivityRow[] rows)
+        {
+            return new FinalizeWorkerActivities
+            {
+                ActivityTypeId = activityTypeId,
+                RatePerKg = rate,
+                Activities = rows.ToList(),
+            };
+        }
+
+        private static FinalizeWorkerActivityRow Row(long activityId)
+        {
+            return Row(activityId, null);
+        }
+
+        private static FinalizeWorkerActivityRow Row(long activityId, int? weight)
+        {
+            return new FinalizeWorkerActivityRow
+            {
+                ActivityId = activityId,
+                IsSelected = true,
+                Weight = weight,
+            };
+        }
+
+        private Domain.WorkerActivityAgg.WorkerActivity Activity(long id)
+        {
+            _context.ChangeTracker.Clear();
+            return _context.WorkerActivities.IgnoreQueryFilters().Single(x => x.Id == id);
+        }
+
+        // An unfinalized wage activity (no rate) of a new incoming load (isIncomingLoad) or sale, with that net weight.
+        private long AddLinkedActivity(bool isIncomingLoad, int? netWeight)
+        {
+            if (isIncomingLoad)
+            {
+                var load = new Domain.IncomingLoadAgg.IncomingLoad(Today, _supplierId, null, null, netWeight, null, null, null,
+                    null, null, null, false, null);
+                load.SetWorkerActivity(_workerId, _loadingId, null, null, null);
+                _context.IncomingLoads.Add(load);
+            }
+            else
+            {
+                var sale = new Domain.OutgoingLoadAgg.OutgoingLoad(Today, _supplierId, _crystalId, null, null, netWeight, null,
+                    null, null, null, null, null, false, null);
+                sale.SetWorkerActivity(_workerId, _loadingId, null, null);
+                _context.OutgoingLoads.Add(sale);
+            }
+
+            _context.SaveChanges();
+            _context.ChangeTracker.Clear();
+            return _context.WorkerActivities.Max(x => x.Id);
+        }
+
         private long AddLoadActivity(int netWeight, decimal? rate)
         {
             var load = new Domain.IncomingLoadAgg.IncomingLoad(Today, _supplierId, null, null, netWeight, null, null, null, null,
