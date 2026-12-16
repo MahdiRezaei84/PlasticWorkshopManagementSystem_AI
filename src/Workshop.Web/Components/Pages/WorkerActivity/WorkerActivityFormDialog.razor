@@ -12,12 +12,13 @@
    The worker is fixed to the ledger's (or the row's) worker; from the top of the workers list it is chosen in the modal. Choosing an activity type fills in its default rate.
    By weight: weight and rate may stay empty; the activity is then saved unfinalized and completed later.
    Fixed amount (e.g. a bonus): only the amount. The wage shown at the bottom comes from WorkerActivityApplication.Calculate.
-   An activity of an incoming load ("Complete" from the ledger) only lets the rate be set; the other fields follow the load. *@
+   An activity of an incoming load or a sale ("Complete" from the ledger) only lets the rate be set; the other fields
+   follow the load or the sale. *@
 <FormDialogFrame Form="this">
     @if (IsFromLoad)
     {
         <div class="worker-activity-form__load-note">
-            <MudIcon Icon="@Icons.Material.Rounded.MoveToInbox" Size="Size.Small" />
+            <MudIcon Icon="@FromLoadIcon" Size="Size.Small" />
             <span>@FromLoadText</span>
         </div>
     }
@@ -205,7 +206,8 @@
     private const string AddTitle = "ثبت فعالیت کارگر";
     private const string EditTitle = "ویرایش فعالیت کارگر";
     private const string EmptyValueText = "—";
-    private const string FromLoadText = "این دستمزدِ یک بار ورودی است؛ اینجا فقط نرخ را تکمیل کنید. بقیهٔ موارد را از خود بار تغییر دهید.";
+    private const string FromIncomingLoadText = "این دستمزدِ یک بار ورودی است؛ اینجا فقط نرخ را تکمیل کنید. بقیهٔ موارد را از خود بار تغییر دهید.";
+    private const string FromSaleText = "این دستمزدِ یک فروش است؛ اینجا فقط نرخ را تکمیل کنید. بقیهٔ موارد را از خود فروش تغییر دهید.";
 
     // Weights and amounts show a comma every three digits (see js/amount-input.js and PersonFormDialog).
     private const string NumberFormat = "N0";
@@ -220,7 +222,13 @@
 
     private bool IsWorkerFixed => !string.IsNullOrEmpty(WorkerName);
 
-    private bool IsFromLoad => _model.IncomingLoadId.HasValue;
+    private bool IsFromLoad => _model.IncomingLoadId.HasValue || _model.OutgoingLoadId.HasValue;
+
+    private bool IsFromSale => _model.OutgoingLoadId.HasValue;
+
+    private string FromLoadText => IsFromSale ? FromSaleText : FromIncomingLoadText;
+
+    private string FromLoadIcon => IsFromSale ? NavigationMenu.Sales.Icon : NavigationMenu.IncomingLoads.Icon;
 
     private EditWorkerActivity _model = new EditWorkerActivity();
     private List<ActivityTypeViewModel> _activityTypes = new List<ActivityTypeViewModel>();

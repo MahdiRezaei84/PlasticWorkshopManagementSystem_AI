@@ -258,6 +258,29 @@ namespace Workshop.Application.Tests.Worker
         }
 
         [Fact]
+        public void GetLedger_ActivityOfASale_ShowsTheSalesBuyer()
+        {
+            var workerId = AddWorker("علی کارگر", 0);
+            var buyerId = AddPerson("رضا خریدار", 0, isWorker: false);
+            var productType = new Domain.ProductTypeAgg.ProductType("کریستال");
+            _context.ProductTypes.Add(productType);
+            _context.SaveChanges();
+            var sale = new Domain.OutgoingLoadAgg.OutgoingLoad(Today, buyerId, productType.Id, null, null, 600, null, null, null,
+                null, null, null, false, null);
+            sale.SetWorkerActivity(workerId, _activityTypeId, 2000, 1_200_000);
+            _context.OutgoingLoads.Add(sale);
+            AddActivity(workerId, Today, 200000);
+
+            var rows = _query.GetLedger(new WorkerLedgerSearchModel { WorkerId = workerId }).Rows.Items;
+
+            var saleRow = Assert.Single(rows, x => x.OutgoingLoadId.HasValue);
+            Assert.Equal("رضا خریدار", saleRow.OutgoingLoadBuyerName);
+            Assert.Equal("کریستال", saleRow.ProductTypeName);
+            Assert.Null(saleRow.IncomingLoadId);
+            Assert.Null(Assert.Single(rows, x => !x.OutgoingLoadId.HasValue).OutgoingLoadBuyerName);
+        }
+
+        [Fact]
         public void GetLedger_Deleted_ListsOnlyDeletedActivitiesAndAdvancesOfTheWorker_WithoutBalance()
         {
             var workerId = AddWorker("علی کارگر", 0);

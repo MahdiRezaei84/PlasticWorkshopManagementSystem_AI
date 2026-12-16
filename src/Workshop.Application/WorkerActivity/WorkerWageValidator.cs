@@ -7,7 +7,7 @@ using Workshop.Domain.WorkerActivityAgg;
 
 namespace Workshop.Application
 {
-    // Checks the "this load has worker wages" part of a load form (incoming load now, sale later), with the same rules
+    // Checks the "this load has worker wages" part of a load form (incoming load and sale), with the same rules
     // as the worker activity form. Nothing is checked when the checkbox is not ticked.
     // fieldName is the name of the WorkerWage property in the form (e.g. "WorkerWage"); the field errors are named
     // "WorkerWage.WorkerId", "WorkerWage.ActivityTypeId", ... so the form can show them under the right field.
@@ -21,12 +21,25 @@ namespace Workshop.Application
             if (workerWage == null || !workerWage.HasWorkerWage)
                 return;
 
+            ValidateWithoutProductType(operation, fieldName, workerWage, worker, activityType, currentActivity);
+            WorkerActivityValidator.ValidateProductType(operation, FieldName(fieldName, nameof(WorkerWage.ProductTypeId)),
+                workerWage.ProductTypeId, activityType, productType, currentActivity?.ProductTypeId);
+        }
+        #endregion
+
+        #region validate without product type
+        // For a sale: its activity always gets the sale's own product type (checked by OutgoingLoadValidator), so the form
+        // has no product type field in the worker wage part. Only the worker, the activity type and the rate are checked.
+        public static void ValidateWithoutProductType(OperationResult operation, string fieldName, WorkerWage workerWage,
+            Person worker, ActivityType activityType, WorkerActivity currentActivity)
+        {
+            if (workerWage == null || !workerWage.HasWorkerWage)
+                return;
+
             WorkerActivityValidator.ValidateWorker(operation, FieldName(fieldName, nameof(WorkerWage.WorkerId)),
                 workerWage.WorkerId, worker, currentActivity?.WorkerId);
             WorkerActivityValidator.ValidateActivityType(operation, FieldName(fieldName, nameof(WorkerWage.ActivityTypeId)),
                 workerWage.ActivityTypeId, activityType, currentActivity?.ActivityTypeId);
-            WorkerActivityValidator.ValidateProductType(operation, FieldName(fieldName, nameof(WorkerWage.ProductTypeId)),
-                workerWage.ProductTypeId, activityType, productType, currentActivity?.ProductTypeId);
             WorkerActivityValidator.ValidateRate(operation, FieldName(fieldName, nameof(WorkerWage.RatePerKg)),
                 workerWage.RatePerKg);
         }

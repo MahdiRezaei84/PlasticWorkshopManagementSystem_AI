@@ -1,5 +1,7 @@
 using _0_Framework.Application;
 using Workshop.Application.Contracts.OutgoingLoad;
+using Workshop.Application.Contracts.WorkerActivity;
+using Workshop.Domain.ActivityTypeAgg;
 using Workshop.Domain.OutgoingLoadAgg;
 using Workshop.Domain.PersonAgg;
 using Workshop.Domain.ProductTypeAgg;
@@ -12,17 +14,20 @@ namespace Workshop.Application
         private readonly IOutgoingLoadRepository _outgoingLoadRepository;
         private readonly IPersonRepository _personRepository;
         private readonly IProductTypeRepository _productTypeRepository;
+        private readonly IActivityTypeRepository _activityTypeRepository;
 
         public OutgoingLoadApplication(IOutgoingLoadRepository outgoingLoadRepository, IPersonRepository personRepository,
-            IProductTypeRepository productTypeRepository)
+            IProductTypeRepository productTypeRepository, IActivityTypeRepository activityTypeRepository)
         {
             _outgoingLoadRepository = outgoingLoadRepository;
             _personRepository = personRepository;
             _productTypeRepository = productTypeRepository;
+            _activityTypeRepository = activityTypeRepository;
         }
         #endregion
 
         #region create
+        // The sale and its worker wage activity (if ticked) are saved together with one SaveChanges.
         public OperationResult Create(CreateOutgoingLoad command)
         {
             var operation = Validate(command, null);
@@ -35,6 +40,7 @@ namespace Workshop.Application
                 calculation.NetWeight.Value, command.LossMode, LossValueToSave(command), calculation.WasteWeight,
                 calculation.PayableWeight, PriceToSave(command), calculation.TotalAmount, IsTotalAmountManual(command, calculation),
                 NormalizeDescription(command.Description));
+            ApplyWorkerWage(sale, command.WorkerWage);
             _outgoingLoadRepository.Create(sale);
             _outgoingLoadRepository.SaveChanges();
 
@@ -44,10 +50,12 @@ namespace Workshop.Application
 
         #region edit
         // Setting the price or the loss later (single finalization) is an ordinary edit: everything is calculated again.
+        // The worker wage activity follows the sale (date, net weight, product type, worker, type, rate); ticking the
+        // checkbox on a sale without one adds it, unticking it deletes it.
         public OperationResult Edit(EditOutgoingLoad command)
         {
             var operation = new OperationResult();
-            var sale = _outgoingLoadRepository.GetById(command.Id);
+            var sale = _outgoingLoadRepository.GetWithWorkerActivity(command.Id);
             if (sale == null)
                 return operation.Failed(OutgoingLoadMessages.EditNotFound);
 
@@ -61,6 +69,7 @@ namespace Workshop.Application
                 calculation.NetWeight.Value, command.LossMode, LossValueToSave(command), calculation.WasteWeight,
                 calculation.PayableWeight, PriceToSave(command), calculation.TotalAmount, IsTotalAmountManual(command, calculation),
                 NormalizeDescription(command.Description));
+            ApplyWorkerWage(sale, command.WorkerWage);
             _outgoingLoadRepository.SaveChanges();
 
             return operation.Succeeded(OutgoingLoadMessages.EditSucceeded);
@@ -68,12 +77,41 @@ namespace Workshop.Application
         #endregion
 
         #region validate
-        // Loads the chosen buyer and product type, then lets the validator check the sale.
+        // Loads the chosen buyer, product type, worker and activity type, then lets the validators check the sale and
+        // its worker wage.
         private OperationResult Validate(CreateOutgoingLoad command, OutgoingLoad currentSale)
         {
             var buyer = _personRepository.GetById(command.PersonId);
             var productType = _productTypeRepository.GetById(command.ProductTypeId);
-            return OutgoingLoadValidator.Validate(command, buyer, productType, currentSale);
+            var operation = OutgoingLoadValidator.Validate(command, buyer, productType, currentSale);
+
+            var workerWage = command.WorkerWage;
+            if (workerWage == null || !workerWage.HasWorkerWage)
+                return operation;
+
+            var worker = _personRepository.GetById(workerWage.WorkerId);
+            var activityType = _activityTypeRepository.GetById(workerWage.ActivityTypeId);
+            WorkerWageValidator.ValidateWithoutProductType(operation, nameof(CreateOutgoingLoad.WorkerWage), workerWage, worker,
+                activityType, currentSale?.GetWorkerActivity());
+            return operation;
+        }
+        #endregion
+
+        #region worker wage
+        // Ticked: the sale adds or edits its activity with its own net weight (wages are paid on the net weight, not on the
+        // payable weight) and its own product type. Without a rate the amount stays empty and the activity is unfinalized.
+        // Not ticked: an existing activity is deleted.
+        private static void ApplyWorkerWage(OutgoingLoad sale, WorkerWage workerWage)
+        {
+            if (workerWage == null || !workerWage.HasWorkerWage)
+            {
+                sale.RemoveWorkerActivity();
+                return;
+            }
+
+            var ratePerKg = MoneyRounding.Round(workerWage.RatePerKg);
+            sale.SetWorkerActivity(workerWage.WorkerId, workerWage.ActivityTypeId, ratePerKg,
+                MoneyRounding.AmountOf(sale.NetWeight, ratePerKg));
         }
         #endregion
 
@@ -141,10 +179,11 @@ namespace Workshop.Application
 
         #region delete
         // Soft delete: the row stays in the database with IsDeleted = true and takes part in no calculation.
+        // Its worker wage activity is deleted with it (and restored with it), in the same SaveChanges.
         public OperationResult Delete(long id)
         {
             var operation = new OperationResult();
-            var sale = _outgoingLoadRepository.GetById(id);
+            var sale = _outgoingLoadRepository.GetWithWorkerActivity(id);
             if (sale == null)
                 return operation.Failed(OutgoingLoadMessages.DeleteNotFound);
 

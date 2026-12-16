@@ -5,7 +5,7 @@
 @* "Description" cell of one ledger row: an icon that tells activity from advance, the type name,
    then a quiet second line with the product, weight × rate and notes (or "deleted on ... by ...").
    An activity recorded with an incoming load shows a "load" badge with the load's supplier that opens that load:
-   it is edited and deleted there. *@
+   it is edited and deleted there. An activity recorded with a sale shows a "sale" badge with the buyer in the same way. *@
 <div class="ledger-row">
     <span class="ledger-row__title">
         <MudIcon Icon="@Icon" Size="Size.Small" Class="@IconClass" aria-hidden="true" />
@@ -22,6 +22,19 @@
                          Href="@NavigationMenu.IncomingLoads.EditHref(Item.IncomingLoadId.Value)"
                          Class="ledger-row__load"
                          aria-label="@LoadTooltip">@LoadBadgeText</MudChip>
+            </MudTooltip>
+        }
+        @if (Item.OutgoingLoadId.HasValue)
+        {
+            <MudTooltip Text="@SaleTooltip">
+                <MudChip T="string"
+                         Size="Size.Small"
+                         Variant="Variant.Outlined"
+                         Color="Color.Default"
+                         Icon="@NavigationMenu.Sales.Icon"
+                         Href="@NavigationMenu.Sales.EditHref(Item.OutgoingLoadId.Value)"
+                         Class="ledger-row__load"
+                         aria-label="@SaleTooltip">@SaleBadgeText</MudChip>
             </MudTooltip>
         }
     </span>
@@ -59,6 +72,8 @@
     private const string RateMissingText = "نرخ؟";
     private const string LoadText = "بار ورودی";
     private const string LoadTooltip = "این دستمزدِ یک بار ورودی است؛ ویرایش و حذفش از خود بار انجام می‌شود.";
+    private const string SaleText = "فروش";
+    private const string SaleTooltip = "این دستمزدِ یک فروش است؛ ویرایش و حذفش از خود فروش انجام می‌شود.";
     private const string DeletedTextFormat = "حذف‌شده در {0} توسط {1}";
 
     [Parameter]
@@ -77,6 +92,10 @@
     private string LoadBadgeText => string.IsNullOrEmpty(Item.IncomingLoadSupplierName)
         ? LoadText
         : LoadText + " · " + Item.IncomingLoadSupplierName;
+
+    private string SaleBadgeText => string.IsNullOrEmpty(Item.OutgoingLoadBuyerName)
+        ? SaleText
+        : SaleText + " · " + Item.OutgoingLoadBuyerName;
 
     private string DeletedText => string.Format(CultureInfo.InvariantCulture, DeletedTextFormat, Item.DeletedAt, Item.DeletedBy);
 }

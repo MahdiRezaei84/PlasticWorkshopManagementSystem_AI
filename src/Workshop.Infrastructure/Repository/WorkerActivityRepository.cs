@@ -34,6 +34,7 @@ namespace Workshop.Infrastructure.Repository
                 Amount = x.Amount,
                 Description = x.Description,
                 IncomingLoadId = x.IncomingLoadId,
+                OutgoingLoadId = x.OutgoingLoadId,
             }).FirstOrDefault(x => x.Id == id);
         }
         #endregion
@@ -85,6 +86,7 @@ namespace Workshop.Infrastructure.Repository
                         : UnfinalizedReason.RateMissing,
                     Description = x.Description,
                     IncomingLoadId = x.IncomingLoadId,
+                    OutgoingLoadId = x.OutgoingLoadId,
                     CreatedAt = PersianDate.ToPersianString(x.CreatedAt),
                     CreatedBy = x.CreatedBy,
                     UpdatedAt = x.UpdatedAt.HasValue ? PersianDate.ToPersianString(x.UpdatedAt.Value) : null,

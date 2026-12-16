@@ -505,6 +505,51 @@ namespace Workshop.Application.Tests.WorkerActivity
         }
         #endregion
 
+        #region activity of a sale
+        [Fact]
+        public void Edit_ActivityOfASale_OnlyTheRateIsCompleted()
+        {
+            var id = AddSaleActivity(600, null);
+
+            var command = _application.GetDetails(id);
+            Assert.NotNull(command.OutgoingLoadId);
+            Assert.Null(command.IncomingLoadId);
+            command.RatePerKg = 4_300;
+            command.Weight = 1;
+            command.WorkerId = _otherWorkerId;
+            var result = _application.Edit(command);
+
+            Assert.True(result.IsSucceeded);
+            _context.ChangeTracker.Clear();
+            var saved = _context.WorkerActivities.Single();
+            Assert.Equal(600, saved.Weight);
+            Assert.Equal(_workerId, saved.WorkerId);
+            Assert.Equal(_crystalId, saved.ProductTypeId);
+            Assert.Equal(2_580_000m, saved.Amount);
+        }
+
+        [Fact]
+        public void DeleteAndRestore_ActivityOfASale_AreRefused()
+        {
+            var id = AddSaleActivity(600, 2_000m);
+
+            var deleted = _application.Delete(id);
+
+            Assert.False(deleted.IsSucceeded);
+            Assert.Equal(WorkerActivityMessages.DeleteBelongsToSale, deleted.Message);
+            Assert.Single(_application.Search(new WorkerActivitySearchModel()).Items);
+
+            var sale = _context.OutgoingLoads.Include(x => x.WorkerActivities).Single();
+            sale.Delete();
+            _context.SaveChanges();
+
+            var restored = _application.Restore(id);
+
+            Assert.False(restored.IsSucceeded);
+            Assert.Equal(WorkerActivityMessages.RestoreBelongsToSale, restored.Message);
+        }
+        #endregion
+
         #region helpers
         private long AddLoadActivity(int netWeight, decimal? rate)
         {
@@ -513,6 +558,21 @@ namespace Workshop.Application.Tests.WorkerActivity
             decimal? amount = rate.HasValue ? MoneyRounding.AmountOf(netWeight, rate.Value) : null;
             load.SetWorkerActivity(_workerId, _loadingId, null, rate, amount);
             _context.IncomingLoads.Add(load);
+            _context.SaveChanges();
+            _context.ChangeTracker.Clear();
+            return _context.WorkerActivities.Single().Id;
+        }
+
+        private long AddSaleActivity(int netWeight, decimal? rate)
+        {
+            var buyer = new Domain.PersonAgg.Person("خریدار", null, null, false, true, false, 0);
+            _context.Persons.Add(buyer);
+            _context.SaveChanges();
+            var sale = new Domain.OutgoingLoadAgg.OutgoingLoad(Today, buyer.Id, _crystalId, null, null, netWeight, null, null,
+                null, null, null, null, false, null);
+            decimal? amount = rate.HasValue ? MoneyRounding.AmountOf(netWeight, rate.Value) : null;
+            sale.SetWorkerActivity(_workerId, _loadingId, rate, amount);
+            _context.OutgoingLoads.Add(sale);
             _context.SaveChanges();
             _context.ChangeTracker.Clear();
             return _context.WorkerActivities.Single().Id;

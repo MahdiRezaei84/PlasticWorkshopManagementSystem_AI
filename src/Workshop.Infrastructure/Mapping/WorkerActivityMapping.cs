@@ -8,7 +8,9 @@ namespace Workshop.Infrastructure.Mapping
     {
         public void Configure(EntityTypeBuilder<WorkerActivity> builder)
         {
-            builder.ToTable("WorkerActivities");
+            // An activity belongs to at most one load: never to both an incoming load and a sale.
+            builder.ToTable("WorkerActivities", table => table.HasCheckConstraint("CK_WorkerActivities_OneLoad",
+                "[IncomingLoadId] IS NULL OR [OutgoingLoadId] IS NULL"));
             builder.HasKey(x => x.Id);
 
             builder.Property(x => x.RatePerKg).HasColumnType("decimal(18,0)");

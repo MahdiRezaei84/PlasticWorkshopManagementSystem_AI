@@ -602,6 +602,9 @@ namespace Workshop.Infrastructure.Migrations
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
 
+                    b.Property<long?>("OutgoingLoadId")
+                        .HasColumnType("bigint");
+
                     b.Property<long?>("ProductTypeId")
                         .HasColumnType("bigint");
 
@@ -627,11 +630,16 @@ namespace Workshop.Infrastructure.Migrations
 
                     b.HasIndex("IncomingLoadId");
 
+                    b.HasIndex("OutgoingLoadId");
+
                     b.HasIndex("ProductTypeId");
 
                     b.HasIndex("WorkerId", "Date");
 
-                    b.ToTable("WorkerActivities", (string)null);
+                    b.ToTable("WorkerActivities", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkerActivities_OneLoad", "[IncomingLoadId] IS NULL OR [OutgoingLoadId] IS NULL");
+                        });
                 });
 
             modelBuilder.Entity("Workshop.Domain.WorkerAdvanceAgg.WorkerAdvance", b =>
@@ -858,6 +866,11 @@ namespace Workshop.Infrastructure.Migrations
                         .HasForeignKey("IncomingLoadId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Workshop.Domain.OutgoingLoadAgg.OutgoingLoad", null)
+                        .WithMany("WorkerActivities")
+                        .HasForeignKey("OutgoingLoadId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Workshop.Domain.ProductTypeAgg.ProductType", "ProductType")
                         .WithMany()
                         .HasForeignKey("ProductTypeId")
@@ -896,6 +909,11 @@ namespace Workshop.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("Workshop.Domain.IncomingLoadAgg.IncomingLoad", b =>
+                {
+                    b.Navigation("WorkerActivities");
+                });
+
+            modelBuilder.Entity("Workshop.Domain.OutgoingLoadAgg.OutgoingLoad", b =>
                 {
                     b.Navigation("WorkerActivities");
                 });

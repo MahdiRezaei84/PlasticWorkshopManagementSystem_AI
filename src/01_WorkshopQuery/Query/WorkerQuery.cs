@@ -217,6 +217,11 @@ namespace _01_WorkshopQuery.Query
                         .Where(load => load.Id == x.IncomingLoadId)
                         .Select(load => load.Person.FullName)
                         .FirstOrDefault(),
+                    OutgoingLoadId = x.OutgoingLoadId,
+                    OutgoingLoadBuyerName = _context.OutgoingLoads
+                        .Where(sale => sale.Id == x.OutgoingLoadId)
+                        .Select(sale => sale.Person.FullName)
+                        .FirstOrDefault(),
                     CreditAmount = x.Amount,
                     IsDeleted = x.IsDeleted,
                     DeletedAt = x.DeletedAt.HasValue ? PersianDate.ToPersianString(x.DeletedAt.Value) : null,

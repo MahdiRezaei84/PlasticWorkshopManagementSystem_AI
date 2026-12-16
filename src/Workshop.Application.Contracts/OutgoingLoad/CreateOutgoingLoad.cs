@@ -1,4 +1,5 @@
 using _0_Framework.Application;
+using Workshop.Application.Contracts.WorkerActivity;
 
 namespace Workshop.Application.Contracts.OutgoingLoad
 {
@@ -8,6 +9,8 @@ namespace Workshop.Application.Contracts.OutgoingLoad
     // LossMode empty = loss not determined yet. LossValue is the kilograms (Manual) or the percent (Percent).
     // PricePerKg empty = price not determined yet.
     // TotalAmount is used only when IsTotalAmountManual is ticked and the sale is final; otherwise the service calculates it.
+    // WorkerWage = the optional worker wage activity of this sale (its weight is always the sale's net weight and its
+    // product type always the sale's, so WorkerWage.ProductTypeId is not used here).
     public class CreateOutgoingLoad
     {
         public DateTime? Date { get; set; }
@@ -22,5 +25,6 @@ namespace Workshop.Application.Contracts.OutgoingLoad
         public bool IsTotalAmountManual { get; set; }
         public decimal? TotalAmount { get; set; }
         public string Description { get; set; }
+        public WorkerWage WorkerWage { get; set; } = new WorkerWage();
     }
 }

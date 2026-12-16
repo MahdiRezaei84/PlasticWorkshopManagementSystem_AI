@@ -14,6 +14,8 @@ namespace Workshop.Domain.WorkerActivityAgg
     // IncomingLoadId is set when the activity was recorded with an incoming load (its wage for that load). Such an activity
     // belongs to the load: it is created, edited, deleted and restored only through IncomingLoad; only its rate may be
     // completed on its own (CompleteRate).
+    // OutgoingLoadId is the same for an activity recorded with a sale; it then belongs to the sale in the same way.
+    // An activity never belongs to both (a check constraint in WorkerActivityMapping).
     public class WorkerActivity : EntityBase, ISoftDeletable
     {
         public const int DescriptionMaxLength = 500;
@@ -28,6 +30,8 @@ namespace Workshop.Domain.WorkerActivityAgg
         public decimal? Amount { get; private set; }
         // Not set by the constructor: EF Core fills it when IncomingLoad.SetWorkerActivity adds the activity to the load.
         public long? IncomingLoadId { get; private set; }
+        // Not set by the constructor: EF Core fills it when OutgoingLoad.SetWorkerActivity adds the activity to the sale.
+        public long? OutgoingLoadId { get; private set; }
         public string Description { get; private set; }
         public bool IsDeleted { get; private set; }
         public DateTime? DeletedAt { get; private set; }
@@ -108,6 +112,13 @@ namespace Workshop.Domain.WorkerActivityAgg
         public bool IsFromIncomingLoad()
         {
             return IncomingLoadId.HasValue;
+        }
+        #endregion
+
+        #region is from outgoing load
+        public bool IsFromOutgoingLoad()
+        {
+            return OutgoingLoadId.HasValue;
         }
         #endregion
 

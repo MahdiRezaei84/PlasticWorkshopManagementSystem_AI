@@ -2,6 +2,7 @@ using _0_Framework.Application;
 using _0_Framework.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Workshop.Application.Contracts.OutgoingLoad;
+using Workshop.Application.Contracts.WorkerActivity;
 using Workshop.Domain.OutgoingLoadAgg;
 
 namespace Workshop.Infrastructure.Repository
@@ -18,9 +19,10 @@ namespace Workshop.Infrastructure.Repository
         #endregion
 
         #region get details
+        // WorkerWage is empty (not ticked) when the sale has no worker wage activity.
         public EditOutgoingLoad GetDetails(long id)
         {
-            return _context.OutgoingLoads.Select(x => new EditOutgoingLoad
+            var sale = _context.OutgoingLoads.Select(x => new EditOutgoingLoad
             {
                 Id = x.Id,
                 Date = x.Date,
@@ -36,14 +38,41 @@ namespace Workshop.Infrastructure.Repository
                 TotalAmount = x.TotalAmount,
                 Description = x.Description,
             }).FirstOrDefault(x => x.Id == id);
+            if (sale == null)
+                return null;
+
+            var workerWage = _context.WorkerActivities
+                .Where(x => x.OutgoingLoadId == id)
+                .Select(x => new WorkerWage
+                {
+                    HasWorkerWage = true,
+                    WorkerId = x.WorkerId,
+                    ActivityTypeId = x.ActivityTypeId,
+                    RatePerKg = x.RatePerKg,
+                }).FirstOrDefault();
+            if (workerWage != null)
+                sale.WorkerWage = workerWage;
+
+            return sale;
+        }
+        #endregion
+
+        #region get with worker activity
+        // The sale with its worker wage activity (the deleted ones are hidden by the query filter), for editing and deleting.
+        public OutgoingLoad GetWithWorkerActivity(long id)
+        {
+            return _context.OutgoingLoads.Include(x => x.WorkerActivities).FirstOrDefault(x => x.Id == id);
         }
         #endregion
 
         #region get deleted
-        // The query filter hides deleted rows, so restoring needs IgnoreQueryFilters to find the row.
+        // The query filter hides deleted rows, so restoring needs IgnoreQueryFilters to find the row
+        // and the worker activity that was deleted with it.
         public OutgoingLoad GetDeleted(long id)
         {
-            return _context.OutgoingLoads.IgnoreQueryFilters().FirstOrDefault(x => x.Id == id && x.IsDeleted);
+            return _context.OutgoingLoads.IgnoreQueryFilters()
+                .Include(x => x.WorkerActivities)
+                .FirstOrDefault(x => x.Id == id && x.IsDeleted);
         }
         #endregion
 

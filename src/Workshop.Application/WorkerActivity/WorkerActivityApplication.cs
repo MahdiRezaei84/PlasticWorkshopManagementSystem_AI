@@ -45,7 +45,7 @@ namespace Workshop.Application
 
         #region edit
         // Completing an unfinalized activity is an ordinary edit: the amount is calculated again from the new values.
-        // An activity of an incoming load only gets its rate here; everything else follows the load.
+        // An activity of an incoming load or a sale only gets its rate here; everything else follows the load or the sale.
         public OperationResult Edit(EditWorkerActivity command)
         {
             var operation = new OperationResult();
@@ -53,7 +53,7 @@ namespace Workshop.Application
             if (activity == null)
                 return operation.Failed(WorkerActivityMessages.EditNotFound);
 
-            if (activity.IsFromIncomingLoad())
+            if (activity.IsFromIncomingLoad() || activity.IsFromOutgoingLoad())
                 return CompleteRate(activity, command);
 
             var activityType = _activityTypeRepository.GetById(command.ActivityTypeId);
@@ -71,7 +71,7 @@ namespace Workshop.Application
         #endregion
 
         #region complete rate
-        // The weight of a load's activity is the load's net weight; only the rate (and so the amount) changes.
+        // The weight of a load's (or a sale's) activity is its net weight; only the rate (and so the amount) changes.
         private OperationResult CompleteRate(WorkerActivity activity, EditWorkerActivity command)
         {
             var operation = new OperationResult();
@@ -169,6 +169,9 @@ namespace Workshop.Application
             if (activity.IsFromIncomingLoad())
                 return operation.Failed(WorkerActivityMessages.DeleteBelongsToLoad);
 
+            if (activity.IsFromOutgoingLoad())
+                return operation.Failed(WorkerActivityMessages.DeleteBelongsToSale);
+
             activity.Delete();
             _workerActivityRepository.SaveChanges();
 
@@ -186,6 +189,9 @@ namespace Workshop.Application
 
             if (activity.IsFromIncomingLoad())
                 return operation.Failed(WorkerActivityMessages.RestoreBelongsToLoad);
+
+            if (activity.IsFromOutgoingLoad())
+                return operation.Failed(WorkerActivityMessages.RestoreBelongsToSale);
 
             activity.Restore();
             _workerActivityRepository.SaveChanges();

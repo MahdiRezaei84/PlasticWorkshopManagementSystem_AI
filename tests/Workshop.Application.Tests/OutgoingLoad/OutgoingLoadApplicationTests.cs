@@ -2,6 +2,7 @@ using _0_Framework.Application;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Workshop.Application.Contracts.OutgoingLoad;
+using Workshop.Application.Contracts.WorkerActivity;
 using Workshop.Infrastructure;
 using Workshop.Infrastructure.Repository;
 
@@ -24,6 +25,11 @@ namespace Workshop.Application.Tests.OutgoingLoad
         private readonly long _crystalId;
         private readonly long _ampakId;
         private readonly long _inactiveProductTypeId;
+        private readonly long _workerId;
+        private readonly long _otherWorkerId;
+        private readonly long _loadingId;
+        private readonly long _grindingId;
+        private readonly long _inactiveTypeId;
 
         public OutgoingLoadApplicationTests()
         {
@@ -35,7 +41,7 @@ namespace Workshop.Application.Tests.OutgoingLoad
             _context.Database.EnsureCreated();
 
             _application = new OutgoingLoadApplication(new OutgoingLoadRepository(_context), new PersonRepository(_context),
-                new ProductTypeRepository(_context));
+                new ProductTypeRepository(_context), new ActivityTypeRepository(_context));
 
             _buyerId = AddPerson("حسن خریدار", isBuyer: true, isActive: true);
             _otherBuyerId = AddPerson("رضا خریدار", isBuyer: true, isActive: true);
@@ -44,6 +50,11 @@ namespace Workshop.Application.Tests.OutgoingLoad
             _crystalId = AddProductType("کریستال", isActive: true);
             _ampakId = AddProductType("آمپک", isActive: true);
             _inactiveProductTypeId = AddProductType("محصول قدیمی", isActive: false);
+            _workerId = AddWorker("علی کارگر");
+            _otherWorkerId = AddWorker("رضا کارگر");
+            _loadingId = AddActivityType("بارگیری", 2_000, needsProductType: false, isActive: true);
+            _grindingId = AddActivityType("آسیاب", 5_000, needsProductType: true, isActive: true);
+            _inactiveTypeId = AddActivityType("کار قدیمی", null, needsProductType: false, isActive: false);
         }
 
         public void Dispose()
@@ -276,6 +287,177 @@ namespace Workshop.Application.Tests.OutgoingLoad
         }
         #endregion
 
+        #region worker wage
+        [Fact]
+        public void Create_WithWorkerWage_AddsAnActivityWithTheNetWeightAndTheProductTypeOfTheSale()
+        {
+            var command = WithWage(Sale(1_000, WasteMode.Percent, 10m, 20_000m), _loadingId, 2_000m);
+
+            var result = _application.Create(command);
+
+            Assert.True(result.IsSucceeded);
+            var activity = Assert.Single(Activities());
+            Assert.Equal(1_000, activity.Weight);
+            Assert.Equal(_crystalId, activity.ProductTypeId);
+            Assert.Equal(_workerId, activity.WorkerId);
+            Assert.Equal(_loadingId, activity.ActivityTypeId);
+            Assert.Equal(2_000m, activity.RatePerKg);
+            Assert.Equal(2_000_000m, activity.Amount);
+            Assert.Equal(SingleItem().Id, activity.OutgoingLoadId);
+            Assert.Null(activity.IncomingLoadId);
+        }
+
+        [Fact]
+        public void Create_WithWorkerWage_ProductTypeAlwaysComesFromTheSale()
+        {
+            var command = WithWage(Sale(500, null, null, null), _grindingId, 5_000m);
+            command.ProductTypeId = _ampakId;
+            command.WorkerWage.ProductTypeId = _crystalId;
+
+            var result = _application.Create(command);
+
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(_ampakId, Assert.Single(Activities()).ProductTypeId);
+        }
+
+        [Fact]
+        public void Create_WithWorkerWageWithoutRate_ActivityIsUnfinalized()
+        {
+            _application.Create(WithWage(Sale(700, WasteMode.None, 1_000m), _loadingId, null));
+
+            var activity = Assert.Single(Activities());
+            Assert.Equal(700, activity.Weight);
+            Assert.Null(activity.RatePerKg);
+            Assert.Null(activity.Amount);
+            Assert.False(activity.IsFinalized);
+            Assert.True(SingleItem().IsFinalized);
+        }
+
+        [Fact]
+        public void Create_WithoutWorkerWage_AddsNoActivity()
+        {
+            _application.Create(Sale(700, null, null, null));
+
+            Assert.Empty(Activities());
+            Assert.False(_application.GetDetails(SingleItem().Id).WorkerWage.HasWorkerWage);
+        }
+
+        [Fact]
+        public void Create_WorkerWage_ValidatesWorkerTypeAndRate()
+        {
+            var command = WithWage(Sale(700, null, null, null), _inactiveTypeId, -1m);
+            command.WorkerWage.WorkerId = _buyerId;
+
+            var result = _application.Create(command);
+
+            Assert.False(result.IsSucceeded);
+            Assert.Equal(WorkerActivityMessages.WorkerNotAvailable, result.FieldErrors["WorkerWage.WorkerId"]);
+            Assert.Equal(WorkerActivityMessages.ActivityTypeNotAvailable, result.FieldErrors["WorkerWage.ActivityTypeId"]);
+            Assert.Equal(WorkerActivityMessages.RateMustBePositive, result.FieldErrors["WorkerWage.RatePerKg"]);
+            Assert.False(result.FieldErrors.ContainsKey("WorkerWage.ProductTypeId"));
+            Assert.Empty(Activities());
+        }
+
+        [Fact]
+        public void Create_WorkerWageNotTicked_IsNotValidated()
+        {
+            var command = Sale(700, null, null, null);
+            command.WorkerWage = new WorkerWage { HasWorkerWage = false, WorkerId = 9_999, ActivityTypeId = 9_999 };
+
+            Assert.True(_application.Create(command).IsSucceeded);
+        }
+
+        [Fact]
+        public void GetDetails_ReturnsTheWorkerWage()
+        {
+            _application.Create(WithWage(Sale(700, null, null, null), _loadingId, 2_000m));
+
+            var details = _application.GetDetails(SingleItem().Id);
+
+            Assert.True(details.WorkerWage.HasWorkerWage);
+            Assert.Equal(_workerId, details.WorkerWage.WorkerId);
+            Assert.Equal(_loadingId, details.WorkerWage.ActivityTypeId);
+            Assert.Equal(2_000m, details.WorkerWage.RatePerKg);
+        }
+
+        [Fact]
+        public void Edit_ActivityFollowsTheSale()
+        {
+            _application.Create(WithWage(Sale(1_000, null, null, null), _loadingId, 2_000m));
+            var details = _application.GetDetails(SingleItem().Id);
+            details.Date = Today.AddDays(-1);
+            details.NetWeight = 1_200;
+            details.ProductTypeId = _ampakId;
+            details.WorkerWage.WorkerId = _otherWorkerId;
+            details.WorkerWage.ActivityTypeId = _grindingId;
+            details.WorkerWage.RatePerKg = 5_000m;
+
+            var result = _application.Edit(details);
+
+            Assert.True(result.IsSucceeded);
+            var activity = Assert.Single(Activities());
+            Assert.Equal(PersianDate.ToPersianString(Today.AddDays(-1)), activity.Date);
+            Assert.Equal(1_200, activity.Weight);
+            Assert.Equal(_ampakId, activity.ProductTypeId);
+            Assert.Equal(_otherWorkerId, activity.WorkerId);
+            Assert.Equal(_grindingId, activity.ActivityTypeId);
+            Assert.Equal(6_000_000m, activity.Amount);
+        }
+
+        [Fact]
+        public void Edit_TickingOnASaleWithoutWage_AddsTheActivity()
+        {
+            _application.Create(Sale(800, null, null, null));
+            var details = _application.GetDetails(SingleItem().Id);
+            WithWage(details, _loadingId, 2_000m);
+
+            _application.Edit(details);
+
+            var activity = Assert.Single(Activities());
+            Assert.Equal(800, activity.Weight);
+            Assert.Equal(1_600_000m, activity.Amount);
+        }
+
+        [Fact]
+        public void Edit_Unticking_DeletesTheActivity_AndRestoringTheSaleDoesNotBringItBack()
+        {
+            _application.Create(WithWage(Sale(800, null, null, null), _loadingId, 2_000m));
+            var id = SingleItem().Id;
+            var details = _application.GetDetails(id);
+            details.WorkerWage.HasWorkerWage = false;
+
+            _application.Edit(details);
+
+            Assert.Empty(Activities());
+            Assert.Single(DeletedActivities());
+
+            _application.Delete(id);
+            _application.Restore(id);
+
+            Assert.Empty(Activities());
+            Assert.Single(DeletedActivities());
+        }
+
+        [Fact]
+        public void DeleteAndRestore_TheSale_DeleteAndRestoreItsActivity()
+        {
+            _application.Create(WithWage(Sale(800, null, null, null), _loadingId, 2_000m));
+            var id = SingleItem().Id;
+
+            _application.Delete(id);
+
+            Assert.Empty(Activities());
+            var deleted = Assert.Single(DeletedActivities());
+            Assert.Equal(id, deleted.OutgoingLoadId);
+
+            _application.Restore(id);
+
+            var restored = Assert.Single(Activities());
+            Assert.False(restored.IsDeleted);
+            Assert.Equal(id, restored.OutgoingLoadId);
+        }
+        #endregion
+
         #region normalization
         [Fact]
         public void Create_DescriptionIsNormalized_AndSearchTextToo()
@@ -459,6 +641,49 @@ namespace Workshop.Application.Tests.OutgoingLoad
                 LossValue = lossValue,
                 PricePerKg = price,
             };
+        }
+
+        private CreateOutgoingLoad WithWage(CreateOutgoingLoad command, long activityTypeId, decimal? rate)
+        {
+            command.WorkerWage = new WorkerWage
+            {
+                HasWorkerWage = true,
+                WorkerId = _workerId,
+                ActivityTypeId = activityTypeId,
+                RatePerKg = rate,
+            };
+            return command;
+        }
+
+        private List<WorkerActivityViewModel> Activities()
+        {
+            _context.ChangeTracker.Clear();
+            return new WorkerActivityRepository(_context).Search(new WorkerActivitySearchModel()).Items;
+        }
+
+        private List<WorkerActivityViewModel> DeletedActivities()
+        {
+            _context.ChangeTracker.Clear();
+            return new WorkerActivityRepository(_context).Search(new WorkerActivitySearchModel { IsDeleted = true }).Items;
+        }
+
+        private long AddWorker(string fullName)
+        {
+            var person = new Domain.PersonAgg.Person(fullName, null, null, false, false, true, 0);
+            _context.Persons.Add(person);
+            _context.SaveChanges();
+            return person.Id;
+        }
+
+        private long AddActivityType(string name, decimal? rate, bool needsProductType, bool isActive)
+        {
+            var activityType = new Domain.ActivityTypeAgg.ActivityType(name, rate, needsProductType);
+            if (!isActive)
+                activityType.Deactivate();
+
+            _context.ActivityTypes.Add(activityType);
+            _context.SaveChanges();
+            return activityType.Id;
         }
 
         private OutgoingLoadViewModel SingleItem()

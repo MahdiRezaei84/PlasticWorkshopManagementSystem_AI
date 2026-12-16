@@ -2,6 +2,7 @@ using _0_Framework.Application;
 using _0_Framework.Domain;
 using Workshop.Domain.PersonAgg;
 using Workshop.Domain.ProductTypeAgg;
+using Workshop.Domain.WorkerActivityAgg;
 
 namespace Workshop.Domain.OutgoingLoadAgg
 {
@@ -14,6 +15,11 @@ namespace Workshop.Domain.OutgoingLoadAgg
     // PayableWeight or TotalAmount and counts as zero in the buyer's balance.
     // All weights and amounts are calculated by OutgoingLoadApplication; this class only keeps them.
     // Sales are transactions: they are soft-deleted (IsDeleted) and can be restored.
+    // A sale may have one worker wage activity ("this sale has worker wages"), exactly like an incoming load: it is added,
+    // edited and removed only through the sale, always with the sale's date, net weight and product type, and is deleted
+    // and restored together with the sale, so both are saved with one SaveChanges. WorkerActivities is a list because an
+    // unticked (deleted) activity stays linked to the sale and a new one can be added later; GetWorkerActivity() returns
+    // the one that is not deleted.
     public class OutgoingLoad : EntityBase, ISoftDeletable
     {
         public const int DescriptionMaxLength = 500;
@@ -38,6 +44,7 @@ namespace Workshop.Domain.OutgoingLoadAgg
         public string DeletedBy { get; private set; }
         public Person Person { get; private set; }
         public ProductType ProductType { get; private set; }
+        public List<WorkerActivity> WorkerActivities { get; private set; }
         #endregion
 
         #region constructor
@@ -60,6 +67,7 @@ namespace Workshop.Domain.OutgoingLoadAgg
             IsTotalAmountManual = isTotalAmountManual;
             Description = description;
             IsDeleted = false;
+            WorkerActivities = new List<WorkerActivity>();
         }
         #endregion
 
@@ -90,15 +98,58 @@ namespace Workshop.Domain.OutgoingLoadAgg
         public void Delete()
         {
             IsDeleted = true;
+            foreach (var activity in WorkerActivities)
+                activity.Delete();
         }
         #endregion
 
         #region restore
+        // Only the activity deleted together with the sale comes back (same DeletedAt, see WorkshopContext.SaveChanges);
+        // an activity unticked earlier was deleted at another time and stays deleted.
         public void Restore()
         {
+            foreach (var activity in WorkerActivities)
+            {
+                if (activity.IsDeleted && activity.DeletedAt == DeletedAt)
+                    activity.Restore();
+            }
+
             IsDeleted = false;
             DeletedAt = null;
             DeletedBy = null;
+        }
+        #endregion
+
+        #region worker activity
+        public WorkerActivity GetWorkerActivity()
+        {
+            return WorkerActivities.FirstOrDefault(x => !x.IsDeleted);
+        }
+
+        // Adds the worker wage activity, or edits the existing one, with the sale's current date, net weight and product type.
+        // Call it after the constructor or Edit, so these are already the new ones.
+        public void SetWorkerActivity(long workerId, long activityTypeId, decimal? ratePerKg, decimal? amount)
+        {
+            var activity = GetWorkerActivity();
+            if (activity == null)
+            {
+                WorkerActivities.Add(new WorkerActivity(Date, workerId, activityTypeId, ProductTypeId, NetWeight, ratePerKg, amount,
+                    null));
+                return;
+            }
+
+            activity.Edit(Date, workerId, activityTypeId, ProductTypeId, NetWeight, ratePerKg, amount, activity.Description);
+        }
+
+        // "This sale has worker wages" was unticked: the activity is soft-deleted. It stays linked to the sale, so it can
+        // never be restored on its own from the wage ledger, and restoring the sale later does not bring it back either.
+        public void RemoveWorkerActivity()
+        {
+            var activity = GetWorkerActivity();
+            if (activity == null)
+                return;
+
+            activity.Delete();
         }
         #endregion
 
