@@ -232,6 +232,55 @@ namespace Workshop.Application
         }
         #endregion
 
+        #region finalize
+        // Batch finalization: one waste and one price are applied to the selected unfinalized loads of one supplier
+        // (with Manual waste every load has its own kilograms). All rows are checked first; when any row is wrong nothing
+        // is saved. The loads are then saved together with one SaveChanges. Their worker wage activities do not change,
+        // because wages are paid on the net weight and the net weight stays the same.
+        public OperationResult Finalize(FinalizeIncomingLoads command)
+        {
+            var selectedRows = command.Loads.Where(x => x.IsSelected).ToList();
+            var loads = _incomingLoadRepository.GetByIds(selectedRows.Select(x => x.LoadId).ToList());
+            var operation = IncomingLoadValidator.ValidateFinalize(command, selectedRows, loads);
+            if (selectedRows.Count == 0)
+                return operation.Failed(IncomingLoadMessages.FinalizeNoLoadSelected);
+
+            if (operation.FieldErrors.Count > 0)
+                return operation.Failed(IncomingLoadMessages.FinalizeFormHasErrors);
+
+            foreach (var row in selectedRows)
+                FinalizeLoad(loads.First(x => x.Id == row.LoadId), command, row);
+
+            _incomingLoadRepository.SaveChanges();
+
+            return operation.Succeeded(IncomingLoadMessages.FinalizeSucceeded(selectedRows.Count));
+        }
+
+        // The same calculation as the form (LoadCalculator), on the load's own net weight.
+        private static void FinalizeLoad(IncomingLoad load, FinalizeIncomingLoads command, FinalizeIncomingLoadRow row)
+        {
+            var wasteValue = FinalizeWasteValue(command, row);
+            var pricePerKg = MoneyRounding.Round(command.PricePerKg.Value);
+            var calculation = LoadCalculator.Calculate(load.GrossWeight, load.TareWeight, load.NetWeight, command.WasteMode,
+                wasteValue, pricePerKg);
+
+            load.ApplyWaste(command.WasteMode.Value, wasteValue, calculation.WasteWeight.Value, calculation.PayableWeight.Value);
+            load.SetPrice(pricePerKg, calculation.TotalAmount.Value);
+        }
+
+        // None needs no value; Manual takes the row's own kilograms (whole numbers); Percent takes the one percent of the batch.
+        private static decimal? FinalizeWasteValue(FinalizeIncomingLoads command, FinalizeIncomingLoadRow row)
+        {
+            if (command.WasteMode.Value == WasteMode.None)
+                return null;
+
+            if (command.WasteMode.Value == WasteMode.Manual)
+                return MoneyRounding.Round(row.WasteKilograms.Value);
+
+            return command.WasteValue;
+        }
+        #endregion
+
         #region get details
         // A load without a worker wage gets the default one (Sorting), so ticking the checkbox starts from it.
         public EditIncomingLoad GetDetails(long id)

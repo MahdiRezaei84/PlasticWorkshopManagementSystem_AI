@@ -85,35 +85,41 @@ namespace Workshop.Application
         // Percent: from 0 to 100 with at most two decimals (e.g. 4.5).
         private static void ValidateWaste(OperationResult operation, CreateIncomingLoad command)
         {
+            var fieldName = nameof(CreateIncomingLoad.WasteValue);
+
             if (command.WasteMode == WasteMode.Manual)
-                ValidateManualWaste(operation, command);
+            {
+                var netWeight = LoadCalculator.NetWeight(command.GrossWeight, command.TareWeight, command.NetWeight);
+                ValidateManualWaste(operation, fieldName, command.WasteValue, netWeight);
+            }
 
             if (command.WasteMode == WasteMode.Percent)
-                ValidatePercentWaste(operation, command);
+                ValidatePercentWaste(operation, fieldName, command.WasteValue);
         }
 
-        private static void ValidateManualWaste(OperationResult operation, CreateIncomingLoad command)
+        // Used by the load form and by batch finalization (one value for each load), so it takes the plain values.
+        private static void ValidateManualWaste(OperationResult operation, string fieldName, decimal? wasteKilograms,
+            int? netWeight)
         {
-            if (!command.WasteValue.HasValue)
+            if (!wasteKilograms.HasValue)
             {
-                operation.AddFieldError(nameof(CreateIncomingLoad.WasteValue), IncomingLoadMessages.WasteKilogramsRequired);
+                operation.AddFieldError(fieldName, IncomingLoadMessages.WasteKilogramsRequired);
                 return;
             }
 
-            var wasteKilograms = MoneyRounding.Round(command.WasteValue.Value);
-            var netWeight = LoadCalculator.NetWeight(command.GrossWeight, command.TareWeight, command.NetWeight);
-            if (wasteKilograms < 0 || (netWeight.HasValue && wasteKilograms > netWeight.Value))
-                operation.AddFieldError(nameof(CreateIncomingLoad.WasteValue), IncomingLoadMessages.WasteKilogramsOutOfRange);
+            var roundedKilograms = MoneyRounding.Round(wasteKilograms.Value);
+            if (roundedKilograms < 0 || (netWeight.HasValue && roundedKilograms > netWeight.Value))
+                operation.AddFieldError(fieldName, IncomingLoadMessages.WasteKilogramsOutOfRange);
         }
 
-        private static void ValidatePercentWaste(OperationResult operation, CreateIncomingLoad command)
+        private static void ValidatePercentWaste(OperationResult operation, string fieldName, decimal? wastePercent)
         {
-            if (!command.WasteValue.HasValue)
-                operation.AddFieldError(nameof(CreateIncomingLoad.WasteValue), IncomingLoadMessages.WastePercentRequired);
-            else if (command.WasteValue.Value < 0 || command.WasteValue.Value > LoadCalculator.MaxPercent)
-                operation.AddFieldError(nameof(CreateIncomingLoad.WasteValue), IncomingLoadMessages.WastePercentOutOfRange);
-            else if (command.WasteValue.Value % SmallestPercentStep != 0)
-                operation.AddFieldError(nameof(CreateIncomingLoad.WasteValue), IncomingLoadMessages.WastePercentTooManyDecimals);
+            if (!wastePercent.HasValue)
+                operation.AddFieldError(fieldName, IncomingLoadMessages.WastePercentRequired);
+            else if (wastePercent.Value < 0 || wastePercent.Value > LoadCalculator.MaxPercent)
+                operation.AddFieldError(fieldName, IncomingLoadMessages.WastePercentOutOfRange);
+            else if (wastePercent.Value % SmallestPercentStep != 0)
+                operation.AddFieldError(fieldName, IncomingLoadMessages.WastePercentTooManyDecimals);
         }
         #endregion
 
@@ -129,6 +135,57 @@ namespace Workshop.Application
                 operation.AddFieldError(nameof(CreateIncomingLoad.TotalAmount), IncomingLoadMessages.TotalAmountRequired);
             else if (MoneyRounding.Round(command.TotalAmount.Value) < 0)
                 operation.AddFieldError(nameof(CreateIncomingLoad.TotalAmount), IncomingLoadMessages.TotalAmountMustNotBeNegative);
+        }
+        #endregion
+
+        #region finalize
+        // Batch finalization: the supplier, the waste and the price are required, at least one load must be selected,
+        // and every selected load must be a not deleted, still unfinalized load of that supplier with a net weight
+        // (a load without a net weight is finalized by editing it). loads = the selected loads found in the database.
+        // Every row is checked, so the page can show all wrong rows at once.
+        public static OperationResult ValidateFinalize(FinalizeIncomingLoads command, List<FinalizeIncomingLoadRow> selectedRows,
+            List<IncomingLoad> loads)
+        {
+            var operation = new OperationResult();
+
+            if (command.PersonId == 0)
+                operation.AddFieldError(nameof(FinalizeIncomingLoads.PersonId), IncomingLoadMessages.SupplierRequired);
+
+            if (!command.WasteMode.HasValue)
+                operation.AddFieldError(nameof(FinalizeIncomingLoads.WasteMode), IncomingLoadMessages.WasteModeRequired);
+            else if (command.WasteMode.Value == WasteMode.Percent)
+                ValidatePercentWaste(operation, nameof(FinalizeIncomingLoads.WasteValue), command.WasteValue);
+
+            if (!command.PricePerKg.HasValue)
+                operation.AddFieldError(nameof(FinalizeIncomingLoads.PricePerKg), IncomingLoadMessages.PriceRequired);
+            else if (MoneyRounding.Round(command.PricePerKg.Value) < 0)
+                operation.AddFieldError(nameof(FinalizeIncomingLoads.PricePerKg), IncomingLoadMessages.PriceMustNotBeNegative);
+
+            if (selectedRows.Count == 0)
+                operation.AddFieldError(nameof(FinalizeIncomingLoads.Loads), IncomingLoadMessages.NoLoadSelected);
+
+            foreach (var row in selectedRows)
+                ValidateFinalizeRow(operation, command, row, loads.FirstOrDefault(x => x.Id == row.LoadId));
+
+            return operation;
+        }
+
+        private static void ValidateFinalizeRow(OperationResult operation, FinalizeIncomingLoads command,
+            FinalizeIncomingLoadRow row, IncomingLoad load)
+        {
+            var fieldName = FinalizeIncomingLoadRow.FieldName(row.LoadId);
+
+            if (load == null)
+                operation.AddFieldError(fieldName, IncomingLoadMessages.LoadNotFound);
+            else if (load.PersonId != command.PersonId)
+                operation.AddFieldError(fieldName, IncomingLoadMessages.LoadOfAnotherSupplier);
+            else if (load.IsFinalized())
+                operation.AddFieldError(fieldName, IncomingLoadMessages.LoadAlreadyFinalized);
+            else if (!load.NetWeight.HasValue)
+                operation.AddFieldError(fieldName, IncomingLoadMessages.LoadNetWeightMissing);
+            else if (command.WasteMode == WasteMode.Manual)
+                ValidateManualWaste(operation, FinalizeIncomingLoadRow.WasteKilogramsFieldName(row.LoadId), row.WasteKilograms,
+                    load.NetWeight);
         }
         #endregion
     }

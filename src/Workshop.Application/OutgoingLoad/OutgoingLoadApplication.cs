@@ -210,6 +210,55 @@ namespace Workshop.Application
         }
         #endregion
 
+        #region finalize
+        // Batch finalization: one loss and one price are applied to the selected unfinalized sales of one buyer
+        // (with Manual loss every sale has its own kilograms). All rows are checked first; when any row is wrong nothing
+        // is saved. The sales are then saved together with one SaveChanges. Their worker wage activities do not change,
+        // because wages are paid on the net weight and the net weight stays the same.
+        public OperationResult Finalize(FinalizeOutgoingLoads command)
+        {
+            var selectedRows = command.Loads.Where(x => x.IsSelected).ToList();
+            var sales = _outgoingLoadRepository.GetByIds(selectedRows.Select(x => x.LoadId).ToList());
+            var operation = OutgoingLoadValidator.ValidateFinalize(command, selectedRows, sales);
+            if (selectedRows.Count == 0)
+                return operation.Failed(OutgoingLoadMessages.FinalizeNoSaleSelected);
+
+            if (operation.FieldErrors.Count > 0)
+                return operation.Failed(OutgoingLoadMessages.FinalizeFormHasErrors);
+
+            foreach (var row in selectedRows)
+                FinalizeSale(sales.First(x => x.Id == row.LoadId), command, row);
+
+            _outgoingLoadRepository.SaveChanges();
+
+            return operation.Succeeded(OutgoingLoadMessages.FinalizeSucceeded(selectedRows.Count));
+        }
+
+        // The same calculation as the form (LoadCalculator), on the sale's own net weight.
+        private static void FinalizeSale(OutgoingLoad sale, FinalizeOutgoingLoads command, FinalizeOutgoingLoadRow row)
+        {
+            var lossValue = FinalizeLossValue(command, row);
+            var pricePerKg = MoneyRounding.Round(command.PricePerKg.Value);
+            var calculation = LoadCalculator.Calculate(sale.GrossWeight, sale.TareWeight, sale.NetWeight, command.LossMode,
+                lossValue, pricePerKg);
+
+            sale.ApplyLoss(command.LossMode.Value, lossValue, calculation.WasteWeight.Value, calculation.PayableWeight.Value);
+            sale.SetPrice(pricePerKg, calculation.TotalAmount.Value);
+        }
+
+        // None needs no value; Manual takes the row's own kilograms (whole numbers); Percent takes the one percent of the batch.
+        private static decimal? FinalizeLossValue(FinalizeOutgoingLoads command, FinalizeOutgoingLoadRow row)
+        {
+            if (command.LossMode.Value == WasteMode.None)
+                return null;
+
+            if (command.LossMode.Value == WasteMode.Manual)
+                return MoneyRounding.Round(row.LossKilograms.Value);
+
+            return command.LossValue;
+        }
+        #endregion
+
         #region get details
         public EditOutgoingLoad GetDetails(long id)
         {

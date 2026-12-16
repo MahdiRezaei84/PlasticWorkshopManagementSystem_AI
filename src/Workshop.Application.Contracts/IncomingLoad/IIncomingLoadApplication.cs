@@ -8,6 +8,7 @@ namespace Workshop.Application.Contracts.IncomingLoad
         OperationResult Edit(EditIncomingLoad command);
         OperationResult Delete(long id);
         OperationResult Restore(long id);
+        OperationResult Finalize(FinalizeIncomingLoads command);
         EditIncomingLoad GetDetails(long id);
         EditIncomingLoad GetDefaults();
         PagedResult<IncomingLoadViewModel> Search(IncomingLoadSearchModel searchModel);

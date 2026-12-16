@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Workshop.Application
 {
     public static class IncomingLoadMessages
@@ -19,6 +21,10 @@ namespace Workshop.Application
         public const string RestoreNotFound = "برگرداندن بار ورودی انجام نشد: این بار پیدا نشد.";
         public const string RestoreUnexpectedError = "برگرداندن بار ورودی انجام نشد. دوباره تلاش کنید.";
 
+        public const string FinalizeNoLoadSelected = "نهایی‌کردن بارها انجام نشد: هیچ باری انتخاب نشده است.";
+        public const string FinalizeFormHasErrors = "نهایی‌کردن بارها انجام نشد: خطاهای فرم را برطرف کنید.";
+        public const string FinalizeUnexpectedError = "نهایی‌کردن بارها انجام نشد. دوباره تلاش کنید.";
+
         public const string DateRequired = "تاریخ را وارد کنید.";
         public const string SupplierRequired = "تأمین‌کننده را انتخاب کنید.";
         public const string SupplierNotAvailable = "این تأمین‌کننده پیدا نشد یا غیرفعال است.";
@@ -36,6 +42,19 @@ namespace Workshop.Application
         public const string PriceMustNotBeNegative = "قیمت نمی‌تواند منفی باشد.";
         public const string TotalAmountRequired = "مبلغ کل را وارد کنید.";
         public const string TotalAmountMustNotBeNegative = "مبلغ کل نمی‌تواند منفی باشد.";
+        public const string WasteModeRequired = "نوع کسر ضایعات را انتخاب کنید.";
+        public const string PriceRequired = "قیمت هر کیلو را وارد کنید.";
+        public const string NoLoadSelected = "دست‌کم یک بار را انتخاب کنید.";
+        public const string LoadNotFound = "این بار پیدا نشد.";
+        public const string LoadOfAnotherSupplier = "این بار مال تأمین‌کننده انتخاب‌شده نیست.";
+        public const string LoadAlreadyFinalized = "این بار قبلاً نهایی شده است.";
+        public const string LoadNetWeightMissing = "وزن خالص این بار وارد نشده است؛ آن را با ویرایش بار نهایی کنید.";
         public const string DescriptionTooLong = "توضیحات حداکثر ۵۰۰ نویسه است.";
+
+        // The only message with a number in it (e.g. "3 loads finalized successfully"), so it is a method.
+        public static string FinalizeSucceeded(int count)
+        {
+            return count.ToString(CultureInfo.InvariantCulture) + " بار با موفقیت نهایی شد.";
+        }
     }
 }

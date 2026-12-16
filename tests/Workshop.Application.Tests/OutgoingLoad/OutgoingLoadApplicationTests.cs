@@ -704,6 +704,144 @@ namespace Workshop.Application.Tests.OutgoingLoad
         }
         #endregion
 
+        #region finalize
+        [Fact]
+        public void Finalize_BatchPriceAndPercentLoss_CalculatesAndRoundsEverySale()
+        {
+            var firstId = CreateSale(Sale(695, null, null, null));
+            var secondId = CreateSale(Sale(1_010, null, null, null));
+
+            var result = _application.Finalize(Finalize(WasteMode.Percent, 5m, 30_000.4m, Row(firstId), Row(secondId)));
+
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(OutgoingLoadMessages.FinalizeSucceeded(2), result.Message);
+            var first = Item(firstId);
+            Assert.True(first.IsFinalized);
+            Assert.Equal(WasteMode.Percent, first.LossMode);
+            Assert.Equal(35, first.LossWeight);
+            Assert.Equal(660, first.PayableWeight);
+            Assert.Equal(30_000m, first.PricePerKg);
+            Assert.Equal(19_800_000m, first.TotalAmount);
+            Assert.Equal(51, Item(secondId).LossWeight);
+            Assert.Equal(28_770_000m, Item(secondId).TotalAmount);
+        }
+
+        [Fact]
+        public void Finalize_ManualLoss_UsesTheKilogramsOfEachRow()
+        {
+            var firstId = CreateSale(Sale(1_000, null, null, null));
+            var secondId = CreateSale(Sale(2_000, null, null, null));
+
+            var result = _application.Finalize(Finalize(WasteMode.Manual, null, 1_000m, Row(firstId, 12.5m), Row(secondId, 40m)));
+
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(13m, Item(firstId).LossValue);
+            Assert.Equal(987_000m, Item(firstId).TotalAmount);
+            Assert.Equal(1_960_000m, Item(secondId).TotalAmount);
+        }
+
+        [Fact]
+        public void Finalize_PartialSelection_FinalizesOnlyTheSelectedSales()
+        {
+            var firstId = CreateSale(Sale(1_000, null, null, null));
+            var secondId = CreateSale(Sale(1_000, null, null, null));
+            var notSelected = Row(secondId);
+            notSelected.IsSelected = false;
+
+            var result = _application.Finalize(Finalize(WasteMode.None, null, 1_000m, Row(firstId), notSelected));
+
+            Assert.Equal(OutgoingLoadMessages.FinalizeSucceeded(1), result.Message);
+            Assert.True(Item(firstId).IsFinalized);
+            Assert.False(Item(secondId).IsFinalized);
+        }
+
+        [Fact]
+        public void Finalize_OneInvalidRow_SavesNothing()
+        {
+            var validId = CreateSale(Sale(1_000, null, null, null));
+            var invalidId = CreateSale(Sale(100, null, null, null));
+
+            var result = _application.Finalize(Finalize(WasteMode.Manual, null, 1_000m, Row(validId, 10m), Row(invalidId, 101m)));
+
+            Assert.False(result.IsSucceeded);
+            Assert.Equal(OutgoingLoadMessages.FinalizeFormHasErrors, result.Message);
+            Assert.Equal(OutgoingLoadMessages.LossKilogramsOutOfRange,
+                result.FieldErrors[FinalizeOutgoingLoadRow.LossKilogramsFieldName(invalidId)]);
+            Assert.False(Item(validId).IsFinalized);
+            Assert.Null(Item(validId).PricePerKg);
+        }
+
+        [Fact]
+        public void Finalize_FinalOtherBuyersDeletedOrWeightlessSale_IsRejected()
+        {
+            var finalId = CreateSale(Sale(1_000, WasteMode.None, 5_000m));
+            var otherCommand = Sale(1_000, null, null, null);
+            otherCommand.PersonId = _otherBuyerId;
+            var otherBuyerSaleId = CreateSale(otherCommand);
+            var deletedId = CreateSale(Sale(1_000, null, null, null));
+            _application.Delete(deletedId);
+            var withoutWeightId = CreateSale(Sale(null, null, null, null));
+
+            var result = _application.Finalize(Finalize(WasteMode.None, null, 9_000m,
+                Row(finalId), Row(otherBuyerSaleId), Row(deletedId), Row(withoutWeightId)));
+
+            Assert.False(result.IsSucceeded);
+            Assert.Equal(OutgoingLoadMessages.SaleAlreadyFinalized, result.FieldErrors[FinalizeOutgoingLoadRow.FieldName(finalId)]);
+            Assert.Equal(OutgoingLoadMessages.SaleOfAnotherBuyer,
+                result.FieldErrors[FinalizeOutgoingLoadRow.FieldName(otherBuyerSaleId)]);
+            Assert.Equal(OutgoingLoadMessages.SaleNotFound, result.FieldErrors[FinalizeOutgoingLoadRow.FieldName(deletedId)]);
+            Assert.Equal(OutgoingLoadMessages.SaleNetWeightMissing,
+                result.FieldErrors[FinalizeOutgoingLoadRow.FieldName(withoutWeightId)]);
+            Assert.Equal(5_000_000m, Item(finalId).TotalAmount);
+        }
+
+        [Fact]
+        public void Finalize_NothingSelected_Fails()
+        {
+            var result = _application.Finalize(Finalize(WasteMode.None, null, 1_000m));
+
+            Assert.False(result.IsSucceeded);
+            Assert.Equal(OutgoingLoadMessages.FinalizeNoSaleSelected, result.Message);
+            Assert.Equal(OutgoingLoadMessages.NoSaleSelected, result.FieldErrors[nameof(FinalizeOutgoingLoads.Loads)]);
+        }
+
+        [Fact]
+        public void Finalize_WithoutBuyerLossOrPrice_FailsWithFieldErrors()
+        {
+            var command = Finalize(null, null, null, Row(CreateSale(Sale(1_000, null, null, null))));
+            command.PersonId = 0;
+
+            var result = _application.Finalize(command);
+
+            Assert.Equal(OutgoingLoadMessages.BuyerRequired, result.FieldErrors[nameof(FinalizeOutgoingLoads.PersonId)]);
+            Assert.Equal(OutgoingLoadMessages.LossModeRequired, result.FieldErrors[nameof(FinalizeOutgoingLoads.LossMode)]);
+            Assert.Equal(OutgoingLoadMessages.PriceRequired, result.FieldErrors[nameof(FinalizeOutgoingLoads.PricePerKg)]);
+        }
+
+        [Fact]
+        public void Finalize_InvalidPercent_IsRefused()
+        {
+            var saleId = CreateSale(Sale(1_000, null, null, null));
+
+            var result = _application.Finalize(Finalize(WasteMode.Percent, 100.01m, 1_000m, Row(saleId)));
+
+            Assert.Equal(OutgoingLoadMessages.LossPercentOutOfRange, result.FieldErrors[nameof(FinalizeOutgoingLoads.LossValue)]);
+        }
+
+        [Fact]
+        public void Finalize_WorkerWageActivity_KeepsItsNetWeightAndAmount()
+        {
+            var saleId = CreateSale(WithWage(Sale(1_000, null, null, null), _loadingId, 2_000m));
+
+            _application.Finalize(Finalize(WasteMode.Percent, 10m, 1_000m, Row(saleId)));
+
+            var activity = Assert.Single(Activities());
+            Assert.Equal(1_000, activity.Weight);
+            Assert.Equal(2_000_000m, activity.Amount);
+            Assert.Equal(900, Item(saleId).PayableWeight);
+        }
+        #endregion
+
         #region helpers
         private static decimal? ParseOrNull(string value)
         {
@@ -778,6 +916,46 @@ namespace Workshop.Application.Tests.OutgoingLoad
             _context.ActivityTypes.Add(activityType);
             _context.SaveChanges();
             return activityType.Id;
+        }
+
+        private long CreateSale(CreateOutgoingLoad command)
+        {
+            Assert.True(_application.Create(command).IsSucceeded);
+            return _context.OutgoingLoads.Max(x => x.Id);
+        }
+
+        private FinalizeOutgoingLoads Finalize(WasteMode? lossMode, decimal? lossValue, decimal? price,
+            params FinalizeOutgoingLoadRow[] rows)
+        {
+            return new FinalizeOutgoingLoads
+            {
+                PersonId = _buyerId,
+                LossMode = lossMode,
+                LossValue = lossValue,
+                PricePerKg = price,
+                Loads = rows.ToList(),
+            };
+        }
+
+        private static FinalizeOutgoingLoadRow Row(long saleId)
+        {
+            return Row(saleId, null);
+        }
+
+        private static FinalizeOutgoingLoadRow Row(long saleId, decimal? lossKilograms)
+        {
+            return new FinalizeOutgoingLoadRow
+            {
+                LoadId = saleId,
+                IsSelected = true,
+                LossKilograms = lossKilograms,
+            };
+        }
+
+        private OutgoingLoadViewModel Item(long id)
+        {
+            _context.ChangeTracker.Clear();
+            return _application.Search(new OutgoingLoadSearchModel()).Items.Single(x => x.Id == id);
         }
 
         private OutgoingLoadViewModel SingleItem()

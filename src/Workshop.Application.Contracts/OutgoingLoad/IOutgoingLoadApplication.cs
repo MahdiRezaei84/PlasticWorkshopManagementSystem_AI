@@ -8,6 +8,7 @@ namespace Workshop.Application.Contracts.OutgoingLoad
         OperationResult Edit(EditOutgoingLoad command);
         OperationResult Delete(long id);
         OperationResult Restore(long id);
+        OperationResult Finalize(FinalizeOutgoingLoads command);
         EditOutgoingLoad GetDetails(long id);
         EditOutgoingLoad GetDefaults();
         PagedResult<OutgoingLoadViewModel> Search(OutgoingLoadSearchModel searchModel);

@@ -94,6 +94,26 @@ namespace Workshop.Domain.OutgoingLoadAgg
         }
         #endregion
 
+        #region finalize
+        // Batch finalization sets the loss and then the price of an unfinalized sale, without touching its other fields.
+        // The weights and the total amount are calculated by OutgoingLoadApplication (LoadCalculator), like in Edit.
+        public void ApplyLoss(WasteMode lossMode, decimal? lossValue, int lossWeight, int payableWeight)
+        {
+            LossMode = lossMode;
+            LossValue = lossValue;
+            LossWeight = lossWeight;
+            PayableWeight = payableWeight;
+        }
+
+        // A new price means a newly calculated total, so a manual correction no longer applies.
+        public void SetPrice(decimal pricePerKg, decimal totalAmount)
+        {
+            PricePerKg = pricePerKg;
+            TotalAmount = totalAmount;
+            IsTotalAmountManual = false;
+        }
+        #endregion
+
         #region delete
         // Only marks the row as deleted. WorkshopContext.SaveChanges then fills DeletedAt and DeletedBy.
         public void Delete()

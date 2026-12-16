@@ -856,6 +856,217 @@ namespace Workshop.Application.Tests.IncomingLoad
         }
         #endregion
 
+        #region finalize
+        [Fact]
+        public void Finalize_BatchPriceAndPercentWaste_CalculatesAndRoundsEveryLoad()
+        {
+            var firstId = CreateLoad(Load(695, null, null, null));
+            var secondId = CreateLoad(Load(1_010, null, null, null));
+
+            var result = _application.Finalize(Finalize(WasteMode.Percent, 5m, 20_000.4m, Row(firstId), Row(secondId)));
+
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(IncomingLoadMessages.FinalizeSucceeded(2), result.Message);
+            var first = Item(firstId);
+            Assert.True(first.IsFinalized);
+            Assert.Equal(WasteMode.Percent, first.WasteMode);
+            Assert.Equal(5m, first.WasteValue);
+            Assert.Equal(35, first.WasteWeight);
+            Assert.Equal(660, first.PayableWeight);
+            Assert.Equal(20_000m, first.PricePerKg);
+            Assert.Equal(13_200_000m, first.TotalAmount);
+            var second = Item(secondId);
+            Assert.Equal(51, second.WasteWeight);
+            Assert.Equal(959, second.PayableWeight);
+            Assert.Equal(19_180_000m, second.TotalAmount);
+        }
+
+        [Fact]
+        public void Finalize_ManualWaste_UsesTheKilogramsOfEachRow()
+        {
+            var firstId = CreateLoad(Load(1_000, null, null, null));
+            var secondId = CreateLoad(Load(2_000, null, null, null));
+
+            var result = _application.Finalize(Finalize(WasteMode.Manual, 99m, 1_000m,
+                Row(firstId, 12.5m), Row(secondId, 40m)));
+
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(13m, Item(firstId).WasteValue);
+            Assert.Equal(987, Item(firstId).PayableWeight);
+            Assert.Equal(987_000m, Item(firstId).TotalAmount);
+            Assert.Equal(40, Item(secondId).WasteWeight);
+            Assert.Equal(1_960_000m, Item(secondId).TotalAmount);
+        }
+
+        [Fact]
+        public void Finalize_NoWaste_SetsZeroWasteAndTheWholeNetWeightIsPaid()
+        {
+            var loadId = CreateLoad(Load(800, null, null, 10_000m));
+
+            _application.Finalize(Finalize(WasteMode.None, 5m, 12_000m, Row(loadId)));
+
+            var saved = Item(loadId);
+            Assert.Null(saved.WasteValue);
+            Assert.Equal(0, saved.WasteWeight);
+            Assert.Equal(9_600_000m, saved.TotalAmount);
+        }
+
+        [Fact]
+        public void Finalize_PartialSelection_FinalizesOnlyTheSelectedLoads()
+        {
+            var firstId = CreateLoad(Load(1_000, null, null, null));
+            var secondId = CreateLoad(Load(1_000, null, null, null));
+            var thirdId = CreateLoad(Load(1_000, null, null, null));
+            var notSelected = Row(secondId);
+            notSelected.IsSelected = false;
+
+            var result = _application.Finalize(Finalize(WasteMode.None, null, 1_000m, Row(firstId), notSelected, Row(thirdId)));
+
+            Assert.Equal(IncomingLoadMessages.FinalizeSucceeded(2), result.Message);
+            Assert.True(Item(firstId).IsFinalized);
+            Assert.False(Item(secondId).IsFinalized);
+            Assert.True(Item(thirdId).IsFinalized);
+        }
+
+        [Fact]
+        public void Finalize_OneInvalidRow_SavesNothing()
+        {
+            var validId = CreateLoad(Load(1_000, null, null, null));
+            var invalidId = CreateLoad(Load(100, null, null, null));
+
+            var result = _application.Finalize(Finalize(WasteMode.Manual, null, 1_000m, Row(validId, 10m), Row(invalidId, 101m)));
+
+            Assert.False(result.IsSucceeded);
+            Assert.Equal(IncomingLoadMessages.FinalizeFormHasErrors, result.Message);
+            Assert.Equal(IncomingLoadMessages.WasteKilogramsOutOfRange,
+                result.FieldErrors[FinalizeIncomingLoadRow.WasteKilogramsFieldName(invalidId)]);
+            Assert.False(Item(validId).IsFinalized);
+            Assert.Null(Item(validId).PricePerKg);
+            Assert.False(Item(invalidId).IsFinalized);
+        }
+
+        [Fact]
+        public void Finalize_ManualWasteWithoutKilograms_IsRefusedOnThatRow()
+        {
+            var loadId = CreateLoad(Load(1_000, null, null, null));
+
+            var result = _application.Finalize(Finalize(WasteMode.Manual, null, 1_000m, Row(loadId)));
+
+            Assert.Equal(IncomingLoadMessages.WasteKilogramsRequired,
+                result.FieldErrors[FinalizeIncomingLoadRow.WasteKilogramsFieldName(loadId)]);
+        }
+
+        [Fact]
+        public void Finalize_AlreadyFinalLoad_IsRejected()
+        {
+            var finalId = CreateLoad(Load(1_000, WasteMode.None, null, 5_000m));
+            var unfinalizedId = CreateLoad(Load(1_000, null, null, null));
+
+            var result = _application.Finalize(Finalize(WasteMode.None, null, 9_000m, Row(finalId), Row(unfinalizedId)));
+
+            Assert.False(result.IsSucceeded);
+            Assert.Equal(IncomingLoadMessages.LoadAlreadyFinalized, result.FieldErrors[FinalizeIncomingLoadRow.FieldName(finalId)]);
+            Assert.Equal(5_000_000m, Item(finalId).TotalAmount);
+            Assert.False(Item(unfinalizedId).IsFinalized);
+        }
+
+        [Fact]
+        public void Finalize_LoadOfAnotherSupplierDeletedOrUnknown_IsRejected()
+        {
+            var otherCommand = Load(1_000, null, null, null);
+            otherCommand.PersonId = _otherSupplierId;
+            var otherSupplierLoadId = CreateLoad(otherCommand);
+            var deletedId = CreateLoad(Load(1_000, null, null, null));
+            _application.Delete(deletedId);
+
+            var result = _application.Finalize(Finalize(WasteMode.None, null, 1_000m,
+                Row(otherSupplierLoadId), Row(deletedId), Row(999)));
+
+            Assert.Equal(IncomingLoadMessages.LoadOfAnotherSupplier,
+                result.FieldErrors[FinalizeIncomingLoadRow.FieldName(otherSupplierLoadId)]);
+            Assert.Equal(IncomingLoadMessages.LoadNotFound, result.FieldErrors[FinalizeIncomingLoadRow.FieldName(deletedId)]);
+            Assert.Equal(IncomingLoadMessages.LoadNotFound, result.FieldErrors[FinalizeIncomingLoadRow.FieldName(999)]);
+        }
+
+        [Fact]
+        public void Finalize_LoadWithoutNetWeight_IsRejected()
+        {
+            var loadId = CreateLoad(Load(null, null, null, null));
+
+            var result = _application.Finalize(Finalize(WasteMode.None, null, 1_000m, Row(loadId)));
+
+            Assert.Equal(IncomingLoadMessages.LoadNetWeightMissing, result.FieldErrors[FinalizeIncomingLoadRow.FieldName(loadId)]);
+        }
+
+        [Fact]
+        public void Finalize_NothingSelected_Fails()
+        {
+            var notSelected = Row(CreateLoad(Load(1_000, null, null, null)));
+            notSelected.IsSelected = false;
+
+            var result = _application.Finalize(Finalize(WasteMode.None, null, 1_000m, notSelected));
+
+            Assert.False(result.IsSucceeded);
+            Assert.Equal(IncomingLoadMessages.FinalizeNoLoadSelected, result.Message);
+            Assert.Equal(IncomingLoadMessages.NoLoadSelected, result.FieldErrors[nameof(FinalizeIncomingLoads.Loads)]);
+        }
+
+        [Fact]
+        public void Finalize_WithoutSupplierWasteOrPrice_FailsWithFieldErrors()
+        {
+            var loadId = CreateLoad(Load(1_000, null, null, null));
+            var command = Finalize(null, null, null, Row(loadId));
+            command.PersonId = 0;
+
+            var result = _application.Finalize(command);
+
+            Assert.Equal(IncomingLoadMessages.SupplierRequired, result.FieldErrors[nameof(FinalizeIncomingLoads.PersonId)]);
+            Assert.Equal(IncomingLoadMessages.WasteModeRequired, result.FieldErrors[nameof(FinalizeIncomingLoads.WasteMode)]);
+            Assert.Equal(IncomingLoadMessages.PriceRequired, result.FieldErrors[nameof(FinalizeIncomingLoads.PricePerKg)]);
+        }
+
+        [Theory]
+        [InlineData(null, IncomingLoadMessages.WastePercentRequired)]
+        [InlineData("100.01", IncomingLoadMessages.WastePercentOutOfRange)]
+        [InlineData("4.555", IncomingLoadMessages.WastePercentTooManyDecimals)]
+        public void Finalize_InvalidPercentOrNegativePrice_IsRefused(string percent, string message)
+        {
+            var loadId = CreateLoad(Load(1_000, null, null, null));
+
+            var result = _application.Finalize(Finalize(WasteMode.Percent, ParseOrNull(percent), -1m, Row(loadId)));
+
+            Assert.Equal(message, result.FieldErrors[nameof(FinalizeIncomingLoads.WasteValue)]);
+            Assert.Equal(IncomingLoadMessages.PriceMustNotBeNegative, result.FieldErrors[nameof(FinalizeIncomingLoads.PricePerKg)]);
+        }
+
+        [Fact]
+        public void Finalize_WorkerWageActivity_KeepsItsNetWeightAndAmount()
+        {
+            var loadId = CreateLoad(WithWage(Load(1_000, null, null, null), _loadingId, 2_000m));
+
+            _application.Finalize(Finalize(WasteMode.Percent, 10m, 1_000m, Row(loadId)));
+
+            var activity = Assert.Single(Activities());
+            Assert.Equal(1_000, activity.Weight);
+            Assert.Equal(2_000_000m, activity.Amount);
+            Assert.Equal(900, Item(loadId).PayableWeight);
+        }
+
+        [Fact]
+        public void Search_UnfinalizedLoadsOfOneSupplier_ListsWhatThePageFinalizes()
+        {
+            CreateLoad(Load(1_000, WasteMode.None, null, 1_000m));
+            var unfinalizedId = CreateLoad(Load(1_000, null, null, null));
+            var otherCommand = Load(1_000, null, null, null);
+            otherCommand.PersonId = _otherSupplierId;
+            CreateLoad(otherCommand);
+
+            var items = _application.Search(new IncomingLoadSearchModel { PersonId = _supplierId, IsFinalized = false }).Items;
+
+            Assert.Equal(unfinalizedId, Assert.Single(items).Id);
+        }
+        #endregion
+
         #region helpers
         private static decimal? ParseOrNull(string value)
         {
@@ -937,6 +1148,45 @@ namespace Workshop.Application.Tests.IncomingLoad
             _context.ProductTypes.Add(productType);
             _context.SaveChanges();
             return productType.Id;
+        }
+
+        private long CreateLoad(CreateIncomingLoad command)
+        {
+            Assert.True(_application.Create(command).IsSucceeded);
+            return _context.IncomingLoads.Max(x => x.Id);
+        }
+
+        private FinalizeIncomingLoads Finalize(WasteMode? wasteMode, decimal? wasteValue, decimal? price,
+            params FinalizeIncomingLoadRow[] rows)
+        {
+            return new FinalizeIncomingLoads
+            {
+                PersonId = _supplierId,
+                WasteMode = wasteMode,
+                WasteValue = wasteValue,
+                PricePerKg = price,
+                Loads = rows.ToList(),
+            };
+        }
+
+        private static FinalizeIncomingLoadRow Row(long loadId)
+        {
+            return Row(loadId, null);
+        }
+
+        private static FinalizeIncomingLoadRow Row(long loadId, decimal? wasteKilograms)
+        {
+            return new FinalizeIncomingLoadRow
+            {
+                LoadId = loadId,
+                IsSelected = true,
+                WasteKilograms = wasteKilograms,
+            };
+        }
+
+        private IncomingLoadViewModel Item(long id)
+        {
+            return _application.Search(new IncomingLoadSearchModel()).Items.Single(x => x.Id == id);
         }
 
         private IncomingLoadViewModel SingleItem()

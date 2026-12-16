@@ -87,6 +87,26 @@ namespace Workshop.Domain.IncomingLoadAgg
         }
         #endregion
 
+        #region finalize
+        // Batch finalization sets the waste and then the price of an unfinalized load, without touching its other fields.
+        // The weights and the total amount are calculated by IncomingLoadApplication (LoadCalculator), like in Edit.
+        public void ApplyWaste(WasteMode wasteMode, decimal? wasteValue, int wasteWeight, int payableWeight)
+        {
+            WasteMode = wasteMode;
+            WasteValue = wasteValue;
+            WasteWeight = wasteWeight;
+            PayableWeight = payableWeight;
+        }
+
+        // A new price means a newly calculated total, so a manual correction no longer applies.
+        public void SetPrice(decimal pricePerKg, decimal totalAmount)
+        {
+            PricePerKg = pricePerKg;
+            TotalAmount = totalAmount;
+            IsTotalAmountManual = false;
+        }
+        #endregion
+
         #region delete
         // Only marks the row as deleted. WorkshopContext.SaveChanges then fills DeletedAt and DeletedBy.
         public void Delete()

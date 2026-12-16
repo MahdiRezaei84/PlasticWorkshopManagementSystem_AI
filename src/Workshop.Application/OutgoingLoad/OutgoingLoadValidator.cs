@@ -69,35 +69,41 @@ namespace Workshop.Application
         // Percent: from 0 to 100 with at most two decimals (e.g. 4.5).
         private static void ValidateLoss(OperationResult operation, CreateOutgoingLoad command)
         {
+            var fieldName = nameof(CreateOutgoingLoad.LossValue);
+
             if (command.LossMode == WasteMode.Manual)
-                ValidateManualLoss(operation, command);
+            {
+                var netWeight = LoadCalculator.NetWeight(command.GrossWeight, command.TareWeight, command.NetWeight);
+                ValidateManualLoss(operation, fieldName, command.LossValue, netWeight);
+            }
 
             if (command.LossMode == WasteMode.Percent)
-                ValidatePercentLoss(operation, command);
+                ValidatePercentLoss(operation, fieldName, command.LossValue);
         }
 
-        private static void ValidateManualLoss(OperationResult operation, CreateOutgoingLoad command)
+        // Used by the sale form and by batch finalization (one value for each sale), so it takes the plain values.
+        private static void ValidateManualLoss(OperationResult operation, string fieldName, decimal? lossKilograms,
+            int? netWeight)
         {
-            if (!command.LossValue.HasValue)
+            if (!lossKilograms.HasValue)
             {
-                operation.AddFieldError(nameof(CreateOutgoingLoad.LossValue), OutgoingLoadMessages.LossKilogramsRequired);
+                operation.AddFieldError(fieldName, OutgoingLoadMessages.LossKilogramsRequired);
                 return;
             }
 
-            var lossKilograms = MoneyRounding.Round(command.LossValue.Value);
-            var netWeight = LoadCalculator.NetWeight(command.GrossWeight, command.TareWeight, command.NetWeight);
-            if (lossKilograms < 0 || (netWeight.HasValue && lossKilograms > netWeight.Value))
-                operation.AddFieldError(nameof(CreateOutgoingLoad.LossValue), OutgoingLoadMessages.LossKilogramsOutOfRange);
+            var roundedKilograms = MoneyRounding.Round(lossKilograms.Value);
+            if (roundedKilograms < 0 || (netWeight.HasValue && roundedKilograms > netWeight.Value))
+                operation.AddFieldError(fieldName, OutgoingLoadMessages.LossKilogramsOutOfRange);
         }
 
-        private static void ValidatePercentLoss(OperationResult operation, CreateOutgoingLoad command)
+        private static void ValidatePercentLoss(OperationResult operation, string fieldName, decimal? lossPercent)
         {
-            if (!command.LossValue.HasValue)
-                operation.AddFieldError(nameof(CreateOutgoingLoad.LossValue), OutgoingLoadMessages.LossPercentRequired);
-            else if (command.LossValue.Value < 0 || command.LossValue.Value > LoadCalculator.MaxPercent)
-                operation.AddFieldError(nameof(CreateOutgoingLoad.LossValue), OutgoingLoadMessages.LossPercentOutOfRange);
-            else if (command.LossValue.Value % SmallestPercentStep != 0)
-                operation.AddFieldError(nameof(CreateOutgoingLoad.LossValue), OutgoingLoadMessages.LossPercentTooManyDecimals);
+            if (!lossPercent.HasValue)
+                operation.AddFieldError(fieldName, OutgoingLoadMessages.LossPercentRequired);
+            else if (lossPercent.Value < 0 || lossPercent.Value > LoadCalculator.MaxPercent)
+                operation.AddFieldError(fieldName, OutgoingLoadMessages.LossPercentOutOfRange);
+            else if (lossPercent.Value % SmallestPercentStep != 0)
+                operation.AddFieldError(fieldName, OutgoingLoadMessages.LossPercentTooManyDecimals);
         }
         #endregion
 
@@ -113,6 +119,57 @@ namespace Workshop.Application
                 operation.AddFieldError(nameof(CreateOutgoingLoad.TotalAmount), OutgoingLoadMessages.TotalAmountRequired);
             else if (MoneyRounding.Round(command.TotalAmount.Value) < 0)
                 operation.AddFieldError(nameof(CreateOutgoingLoad.TotalAmount), OutgoingLoadMessages.TotalAmountMustNotBeNegative);
+        }
+        #endregion
+
+        #region finalize
+        // Batch finalization: the buyer, the loss and the price are required, at least one sale must be selected,
+        // and every selected sale must be a not deleted, still unfinalized sale of that buyer with a net weight
+        // (a sale without a net weight is finalized by editing it). sales = the selected sales found in the database.
+        // Every row is checked, so the page can show all wrong rows at once.
+        public static OperationResult ValidateFinalize(FinalizeOutgoingLoads command, List<FinalizeOutgoingLoadRow> selectedRows,
+            List<OutgoingLoad> sales)
+        {
+            var operation = new OperationResult();
+
+            if (command.PersonId == 0)
+                operation.AddFieldError(nameof(FinalizeOutgoingLoads.PersonId), OutgoingLoadMessages.BuyerRequired);
+
+            if (!command.LossMode.HasValue)
+                operation.AddFieldError(nameof(FinalizeOutgoingLoads.LossMode), OutgoingLoadMessages.LossModeRequired);
+            else if (command.LossMode.Value == WasteMode.Percent)
+                ValidatePercentLoss(operation, nameof(FinalizeOutgoingLoads.LossValue), command.LossValue);
+
+            if (!command.PricePerKg.HasValue)
+                operation.AddFieldError(nameof(FinalizeOutgoingLoads.PricePerKg), OutgoingLoadMessages.PriceRequired);
+            else if (MoneyRounding.Round(command.PricePerKg.Value) < 0)
+                operation.AddFieldError(nameof(FinalizeOutgoingLoads.PricePerKg), OutgoingLoadMessages.PriceMustNotBeNegative);
+
+            if (selectedRows.Count == 0)
+                operation.AddFieldError(nameof(FinalizeOutgoingLoads.Loads), OutgoingLoadMessages.NoSaleSelected);
+
+            foreach (var row in selectedRows)
+                ValidateFinalizeRow(operation, command, row, sales.FirstOrDefault(x => x.Id == row.LoadId));
+
+            return operation;
+        }
+
+        private static void ValidateFinalizeRow(OperationResult operation, FinalizeOutgoingLoads command,
+            FinalizeOutgoingLoadRow row, OutgoingLoad sale)
+        {
+            var fieldName = FinalizeOutgoingLoadRow.FieldName(row.LoadId);
+
+            if (sale == null)
+                operation.AddFieldError(fieldName, OutgoingLoadMessages.SaleNotFound);
+            else if (sale.PersonId != command.PersonId)
+                operation.AddFieldError(fieldName, OutgoingLoadMessages.SaleOfAnotherBuyer);
+            else if (sale.IsFinalized())
+                operation.AddFieldError(fieldName, OutgoingLoadMessages.SaleAlreadyFinalized);
+            else if (!sale.NetWeight.HasValue)
+                operation.AddFieldError(fieldName, OutgoingLoadMessages.SaleNetWeightMissing);
+            else if (command.LossMode == WasteMode.Manual)
+                ValidateManualLoss(operation, FinalizeOutgoingLoadRow.LossKilogramsFieldName(row.LoadId), row.LossKilograms,
+                    sale.NetWeight);
         }
         #endregion
     }

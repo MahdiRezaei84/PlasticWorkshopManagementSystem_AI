@@ -76,6 +76,14 @@ namespace Workshop.Infrastructure.Repository
         }
         #endregion
 
+        #region get by ids
+        // The sales chosen on the finalization page; deleted ones are hidden by the query filter, so they are not found.
+        public List<OutgoingLoad> GetByIds(List<long> ids)
+        {
+            return _context.OutgoingLoads.Where(x => ids.Contains(x.Id)).ToList();
+        }
+        #endregion
+
         #region search
         // Filtering, sorting and paging are all done in the database, so the whole list is sorted, not only one page.
         // Deleted sales are hidden by the query filter; the "deleted" list turns it off and shows only those.
