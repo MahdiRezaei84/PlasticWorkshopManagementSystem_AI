@@ -5,7 +5,7 @@
 @inject IPaymentApplication PaymentApplication
 @inject IPersonApplication PersonApplication
 
-@* Medium add/edit modal of a direct transfer (PRD §8 Payments and Receipts, §11.5), opened by
+@* Small add/edit modal of a direct transfer (PRD §8 Payments and Receipts, §11.5), opened by
    ?create-transfer=1 / ?edit-transfer={id}, where id is either row of the transfer.
    The payer pays the payee directly on the workshop's behalf: the service saves a receipt from the payer and a
    payment to the payee, by card transfer, with one TransferGroupId; both rows are edited and deleted together.

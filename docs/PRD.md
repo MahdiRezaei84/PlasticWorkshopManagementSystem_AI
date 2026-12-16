@@ -610,8 +610,8 @@ Every list page has this fixed order:
 
 | Size | MudBlazor | Forms |
 | --- | --- | --- |
-| Small | `MaxWidth.Small` | The four settings types, persons, expense, worker advance, worker activity |
-| Medium | `MaxWidth.Medium` | Payment and receipt, direct transfer, incoming load, sale (two-column form with the live amount summary beside or below the form; decided in T10.4) |
+| Small | `MaxWidth.Small` | The four settings types, persons, expense, worker advance, worker activity, payment and receipt, direct transfer (payment and direct transfer moved from Medium after T12.6) |
+| Medium | `MaxWidth.Medium` | Incoming load, sale (two-column form with the live amount summary beside or below the form; decided in T10.4) |
 
 **Modal structure:**
 

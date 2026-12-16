@@ -7,7 +7,7 @@
 @inject IPersonApplication PersonApplication
 @inject IPersonQuery PersonQuery
 
-@* Medium add/edit modal of a payment or receipt (PRD §8 Payments and Receipts, §11.5), opened by ?create=1 / ?edit={id}.
+@* Small add/edit modal of a payment or receipt (PRD §8 Payments and Receipts, §11.5), opened by ?create=1 / ?edit={id}.
    Choosing a person shows their current balance (label and color, never a minus sign, amber "not final" warning)
    from IPersonQuery. While recording, "Record the remainder as a discount" appears when the amount is less than what
    is owed in the chosen direction; the remainder comes from IPaymentApplication.CalculateRemainder, never from here.

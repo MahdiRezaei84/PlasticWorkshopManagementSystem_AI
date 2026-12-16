@@ -13,8 +13,8 @@
    Desktop: summary cards, then a table with server-side search, filters, sort and paging. Phones: cards with "Show more".
    The summary cards follow the same filters as the list. Rows of a direct transfer carry a "direct transfer" badge;
    deleting one deletes both rows, and "Restore" brings both back.
-   Add and edit open the medium payment modal through FormDialogLauncher (?create=1 / ?edit={id}, also from direct links).
-   "Direct transfer" and Edit of a transfer row open the medium direct-transfer modal (?create-transfer=1 / ?edit-transfer={id}).
+   Add and edit open the small payment modal through FormDialogLauncher (?create=1 / ?edit={id}, also from direct links).
+   "Direct transfer" and Edit of a transfer row open the small direct-transfer modal (?create-transfer=1 / ?edit-transfer={id}).
    Details opens the details panel (on phones: tapping a card). After an edit the row gets a soft color that fades away. *@
 <PageHeader Title="پرداخت و دریافت"
             TotalCount="_totalCount"
@@ -30,9 +30,9 @@
     </SecondaryActions>
 </PageHeader>
 
-<FormDialogLauncher TDialog="PaymentFormDialog" Size="FormDialogSize.Medium" OnSaved="OnSaved" @ref="_launcher" />
+<FormDialogLauncher TDialog="PaymentFormDialog" Size="FormDialogSize.Small" OnSaved="OnSaved" @ref="_launcher" />
 <FormDialogLauncher TDialog="DirectTransferFormDialog"
-                    Size="FormDialogSize.Medium"
+                    Size="FormDialogSize.Small"
                     UrlKey="@TransferUrlKey"
                     OnSaved="OnSaved"
                     @ref="_transferLauncher" />
