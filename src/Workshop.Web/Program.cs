@@ -59,7 +59,13 @@ if (!app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseStaticFiles();
+// The CSS and JS files keep the same address after every change (e.g. Workshop.Web.styles.css), so the browser must
+// ask the server each time whether its copy is still current; an old copy would show new modals without their styles.
+// An unchanged file only gets a short "not modified" answer.
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache",
+});
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
