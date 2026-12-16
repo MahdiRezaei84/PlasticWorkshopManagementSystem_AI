@@ -1,0 +1,57 @@
+@using Workshop.Application.Contracts.Payment
+
+@* Details panel of one payment (PRD §11.6): every field of the payment, who recorded and edited it,
+   and Edit / Delete buttons. All values come from the list row. *@
+<DetailsPanel Open="Open"
+              OpenChanged="OpenChanged"
+              Title="جزئیات پرداخت"
+              IsLoading="Item is null"
+              CreatedBy="@Item?.CreatedBy"
+              CreatedAt="@Item?.CreatedAt"
+              UpdatedBy="@Item?.UpdatedBy"
+              UpdatedAt="@Item?.UpdatedAt"
+              OnEdit="OnEdit"
+              OnDelete="OnDelete">
+    @if (Item is not null)
+    {
+        <DetailsField Label="نوع"><PaymentDirectionChip Direction="Item.Direction" /></DetailsField>
+        <DetailsField Label="طرف حساب">@Item.PersonName</DetailsField>
+        <DetailsField Label="تاریخ">@Item.Date</DetailsField>
+        <DetailsField Label="مبلغ"><MoneyText Value="Item.Amount" /></DetailsField>
+        <DetailsField Label="روش">
+            @if (Item.IsDirectTransfer)
+            {
+                @PaymentMethodText.Texts[Item.Method]
+            }
+            else
+            {
+                <PaymentMethodText Item="Item" />
+            }
+        </DetailsField>
+        @if (Item.IsDirectTransfer)
+        {
+            <DetailsField Label="انتقال مستقیم">ویرایش و حذف این ردیف، ردیف دیگرِ انتقال را هم تغییر می‌دهد.</DetailsField>
+        }
+        @if (!string.IsNullOrWhiteSpace(Item.Description))
+        {
+            <DetailsField Label="توضیحات">@Item.Description</DetailsField>
+        }
+    }
+</DetailsPanel>
+
+@code {
+    [Parameter]
+    public bool Open { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OpenChanged { get; set; }
+
+    [Parameter]
+    public PaymentViewModel Item { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+}

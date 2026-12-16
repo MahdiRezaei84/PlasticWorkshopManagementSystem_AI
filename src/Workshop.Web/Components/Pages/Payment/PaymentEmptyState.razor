@@ -1,0 +1,21 @@
+@using Workshop.Web.Components.Layout
+
+@* Empty state of the payments list, shared by the table (desktop) and the cards (phones). *@
+<EmptyState Icon="@NavigationMenu.Payments.Icon"
+            Title="هنوز پرداخت یا دریافتی ثبت نکرده‌اید."
+            Text="هر پولی که به طرف حسابی می‌دهید یا از او می‌گیرید را اینجا ثبت کنید: نقد، کارت به کارت یا چک. اگر کسی مستقیم به دیگری پرداخت کرد، از «انتقال مستقیم» استفاده کنید."
+            AddText="ثبت پرداخت"
+            OnAdd="OnAdd"
+            IsFiltered="IsFiltered"
+            OnClearFilters="OnClearFilters" />
+
+@code {
+    [Parameter]
+    public bool IsFiltered { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+}

@@ -1,0 +1,14 @@
+/* Method of a payment. Colors only from theme variables. */
+.payment-method {
+    white-space: nowrap;
+}
+
+/* A discount moves no money, so it is quieter than cash, card or cheque. */
+.payment-method--discount {
+    font-style: italic;
+    color: var(--mud-palette-text-secondary);
+}
+
+::deep .payment-method__transfer {
+    margin: 0;
+}

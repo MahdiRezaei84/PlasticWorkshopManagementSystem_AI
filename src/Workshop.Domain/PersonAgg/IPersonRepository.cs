@@ -11,5 +11,6 @@ namespace Workshop.Domain.PersonAgg
         List<PersonViewModel> GetActiveWorkers();
         List<PersonViewModel> GetSuppliers();
         List<PersonViewModel> GetBuyers();
+        List<PersonViewModel> GetPersons();
     }
 }

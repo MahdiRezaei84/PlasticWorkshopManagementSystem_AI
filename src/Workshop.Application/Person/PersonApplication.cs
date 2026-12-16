@@ -155,5 +155,13 @@ namespace Workshop.Application
             return _personRepository.GetBuyers();
         }
         #endregion
+
+        #region get persons
+        // Every person, also the inactive ones, for filters on lists that hold their old payments.
+        public List<PersonViewModel> GetPersons()
+        {
+            return _personRepository.GetPersons();
+        }
+        #endregion
     }
 }

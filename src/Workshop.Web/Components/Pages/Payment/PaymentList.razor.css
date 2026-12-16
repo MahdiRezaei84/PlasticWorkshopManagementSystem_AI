@@ -1,0 +1,11 @@
+/* Payments table: the person's name and the notes may wrap onto more lines, but never run into the next column. */
+.payment-grid__person,
+.payment-grid__description {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.payment-grid__description {
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}

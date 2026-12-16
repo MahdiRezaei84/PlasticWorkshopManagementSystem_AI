@@ -13,5 +13,6 @@ namespace Workshop.Application.Contracts.Payment
         EditPayment GetDetails(long id);
         EditDirectTransfer GetDirectTransferDetails(long id);
         PagedResult<PaymentViewModel> Search(PaymentSearchModel searchModel);
+        PaymentSummaryViewModel GetSummary(PaymentSearchModel searchModel);
     }
 }

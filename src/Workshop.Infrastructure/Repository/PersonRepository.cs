@@ -152,6 +152,25 @@ namespace Workshop.Infrastructure.Repository
         }
         #endregion
 
+        #region get persons
+        // For person filters of lists that any person can appear in (payments): everyone, also the inactive ones, by name.
+        public List<PersonViewModel> GetPersons()
+        {
+            return _context.Persons
+                .OrderBy(x => x.FullName)
+                .Select(x => new PersonViewModel
+                {
+                    Id = x.Id,
+                    FullName = x.FullName,
+                    IsSupplier = x.IsSupplier,
+                    IsBuyer = x.IsBuyer,
+                    IsWorker = x.IsWorker,
+                    IsActive = x.IsActive,
+                })
+                .ToList();
+        }
+        #endregion
+
         #region sort
         // Without a chosen column: active persons first, then by name. Id is the last key so paging is stable.
         private static IOrderedQueryable<Person> Sort(IQueryable<Person> query, PersonSearchModel searchModel)

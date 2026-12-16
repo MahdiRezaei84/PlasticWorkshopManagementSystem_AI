@@ -13,5 +13,6 @@ namespace Workshop.Application.Contracts.Person
         List<PersonViewModel> GetActiveWorkers();
         List<PersonViewModel> GetSuppliers();
         List<PersonViewModel> GetBuyers();
+        List<PersonViewModel> GetPersons();
     }
 }

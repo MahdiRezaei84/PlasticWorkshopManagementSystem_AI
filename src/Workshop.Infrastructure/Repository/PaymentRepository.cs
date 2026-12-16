@@ -160,6 +160,34 @@ namespace Workshop.Infrastructure.Repository
         }
         #endregion
 
+        #region get summary
+        // Uses the same filters as the list (deleted payments are hidden by the query filter).
+        // Discount rows move no money, so they are only counted, never added to the paid or received totals.
+        // The amounts are added up after ToList because SQLite (used by the tests) cannot add decimals in the database;
+        // only the amount column of the chosen rows is read.
+        public PaymentSummaryViewModel GetSummary(PaymentSearchModel searchModel)
+        {
+            var query = Filter(_context.Payments.AsQueryable(), searchModel);
+            var paidAmounts = query
+                .Where(x => x.Direction == PaymentDirection.Paid && x.Method != PaymentMethod.Discount)
+                .Select(x => x.Amount)
+                .ToList();
+            var receivedAmounts = query
+                .Where(x => x.Direction == PaymentDirection.Received && x.Method != PaymentMethod.Discount)
+                .Select(x => x.Amount)
+                .ToList();
+
+            return new PaymentSummaryViewModel
+            {
+                PaidAmount = paidAmounts.Sum(),
+                PaidCount = paidAmounts.Count,
+                ReceivedAmount = receivedAmounts.Sum(),
+                ReceivedCount = receivedAmounts.Count,
+                DiscountCount = query.Count(x => x.Method == PaymentMethod.Discount),
+            };
+        }
+        #endregion
+
         #region filter
         // Text is looked for in the notes and in the person's name. Both dates include their own day.
         private static IQueryable<Payment> Filter(IQueryable<Payment> query, PaymentSearchModel searchModel)

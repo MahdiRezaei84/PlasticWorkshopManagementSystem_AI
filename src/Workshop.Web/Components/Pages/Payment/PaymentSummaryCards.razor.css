@@ -1,0 +1,6 @@
+/* The small word after a count ("تخفیف"), quieter than the number. */
+.payment-summary__unit {
+    font-size: 0.875rem;
+    font-weight: 400;
+    color: var(--mud-palette-text-secondary);
+}

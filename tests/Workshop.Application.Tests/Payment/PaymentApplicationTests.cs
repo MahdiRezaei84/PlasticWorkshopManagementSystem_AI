@@ -429,7 +429,56 @@ namespace Workshop.Application.Tests.Payment
         }
         #endregion
 
+        #region summary
+        [Fact]
+        public void GetSummary_AddsPaidAndReceivedMoney_CountsDiscountsSeparately_SkipsDeleted()
+        {
+            _application.Create(Payment(100000));
+            _application.Create(Payment(200000, PaymentDirection.Paid, PaymentMethod.CardTransfer));
+            _application.Create(Payment(300000, PaymentDirection.Received, PaymentMethod.Cheque));
+            _application.Create(Payment(400000));
+            _application.Delete(_context.Payments.Single(x => x.Amount == 400000).Id);
+            AddDiscountRow(PaymentDirection.Paid, 5000);
+            AddDiscountRow(PaymentDirection.Received, 7000);
+
+            var summary = _application.GetSummary(new PaymentSearchModel());
+
+            Assert.Equal(300000m, summary.PaidAmount);
+            Assert.Equal(2, summary.PaidCount);
+            Assert.Equal(300000m, summary.ReceivedAmount);
+            Assert.Equal(1, summary.ReceivedCount);
+            Assert.Equal(2, summary.DiscountCount);
+        }
+
+        [Fact]
+        public void GetSummary_UsesTheListFilters()
+        {
+            _application.Create(Payment(100000, Today.AddDays(-10)));
+            _application.Create(Payment(200000, Today));
+            var other = Payment(400000, PaymentDirection.Received, PaymentMethod.Cash);
+            other.PersonId = _buyerId;
+            _application.Create(other);
+
+            var lastWeek = _application.GetSummary(new PaymentSearchModel { FromDate = Today.AddDays(-7), ToDate = Today });
+            Assert.Equal(200000m, lastWeek.PaidAmount);
+            Assert.Equal(400000m, lastWeek.ReceivedAmount);
+
+            var byName = _application.GetSummary(new PaymentSearchModel { Text = "خريدار" });
+            Assert.Equal(0m, byName.PaidAmount);
+            Assert.Equal(0, byName.PaidCount);
+            Assert.Equal(400000m, byName.ReceivedAmount);
+        }
+        #endregion
+
         #region helpers
+        // A discount row is only ever added by the service together with a payment; here it is added straight to the database.
+        private void AddDiscountRow(PaymentDirection direction, decimal amount)
+        {
+            _context.Payments.Add(new Domain.PaymentAgg.Payment(Today, _supplierId, direction, amount,
+                PaymentMethod.Discount, null, null));
+            _context.SaveChanges();
+        }
+
         private CreatePayment Payment(decimal? amount)
         {
             return Payment(amount, Today);

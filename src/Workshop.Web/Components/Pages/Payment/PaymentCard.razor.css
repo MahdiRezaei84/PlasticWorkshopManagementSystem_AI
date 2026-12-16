@@ -1,0 +1,35 @@
+/* Phone card of one payment. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+.payment-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ws-space);
+    min-width: 0;
+}
+
+.payment-card__top,
+.payment-card__bottom {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ws-space);
+}
+
+.payment-card__person {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.payment-card__bottom {
+    align-items: center;
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.payment-card__direction {
+    display: flex;
+}
+
+    .payment-card__direction ::deep .mud-chip {
+        margin: 0;
+    }

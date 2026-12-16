@@ -1,0 +1,41 @@
+@using Workshop.Application.Contracts.Payment
+
+@* Method of one payment. A row of a direct transfer gets an outlined "direct transfer" badge instead
+   (a transfer is always by card), whose tooltip says that both rows change together.
+   A discount is shown quieter: it moves no money. Texts is also used by the list's method filter. *@
+@if (Item.IsDirectTransfer)
+{
+    <MudTooltip Text="@TransferTooltip">
+        <MudChip T="string"
+                 Size="Size.Small"
+                 Variant="Variant.Outlined"
+                 Color="Color.Default"
+                 Icon="@Icons.Material.Rounded.SwapHoriz"
+                 Class="payment-method__transfer"
+                 aria-label="@TransferTooltip">
+            @TransferText
+        </MudChip>
+    </MudTooltip>
+}
+else
+{
+    <span class="@(Item.Method == PaymentMethod.Discount ? "payment-method payment-method--discount" : "payment-method")">
+        @Texts[Item.Method]
+    </span>
+}
+
+@code {
+    private const string TransferText = "انتقال مستقیم";
+    private const string TransferTooltip = "این ردیف نیمی از یک انتقال مستقیم است؛ ویرایش و حذفش هر دو ردیف را تغییر می‌دهد.";
+
+    public static readonly Dictionary<PaymentMethod, string> Texts = new Dictionary<PaymentMethod, string>
+    {
+        [PaymentMethod.Cash] = "نقد",
+        [PaymentMethod.CardTransfer] = "کارت به کارت",
+        [PaymentMethod.Cheque] = "چک",
+        [PaymentMethod.Discount] = "تخفیف",
+    };
+
+    [Parameter]
+    public PaymentViewModel Item { get; set; }
+}

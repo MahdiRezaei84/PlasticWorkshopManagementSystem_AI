@@ -1,0 +1,24 @@
+@using Workshop.Application.Contracts.Payment
+
+@* Direction of one payment (PRD §11.8): a label with an arrow and a color, never a sign.
+   The colors follow the balance colors: a payment to a person moves the balance toward "we are owed" (blue),
+   a receipt from a person toward "they are owed" (purple). Texts is also used by the list's direction filter. *@
+<MudChip T="string"
+         Size="Size.Small"
+         Variant="Variant.Text"
+         Color="@(Direction == PaymentDirection.Paid ? Color.Info : Color.Tertiary)"
+         Icon="@(Direction == PaymentDirection.Paid ? Icons.Material.Rounded.CallMade : Icons.Material.Rounded.CallReceived)"
+         Class="payment-direction">
+    @Texts[Direction]
+</MudChip>
+
+@code {
+    public static readonly Dictionary<PaymentDirection, string> Texts = new Dictionary<PaymentDirection, string>
+    {
+        [PaymentDirection.Paid] = "پرداخت",
+        [PaymentDirection.Received] = "دریافت",
+    };
+
+    [Parameter]
+    public PaymentDirection Direction { get; set; }
+}

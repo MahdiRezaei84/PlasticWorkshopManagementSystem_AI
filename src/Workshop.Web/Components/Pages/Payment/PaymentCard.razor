@@ -1,0 +1,21 @@
+@using Workshop.Application.Contracts.Payment
+
+@* Phone card of one payment (PRD §11.7): person and amount on top, then the date, the method and the direction badge. *@
+<div class="payment-card">
+    <div class="payment-card__top">
+        <span class="payment-card__person">@Item.PersonName</span>
+        <MoneyText Value="Item.Amount" />
+    </div>
+    <div class="payment-card__bottom">
+        <span class="ws-tabular">@Item.Date</span>
+        <PaymentMethodText Item="Item" />
+    </div>
+    <div class="payment-card__direction">
+        <PaymentDirectionChip Direction="Item.Direction" />
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public PaymentViewModel Item { get; set; }
+}

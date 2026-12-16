@@ -1,0 +1,520 @@
+@page "/payments"
+@using System.Globalization
+@using Workshop.Application.Contracts.Payment
+@using Workshop.Application.Contracts.Person
+@inject IPaymentApplication PaymentApplication
+@inject IPersonApplication PersonApplication
+@inject IDialogService DialogService
+@inject UiNotifier Notifier
+
+<PageTitle>پرداخت و دریافت</PageTitle>
+
+@* Payments and receipts (PRD §8 Payments and Receipts, §10 /payments, §11.4).
+   Desktop: summary cards, then a table with server-side search, filters, sort and paging. Phones: cards with "Show more".
+   The summary cards follow the same filters as the list. Rows of a direct transfer carry a "direct transfer" badge;
+   deleting one deletes both rows, and "Restore" brings both back.
+   Details opens the details panel (on phones: tapping a card).
+   "Add payment" and "Direct transfer" stay greyed out, and Edit is not shown, until their modals are built (T12.5 / T12.6). *@
+<PageHeader Title="پرداخت و دریافت"
+            TotalCount="_totalCount"
+            AddText="ثبت پرداخت"
+            AddDisabled="true">
+    <SecondaryActions>
+        <MudButton Variant="Variant.Outlined"
+                   Color="Color.Primary"
+                   StartIcon="@Icons.Material.Rounded.SwapHoriz"
+                   Disabled="true">
+            انتقال مستقیم
+        </MudButton>
+    </SecondaryActions>
+</PageHeader>
+
+<PaymentSummaryCards Summary="_summary" />
+
+<div class="ws-list-surface">
+    <ListToolbar SearchText="@_searchText"
+                 SearchTextChanged="OnSearchTextChanged"
+                 SearchPlaceholder="جستجوی طرف حساب یا توضیحات"
+                 ActiveFilterCount="_chips.Count"
+                 OnClearFilters="ClearFilters"
+                 SortOptions="SortOptions"
+                 SelectedSort="@_mobileSort"
+                 SelectedSortChanged="OnMobileSortChanged">
+        <Filters>
+            <MudSelect T="DateRangePreset?"
+                       Value="_period"
+                       ValueChanged="OnPeriodChanged"
+                       ToStringFunc="PeriodText"
+                       Label="بازهٔ زمانی"
+                       AdornmentIcon="@Icons.Material.Rounded.DateRange"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                @foreach (var period in PeriodTexts)
+                {
+                    <MudSelectItem T="DateRangePreset?" Value="period.Key">@period.Value</MudSelectItem>
+                }
+                <MudSelectItem T="DateRangePreset?" Value="null">@CustomRangeText</MudSelectItem>
+            </MudSelect>
+            @if (_period is null)
+            {
+                <PersianDatePicker Label="از تاریخ" Date="_fromDate" DateChanged="OnFromDateChanged" Clearable="true" Margin="Margin.Dense" />
+                <PersianDatePicker Label="تا تاریخ" Date="_toDate" DateChanged="OnToDateChanged" Clearable="true" Margin="Margin.Dense" />
+            }
+            <MudAutocomplete T="long?"
+                             Value="_personId"
+                             ValueChanged="OnPersonChanged"
+                             SearchFunc="(text, token) => DropdownSearch.Search(_persons, text, x => x.FullName, x => (long?)x.Id)"
+                             ToStringFunc="PersonName"
+                             Label="طرف حساب"
+                             Placeholder="@AllText"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Strict="false"
+                             MaxItems="null"
+                             CoerceText="true"
+                             ResetValueOnEmptyText="true"
+                             Clearable="true">
+                <ItemTemplate Context="personId">@PersonItemText(personId)</ItemTemplate>
+            </MudAutocomplete>
+            <MudSelect T="PaymentDirection?"
+                       Value="_direction"
+                       ValueChanged="OnDirectionChanged"
+                       ToStringFunc="DirectionText"
+                       Label="نوع"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                <MudSelectItem T="PaymentDirection?" Value="null">@AllText</MudSelectItem>
+                @foreach (var direction in PaymentDirectionChip.Texts)
+                {
+                    <MudSelectItem T="PaymentDirection?" Value="direction.Key">@direction.Value</MudSelectItem>
+                }
+            </MudSelect>
+            <MudSelect T="PaymentMethod?"
+                       Value="_method"
+                       ValueChanged="OnMethodChanged"
+                       ToStringFunc="MethodText"
+                       Label="روش"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                <MudSelectItem T="PaymentMethod?" Value="null">@AllText</MudSelectItem>
+                @foreach (var method in PaymentMethodText.Texts)
+                {
+                    <MudSelectItem T="PaymentMethod?" Value="method.Key">@method.Value</MudSelectItem>
+                }
+            </MudSelect>
+        </Filters>
+    </ListToolbar>
+    <FilterChips Chips="_chips" OnRemove="RemoveChip" />
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown">
+        <MudDataGrid T="PaymentViewModel"
+                     @ref="_grid"
+                     ServerData="LoadGridData"
+                     SortMode="SortMode.Single"
+                     ShowColumnOptions="false"
+                     Class="ws-grid payment-grid"
+                     Hover="true"
+                     Elevation="0">
+            <Columns>
+                <PropertyColumn Property="x => x.Date" Title="تاریخ" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit ws-tabular" />
+                <TemplateColumn Title="طرف حساب" Sortable="false" CellClass="ws-grid__primary">
+                    <CellTemplate>
+                        <span class="payment-grid__person">@context.Item.PersonName</span>
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="نوع" Sortable="false" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit">
+                    <CellTemplate>
+                        <PaymentDirectionChip Direction="context.Item.Direction" />
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="روش" Sortable="false" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit">
+                    <CellTemplate>
+                        <PaymentMethodText Item="context.Item" />
+                    </CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="x => x.Amount" Title="مبلغ" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                    <CellTemplate>
+                        <MoneyText Value="context.Item.Amount" />
+                    </CellTemplate>
+                </PropertyColumn>
+                <TemplateColumn Title="توضیحات" Sortable="false">
+                    <CellTemplate>
+                        @if (string.IsNullOrWhiteSpace(context.Item.Description))
+                        {
+                            <span class="ws-amount ws-amount--empty">@EmptyValueText</span>
+                        }
+                        else
+                        {
+                            <span class="payment-grid__description">@context.Item.Description</span>
+                        }
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@ListDefaults.ActionsColumnTitle"
+                                Sortable="false"
+                                StickyRight="true"
+                                HeaderClass="@ListDefaults.ActionsColumnClass"
+                                CellClass="@ListDefaults.ActionsColumnClass">
+                    <CellTemplate>
+                        <PaymentRowActions Item="context.Item"
+                                           OnDetails="() => OpenDetails(context.Item)"
+                                           OnDelete="() => ConfirmDelete(context.Item)" />
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <LoadingContent>
+                <ListSkeleton />
+            </LoadingContent>
+            <NoRecordsContent>
+                <PaymentEmptyState IsFiltered="_chips.Count > 0" OnClearFilters="ClearFilters" />
+            </NoRecordsContent>
+            <PagerContent>
+                <ListPager TItem="PaymentViewModel" />
+            </PagerContent>
+        </MudDataGrid>
+    </MudHidden>
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
+        <CardList TItem="PaymentViewModel"
+                  Items="_cards"
+                  IsLoading="_isLoadingCards"
+                  HasMore="_hasMoreCards"
+                  OnShowMore="ShowMoreCards">
+            <ItemTemplate>
+                <ListCard OnClick="() => OpenDetails(context)">
+                    <ChildContent>
+                        <PaymentCard Item="context" />
+                    </ChildContent>
+                    <Actions>
+                        <PaymentRowActions Item="context"
+                                           InMenu="true"
+                                           OnDelete="() => ConfirmDelete(context)" />
+                    </Actions>
+                </ListCard>
+            </ItemTemplate>
+            <EmptyContent>
+                <PaymentEmptyState IsFiltered="_chips.Count > 0" OnClearFilters="ClearFilters" />
+            </EmptyContent>
+        </CardList>
+    </MudHidden>
+</div>
+
+<FloatingAddButton Label="ثبت پرداخت" Disabled="true" />
+
+<PaymentDetailsPanel @bind-Open="_detailsOpen"
+                     Item="_details"
+                     OnDelete="() => ConfirmDelete(_details)" />
+
+@code {
+    private const string SearchChipKey = "Search";
+    private const string PeriodChipKey = "Period";
+    private const string PersonChipKey = "Person";
+    private const string DirectionChipKey = "Direction";
+    private const string MethodChipKey = "Method";
+    private const string DefaultSort = "";
+    private const char SortSeparator = '-';
+    private const string DescendingSuffix = "desc";
+    private const string EmptyValueText = "—";
+    private const string CustomRangeText = "بازهٔ دلخواه";
+    private const string AllText = "همه";
+    private const string InactiveSuffix = " (غیرفعال)";
+    private const string FromDateChipFormat = "از {0}";
+    private const string ToDateChipFormat = "تا {0}";
+    private const string DeleteTitle = "حذف پرداخت";
+    private const string DeleteMessageFormat = "{0} {1} تومان با «{2}» تاریخ {3} حذف شود؟ تا چند ثانیه بعد می‌توانید آن را برگردانید.";
+    private const string DeleteTransferTitle = "حذف انتقال مستقیم";
+    private const string DeleteTransferMessageFormat = "این ردیف بخشی از یک انتقال مستقیم است ({0} تومان، تاریخ {1}). هر دو ردیف انتقال حذف می‌شوند. تا چند ثانیه بعد می‌توانید آن‌ها را برگردانید.";
+
+    private static readonly Dictionary<DateRangePreset?, string> PeriodTexts = new Dictionary<DateRangePreset?, string>
+    {
+        [DateRangePreset.All] = AllText,
+        [DateRangePreset.OneMonth] = "یک ماه اخیر",
+        [DateRangePreset.ThreeMonths] = "سه ماه اخیر",
+        [DateRangePreset.ThisYear] = "امسال",
+    };
+
+    private static readonly List<SortOption> SortOptions = new List<SortOption>
+    {
+        new SortOption(DefaultSort, "تاریخ (جدیدترین)"),
+        new SortOption(PaymentSearchModel.SortByDate, "تاریخ (قدیمی‌ترین)"),
+        new SortOption(PaymentSearchModel.SortByAmount + SortSeparator + DescendingSuffix, "مبلغ (بیشترین)"),
+        new SortOption(PaymentSearchModel.SortByAmount, "مبلغ (کمترین)"),
+    };
+
+    private MudDataGrid<PaymentViewModel> _grid;
+    private bool _detailsOpen;
+    private PaymentViewModel _details;
+    private PaymentSummaryViewModel _summary = new PaymentSummaryViewModel();
+    private List<PersonViewModel> _persons = new List<PersonViewModel>();
+
+    private string _searchText;
+    private DateRangePreset? _period = DateRangePreset.All;
+    private DateTime? _fromDate;
+    private DateTime? _toDate;
+    private long? _personId;
+    private PaymentDirection? _direction;
+    private PaymentMethod? _method;
+    private string _mobileSort = DefaultSort;
+    private List<FilterChip> _chips = new List<FilterChip>();
+    private int _totalCount;
+
+    private List<PaymentViewModel> _cards = new List<PaymentViewModel>();
+    private int _cardPage = PagingDefaults.FirstPage;
+    private bool _hasMoreCards;
+    private bool _isLoadingCards;
+
+    protected override void OnInitialized()
+    {
+        _persons = PersonApplication.GetPersons();
+        LoadSummary();
+        LoadCards(PagingDefaults.FirstPage);
+    }
+
+    #region load
+    // ServerData is one of the allowed async exceptions; inside it only the synchronous service is called.
+    private Task<GridData<PaymentViewModel>> LoadGridData(GridState<PaymentViewModel> state, CancellationToken cancellationToken)
+    {
+        var searchModel = CreateSearchModel();
+        searchModel.Page = GridDataHelper.GetPage(state);
+        searchModel.PageSize = state.PageSize;
+        searchModel.SortBy = GridDataHelper.GetSortBy(state);
+        searchModel.IsSortDescending = GridDataHelper.IsSortDescending(state);
+
+        var result = PaymentApplication.Search(searchModel);
+        _totalCount = result.TotalCount;
+        return Task.FromResult(GridDataHelper.ToGridData(result));
+    }
+
+    private void LoadCards(int page)
+    {
+        _isLoadingCards = true;
+        var searchModel = CreateSearchModel();
+        searchModel.Page = page;
+        searchModel.SortBy = _mobileSort.Split(SortSeparator)[0];
+        searchModel.IsSortDescending = _mobileSort.EndsWith(DescendingSuffix, StringComparison.Ordinal);
+
+        var result = PaymentApplication.Search(searchModel);
+        if (page == PagingDefaults.FirstPage)
+            _cards = result.Items;
+        else
+            _cards.AddRange(result.Items);
+
+        _cardPage = page;
+        _hasMoreCards = result.HasNextPage;
+        _totalCount = result.TotalCount;
+        _isLoadingCards = false;
+    }
+
+    private void ShowMoreCards() => LoadCards(_cardPage + 1);
+
+    // The summary cards follow the same filters as the list.
+    private void LoadSummary() => _summary = PaymentApplication.GetSummary(CreateSearchModel());
+
+    // A preset counts back from today; "custom" uses the two dates as they are.
+    private PaymentSearchModel CreateSearchModel()
+    {
+        return new PaymentSearchModel
+        {
+            Text = _searchText,
+            FromDate = _period is null ? _fromDate : DateRangePresets.GetFromDate(_period.Value, DateTime.Today),
+            ToDate = _period is null ? _toDate : null,
+            PersonId = _personId,
+            Direction = _direction,
+            Method = _method,
+        };
+    }
+
+    // After a filter change, a delete or a restore: the summary and the first page of both lists.
+    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    private async Task Reload()
+    {
+        LoadSummary();
+        LoadCards(PagingDefaults.FirstPage);
+        if (_grid is null)
+            return;
+
+        if (_grid.CurrentPage != 0)
+            _grid.NavigateTo(Page.First);
+
+        await _grid.ReloadServerData();
+    }
+    #endregion
+
+    #region filters
+    private Task OnSearchTextChanged(string text)
+    {
+        _searchText = text;
+        return FiltersChanged();
+    }
+
+    private Task OnPeriodChanged(DateRangePreset? period)
+    {
+        _period = period;
+        _fromDate = null;
+        _toDate = null;
+        return FiltersChanged();
+    }
+
+    private Task OnFromDateChanged(DateTime? date)
+    {
+        _fromDate = date;
+        return FiltersChanged();
+    }
+
+    private Task OnToDateChanged(DateTime? date)
+    {
+        _toDate = date;
+        return FiltersChanged();
+    }
+
+    private Task OnPersonChanged(long? personId)
+    {
+        _personId = personId;
+        return FiltersChanged();
+    }
+
+    private Task OnDirectionChanged(PaymentDirection? direction)
+    {
+        _direction = direction;
+        return FiltersChanged();
+    }
+
+    private Task OnMethodChanged(PaymentMethod? method)
+    {
+        _method = method;
+        return FiltersChanged();
+    }
+
+    private void OnMobileSortChanged(string sort)
+    {
+        _mobileSort = sort;
+        LoadCards(PagingDefaults.FirstPage);
+    }
+
+    private Task RemoveChip(FilterChip chip)
+    {
+        if (chip.Key == SearchChipKey)
+            _searchText = null;
+        else if (chip.Key == PeriodChipKey)
+            ClearPeriod();
+        else if (chip.Key == PersonChipKey)
+            _personId = null;
+        else if (chip.Key == DirectionChipKey)
+            _direction = null;
+        else
+            _method = null;
+
+        return FiltersChanged();
+    }
+
+    private Task ClearFilters()
+    {
+        _searchText = null;
+        ClearPeriod();
+        _personId = null;
+        _direction = null;
+        _method = null;
+        return FiltersChanged();
+    }
+
+    private void ClearPeriod()
+    {
+        _period = DateRangePreset.All;
+        _fromDate = null;
+        _toDate = null;
+    }
+
+    private Task FiltersChanged()
+    {
+        UpdateChips();
+        return Reload();
+    }
+
+    private void UpdateChips()
+    {
+        _chips = new List<FilterChip>();
+        if (!string.IsNullOrWhiteSpace(_searchText))
+            _chips.Add(new FilterChip(SearchChipKey, "جستجو: " + _searchText));
+        if (PeriodChipText() is not null)
+            _chips.Add(new FilterChip(PeriodChipKey, "تاریخ: " + PeriodChipText()));
+        if (_personId.HasValue)
+            _chips.Add(new FilterChip(PersonChipKey, "طرف حساب: " + PersonName(_personId)));
+        if (_direction.HasValue)
+            _chips.Add(new FilterChip(DirectionChipKey, "نوع: " + DirectionText(_direction)));
+        if (_method.HasValue)
+            _chips.Add(new FilterChip(MethodChipKey, "روش: " + MethodText(_method)));
+    }
+
+    // Empty when the dates do not filter anything ("All", or "custom" with no date chosen yet).
+    private string PeriodChipText()
+    {
+        if (_period is not null)
+            return _period == DateRangePreset.All ? null : PeriodTexts[_period];
+
+        var parts = new List<string>();
+        if (_fromDate.HasValue)
+            parts.Add(string.Format(CultureInfo.InvariantCulture, FromDateChipFormat, PersianDate.ToPersianString(_fromDate.Value)));
+        if (_toDate.HasValue)
+            parts.Add(string.Format(CultureInfo.InvariantCulture, ToDateChipFormat, PersianDate.ToPersianString(_toDate.Value)));
+
+        return parts.Count == 0 ? null : string.Join(" ", parts);
+    }
+    #endregion
+
+    #region actions
+    private void OpenDetails(PaymentViewModel item)
+    {
+        _details = item;
+        _detailsOpen = true;
+    }
+
+    // The confirmation is a MudDialog call, one of the allowed async exceptions.
+    // A row of a direct transfer says that both rows go; the service deletes them together.
+    private async Task ConfirmDelete(PaymentViewModel item)
+    {
+        if (!await ConfirmDialog.ShowDelete(DialogService, DeleteTitleOf(item), DeleteMessageOf(item)))
+            return;
+
+        Notifier.ShowDeleted(PaymentApplication.Delete(item.Id), () => Restore(item));
+        await Reload();
+    }
+
+    // Called from the "Restore" button of the delete Snackbar, outside the page's own events.
+    private void Restore(PaymentViewModel item)
+    {
+        Notifier.ShowResult(PaymentApplication.Restore(item.Id));
+        _ = InvokeAsync(Reload);
+    }
+    #endregion
+
+    #region display
+    private string DeleteTitleOf(PaymentViewModel item) => item.IsDirectTransfer ? DeleteTransferTitle : DeleteTitle;
+
+    private string DeleteMessageOf(PaymentViewModel item)
+    {
+        var amount = PersianNumber.Format(decimal.ToInt64(item.Amount));
+        if (item.IsDirectTransfer)
+            return string.Format(CultureInfo.InvariantCulture, DeleteTransferMessageFormat, amount, item.Date);
+
+        return string.Format(CultureInfo.InvariantCulture, DeleteMessageFormat,
+            PaymentDirectionChip.Texts[item.Direction], amount, item.PersonName, item.Date);
+    }
+
+    private static string PeriodText(DateRangePreset? period) => period is null ? CustomRangeText : PeriodTexts[period];
+
+    private static string DirectionText(PaymentDirection? direction) => direction is null ? AllText : PaymentDirectionChip.Texts[direction.Value];
+
+    private static string MethodText(PaymentMethod? method) => method is null ? AllText : PaymentMethodText.Texts[method.Value];
+
+    // No person chosen: the box stays empty and shows "All" as its placeholder.
+    private string PersonName(long? id) => _persons.FirstOrDefault(x => x.Id == id)?.FullName;
+
+    private string PersonItemText(long? id)
+    {
+        var person = _persons.FirstOrDefault(x => x.Id == id);
+        if (person is null)
+            return null;
+
+        return person.IsActive ? person.FullName : person.FullName + InactiveSuffix;
+    }
+    #endregion
+}

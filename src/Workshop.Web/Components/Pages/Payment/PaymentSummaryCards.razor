@@ -1,0 +1,30 @@
+@using System.Globalization
+@using Workshop.Application.Contracts.Payment
+
+@* Summary cards of the payments list (PRD §11.4): money paid, money received and discounts, for the rows the
+   list's filters choose. The values come from PaymentApplication.GetSummary; nothing is calculated here.
+   Discounts move no money, so they are only counted, never added to the paid or received totals. *@
+<div class="ws-summary-cards">
+    <SummaryCard Icon="@Icons.Material.Rounded.CallMade" Label="پرداخت‌شده" Hint="@PaidHint">
+        <MoneyText Value="Summary.PaidAmount" />
+    </SummaryCard>
+    <SummaryCard Icon="@Icons.Material.Rounded.CallReceived" Label="دریافت‌شده" Hint="@ReceivedHint">
+        <MoneyText Value="Summary.ReceivedAmount" />
+    </SummaryCard>
+    <SummaryCard Icon="@Icons.Material.Rounded.LocalOffer" Label="تخفیف‌ها" Hint="در جمع پرداخت و دریافت حساب نشده‌اند">
+        <span>@PersianNumber.Format(Summary.DiscountCount)</span>
+        <span class="payment-summary__unit">تخفیف</span>
+    </SummaryCard>
+</div>
+
+@code {
+    private const string PaidHintFormat = "{0} پرداخت در فهرست زیر، بدون تخفیف";
+    private const string ReceivedHintFormat = "{0} دریافت در فهرست زیر، بدون تخفیف";
+
+    [Parameter]
+    public PaymentSummaryViewModel Summary { get; set; }
+
+    private string PaidHint => string.Format(CultureInfo.InvariantCulture, PaidHintFormat, PersianNumber.Format(Summary.PaidCount));
+
+    private string ReceivedHint => string.Format(CultureInfo.InvariantCulture, ReceivedHintFormat, PersianNumber.Format(Summary.ReceivedCount));
+}

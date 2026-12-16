@@ -276,5 +276,14 @@ namespace Workshop.Application
             return _paymentRepository.Search(searchModel);
         }
         #endregion
+
+        #region get summary
+        // The summary cards of the list, for the same filters as the list itself.
+        public PaymentSummaryViewModel GetSummary(PaymentSearchModel searchModel)
+        {
+            searchModel.Text = TextNormalizer.Normalize(searchModel.Text);
+            return _paymentRepository.GetSummary(searchModel);
+        }
+        #endregion
     }
 }
