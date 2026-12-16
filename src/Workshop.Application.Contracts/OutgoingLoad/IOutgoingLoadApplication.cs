@@ -9,6 +9,7 @@ namespace Workshop.Application.Contracts.OutgoingLoad
         OperationResult Delete(long id);
         OperationResult Restore(long id);
         EditOutgoingLoad GetDetails(long id);
+        EditOutgoingLoad GetDefaults();
         PagedResult<OutgoingLoadViewModel> Search(OutgoingLoadSearchModel searchModel);
         LoadCalculation Calculate(CreateOutgoingLoad command);
         OutgoingLoadSummaryViewModel GetSummary(DateTime today);

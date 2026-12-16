@@ -216,6 +216,17 @@ namespace Workshop.Application
         }
         #endregion
 
+        #region get defaults
+        // An empty form: today, and no worker wage (unlike the incoming load, no activity type is preselected).
+        public EditOutgoingLoad GetDefaults()
+        {
+            return new EditOutgoingLoad
+            {
+                Date = DateTime.Now.Date,
+            };
+        }
+        #endregion
+
         #region get summary
         // The summary cards of the list: today's sales, this Persian month's total amount and the unfinalized sales.
         public OutgoingLoadSummaryViewModel GetSummary(DateTime today)

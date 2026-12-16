@@ -10,7 +10,6 @@ namespace Workshop.Application
     // since then may stay on it, so old loads can still be edited. A newly chosen supplier must be active.
     public static class IncomingLoadValidator
     {
-        private const decimal MaxPercent = 100;
         private const decimal SmallestPercentStep = 0.01m;
 
         #region validate
@@ -113,7 +112,7 @@ namespace Workshop.Application
         {
             if (!command.WasteValue.HasValue)
                 operation.AddFieldError(nameof(CreateIncomingLoad.WasteValue), IncomingLoadMessages.WastePercentRequired);
-            else if (command.WasteValue.Value < 0 || command.WasteValue.Value > MaxPercent)
+            else if (command.WasteValue.Value < 0 || command.WasteValue.Value > LoadCalculator.MaxPercent)
                 operation.AddFieldError(nameof(CreateIncomingLoad.WasteValue), IncomingLoadMessages.WastePercentOutOfRange);
             else if (command.WasteValue.Value % SmallestPercentStep != 0)
                 operation.AddFieldError(nameof(CreateIncomingLoad.WasteValue), IncomingLoadMessages.WastePercentTooManyDecimals);

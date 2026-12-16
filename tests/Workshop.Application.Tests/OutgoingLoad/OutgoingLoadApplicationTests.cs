@@ -308,6 +308,29 @@ namespace Workshop.Application.Tests.OutgoingLoad
         }
 
         [Fact]
+        public void GetDefaults_IsTodayWithoutWorkerWage()
+        {
+            var defaults = _application.GetDefaults();
+
+            Assert.Equal(DateTime.Now.Date, defaults.Date);
+            Assert.False(defaults.WorkerWage.HasWorkerWage);
+            Assert.Equal(0, defaults.WorkerWage.ActivityTypeId);
+        }
+
+        [Fact]
+        public void SearchActivities_BySale_ListsOnlyThatSalesActivity()
+        {
+            _application.Create(WithWage(Sale(600, null, null, null), _loadingId, 2_000m));
+            _application.Create(WithWage(Sale(900, null, null, null), _loadingId, 2_000m));
+            var saleId = _application.Search(new OutgoingLoadSearchModel { SortBy = OutgoingLoadSearchModel.SortByNetWeight })
+                .Items[0].Id;
+
+            var result = new WorkerActivityRepository(_context).Search(new WorkerActivitySearchModel { OutgoingLoadId = saleId });
+
+            Assert.Equal(600, Assert.Single(result.Items).Weight);
+        }
+
+        [Fact]
         public void Create_WithWorkerWage_ProductTypeAlwaysComesFromTheSale()
         {
             var command = WithWage(Sale(500, null, null, null), _grindingId, 5_000m);

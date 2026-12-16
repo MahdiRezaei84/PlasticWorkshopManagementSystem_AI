@@ -1,0 +1,382 @@
+@inherits FormDialogBase
+@using System.Globalization
+@using Workshop.Application.Contracts.OutgoingLoad
+@using Workshop.Application.Contracts.Person
+@using Workshop.Application.Contracts.ProductType
+@using Workshop.Application.Contracts.WorkerActivity
+@using Workshop.Web.Components.Pages.WorkerActivity
+@inject IOutgoingLoadApplication OutgoingLoadApplication
+@inject IWorkerActivityApplication WorkerActivityApplication
+@inject IPersonApplication PersonApplication
+@inject IProductTypeApplication ProductTypeApplication
+
+@* Medium add/edit modal of a sale (PRD §8 Sale, §11.5), opened by ?create=1 / ?edit={id}.
+   Two columns: the form (truck scale with buyer and product type, loss and price, worker wage, notes) and the live
+   amount summary beside it (below it on phones). Every number of the summary comes from IOutgoingLoadApplication.Calculate.
+   Loss and price may stay empty: the sale is then saved unfinalized and completed later with "Set price",
+   which opens this same modal. Gross + tare give the net weight; without them the net weight is typed in.
+   The worker wage has no product type field: its activity always gets the sale's product type. *@
+<FormDialogFrame Form="this">
+    @{ var calculation = OutgoingLoadApplication.Calculate(_model); }
+    <div class="outgoing-form">
+        <div class="outgoing-form__fields">
+            <div class="ws-form-group">
+                <MudText Typo="Typo.subtitle2" Class="ws-form-group__title">باسکول</MudText>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6">
+                        <MudAutocomplete T="long"
+                                         @bind-Value="_model.PersonId"
+                                         SearchFunc="(text, token) => DropdownSearch.Search(_buyers, text, x => x.FullName, x => x.Id)"
+                                         ToStringFunc="BuyerName"
+                                         Label="خریدار"
+                                         Variant="Variant.Outlined"
+                                         AutoFocus="true"
+                                         Strict="false"
+                                         MaxItems="null"
+                                         CoerceText="true"
+                                         ResetValueOnEmptyText="true"
+                                         Error="HasError(nameof(CreateOutgoingLoad.PersonId))"
+                                         ErrorText="@ErrorFor(nameof(CreateOutgoingLoad.PersonId))" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <PersianDatePicker Label="تاریخ"
+                                           @bind-Date="_model.Date"
+                                           Error="HasError(nameof(CreateOutgoingLoad.Date))"
+                                           ErrorText="@ErrorFor(nameof(CreateOutgoingLoad.Date))" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <MudAutocomplete T="long"
+                                         @bind-Value="_model.ProductTypeId"
+                                         SearchFunc="(text, token) => DropdownSearch.Search(_productTypes, text, x => x.Name, x => x.Id)"
+                                         ToStringFunc="ProductTypeName"
+                                         Label="نوع محصول"
+                                         Variant="Variant.Outlined"
+                                         Strict="false"
+                                         MaxItems="null"
+                                         CoerceText="true"
+                                         ResetValueOnEmptyText="true"
+                                         Error="HasError(nameof(CreateOutgoingLoad.ProductTypeId))"
+                                         ErrorText="@ErrorFor(nameof(CreateOutgoingLoad.ProductTypeId))" />
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <div data-ws-amount>
+                            <MudNumericField T="int?"
+                                             @bind-Value="_model.GrossWeight"
+                                             Label="وزن پر"
+                                             Format="@NumberFormat"
+                                             Culture="@CultureInfo.InvariantCulture"
+                                             Variant="Variant.Outlined"
+                                             Adornment="Adornment.End"
+                                             AdornmentText="کیلو"
+                                             HideSpinButtons="true"
+                                             InputMode="InputMode.numeric"
+                                             Immediate="true"
+                                             Clearable="true"
+                                             Error="HasError(nameof(CreateOutgoingLoad.GrossWeight))"
+                                             ErrorText="@ErrorFor(nameof(CreateOutgoingLoad.GrossWeight))" />
+                        </div>
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        <div data-ws-amount>
+                            <MudNumericField T="int?"
+                                             @bind-Value="_model.TareWeight"
+                                             Label="وزن خالی"
+                                             Format="@NumberFormat"
+                                             Culture="@CultureInfo.InvariantCulture"
+                                             Variant="Variant.Outlined"
+                                             Adornment="Adornment.End"
+                                             AdornmentText="کیلو"
+                                             HideSpinButtons="true"
+                                             InputMode="InputMode.numeric"
+                                             Immediate="true"
+                                             Clearable="true"
+                                             Error="HasError(nameof(CreateOutgoingLoad.TareWeight))"
+                                             ErrorText="@ErrorFor(nameof(CreateOutgoingLoad.TareWeight))" />
+                        </div>
+                    </MudItem>
+                    <MudItem xs="12" sm="4">
+                        @if (IsNetWeightFromScale)
+                        {
+                            <MudNumericField T="int?"
+                                             Value="calculation.NetWeight"
+                                             Label="وزن خالص"
+                                             Format="@NumberFormat"
+                                             Culture="@CultureInfo.InvariantCulture"
+                                             Variant="Variant.Outlined"
+                                             Adornment="Adornment.End"
+                                             AdornmentText="کیلو"
+                                             HideSpinButtons="true"
+                                             ReadOnly="true"
+                                             HelperText="از وزن پر و خالی حساب شد."
+                                             Class="outgoing-form__readonly" />
+                        }
+                        else
+                        {
+                            <div data-ws-amount>
+                                <MudNumericField T="int?"
+                                                 @bind-Value="_model.NetWeight"
+                                                 Label="وزن خالص"
+                                                 Format="@NumberFormat"
+                                                 Culture="@CultureInfo.InvariantCulture"
+                                                 Variant="Variant.Outlined"
+                                                 Adornment="Adornment.End"
+                                                 AdornmentText="کیلو"
+                                                 HideSpinButtons="true"
+                                                 InputMode="InputMode.numeric"
+                                                 Immediate="true"
+                                                 Clearable="true"
+                                                 HelperText="بدون باسکول، وزن خالص را مستقیم وارد کنید."
+                                                 Error="HasError(nameof(CreateOutgoingLoad.NetWeight))"
+                                                 ErrorText="@ErrorFor(nameof(CreateOutgoingLoad.NetWeight))" />
+                            </div>
+                        }
+                    </MudItem>
+                </MudGrid>
+            </div>
+
+            <div class="ws-form-group">
+                <MudText Typo="Typo.subtitle2" Class="ws-form-group__title">افت و قیمت</MudText>
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6">
+                        <MudSelect T="WasteMode?"
+                                   Value="_model.LossMode"
+                                   ValueChanged="OnLossModeChanged"
+                                   ToStringFunc="LossModeText"
+                                   Label="کسر افت"
+                                   Variant="Variant.Outlined">
+                            <MudSelectItem T="WasteMode?" Value="null">@NotDeterminedText</MudSelectItem>
+                            @foreach (var mode in LossModeTexts)
+                            {
+                                <MudSelectItem T="WasteMode?" Value="mode.Key">@mode.Value</MudSelectItem>
+                            }
+                        </MudSelect>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        @if (_model.LossMode == WasteMode.Manual)
+                        {
+                            <div data-ws-amount>
+                                <MudNumericField T="decimal?"
+                                                 @bind-Value="_model.LossValue"
+                                                 Label="مقدار افت"
+                                                 Format="@NumberFormat"
+                                                 Culture="@CultureInfo.InvariantCulture"
+                                                 Variant="Variant.Outlined"
+                                                 Adornment="Adornment.End"
+                                                 AdornmentText="کیلو"
+                                                 HideSpinButtons="true"
+                                                 InputMode="InputMode.numeric"
+                                                 Immediate="true"
+                                                 Error="HasError(nameof(CreateOutgoingLoad.LossValue))"
+                                                 ErrorText="@ErrorFor(nameof(CreateOutgoingLoad.LossValue))" />
+                            </div>
+                        }
+                        else if (_model.LossMode == WasteMode.Percent)
+                        {
+                            <MudNumericField T="decimal?"
+                                             @bind-Value="_model.LossValue"
+                                             Label="درصد افت"
+                                             Min="0"
+                                             Max="LoadCalculator.MaxPercent"
+                                             Format="@PercentFormat"
+                                             Culture="@CultureInfo.InvariantCulture"
+                                             Variant="Variant.Outlined"
+                                             Adornment="Adornment.End"
+                                             AdornmentText="٪"
+                                             HideSpinButtons="true"
+                                             InputMode="PercentInputMode"
+                                             Immediate="true"
+                                             HelperText="@PercentHint"
+                                             Error="HasError(nameof(CreateOutgoingLoad.LossValue))"
+                                             ErrorText="@ErrorFor(nameof(CreateOutgoingLoad.LossValue))" />
+                        }
+                        else
+                        {
+                            <p class="outgoing-form__hint">@LossHint</p>
+                        }
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <div data-ws-amount>
+                            <MudNumericField T="decimal?"
+                                             @bind-Value="_model.PricePerKg"
+                                             Label="قیمت هر کیلو"
+                                             Format="@NumberFormat"
+                                             Culture="@CultureInfo.InvariantCulture"
+                                             Variant="Variant.Outlined"
+                                             Adornment="Adornment.End"
+                                             AdornmentText="تومان"
+                                             HideSpinButtons="true"
+                                             InputMode="InputMode.numeric"
+                                             Immediate="true"
+                                             Clearable="true"
+                                             HelperText="اگر هنوز معلوم نیست، خالی بگذارید."
+                                             Error="HasError(nameof(CreateOutgoingLoad.PricePerKg))"
+                                             ErrorText="@ErrorFor(nameof(CreateOutgoingLoad.PricePerKg))" />
+                        </div>
+                    </MudItem>
+                    @if (calculation.TotalAmount.HasValue || _model.IsTotalAmountManual)
+                    {
+                        <MudItem xs="12" sm="6">
+                            <MudSwitch T="bool"
+                                       Value="_model.IsTotalAmountManual"
+                                       ValueChanged="value => OnManualTotalChanged(value, calculation)"
+                                       Color="Color.Primary"
+                                       Label="اصلاح دستی مبلغ کل"
+                                       Class="outgoing-form__switch" />
+                        </MudItem>
+                    }
+                    @if (_model.IsTotalAmountManual && calculation.TotalAmount.HasValue)
+                    {
+                        <MudItem xs="12" sm="6">
+                            <div data-ws-amount>
+                                <MudNumericField T="decimal?"
+                                                 @bind-Value="_model.TotalAmount"
+                                                 Label="مبلغ کل"
+                                                 Format="@NumberFormat"
+                                                 Culture="@CultureInfo.InvariantCulture"
+                                                 Variant="Variant.Outlined"
+                                                 Adornment="Adornment.End"
+                                                 AdornmentText="تومان"
+                                                 HideSpinButtons="true"
+                                                 InputMode="InputMode.numeric"
+                                                 Immediate="true"
+                                                 HelperText="به جای مبلغ حساب‌شده ذخیره می‌شود."
+                                                 Error="HasError(nameof(CreateOutgoingLoad.TotalAmount))"
+                                                 ErrorText="@ErrorFor(nameof(CreateOutgoingLoad.TotalAmount))" />
+                            </div>
+                        </MudItem>
+                    }
+                </MudGrid>
+            </div>
+
+            <div class="ws-form-group">
+                <MudText Typo="Typo.subtitle2" Class="ws-form-group__title">دستمزد کارگر</MudText>
+                <WorkerWageFields Model="_model.WorkerWage"
+                                  Form="this"
+                                  FieldName="@nameof(CreateOutgoingLoad.WorkerWage)"
+                                  Label="این فروش دستمزد کارگر دارد"
+                                  ShowProductType="false"
+                                  OnChanged="StateHasChanged" />
+            </div>
+
+            <div class="ws-form-group">
+                <MudTextField @bind-Value="_model.Description"
+                              Label="توضیحات"
+                              Variant="Variant.Outlined"
+                              Lines="2"
+                              Immediate="true"
+                              Error="HasError(nameof(CreateOutgoingLoad.Description))"
+                              ErrorText="@ErrorFor(nameof(CreateOutgoingLoad.Description))" />
+            </div>
+        </div>
+
+        <aside class="outgoing-form__summary">
+            <LoadLiveSummary Calculation="calculation"
+                             DeductionLabel="افت"
+                             PayableWeightLabel="وزن قابل محاسبه"
+                             PendingText="افت یا قیمت هنوز معلوم نیست؛ فروش نهایی‌نشده ذخیره می‌شود و بعداً با «ثبت قیمت» کامل می‌شود."
+                             IsTotalAmountManual="_model.IsTotalAmountManual && calculation.TotalAmount.HasValue"
+                             HasWorkerWage="_model.WorkerWage.HasWorkerWage"
+                             WorkerWageAmount="WorkerWageAmount(calculation)" />
+        </aside>
+    </div>
+</FormDialogFrame>
+
+@code {
+    private const string AddTitle = "افزودن فروش";
+    private const string EditTitle = "ویرایش فروش";
+    private const string NotDeterminedText = "تعیین نشده (بعداً)";
+    private const string LossHint = "برای کسر افت، «دستی» یا «درصدی» را انتخاب کنید. «تعیین نشده» یعنی فروش نهایی‌نشده می‌ماند.";
+
+    // A percent is between 0 and 100: a larger number typed in is brought back to 100 (LoadCalculator.MaxPercent).
+    private const string PercentHint = "بین ۰ تا ۱۰۰؛ مثلاً ۵ یا ۴٫۵";
+
+    // Weights and amounts show a comma every three digits (see js/amount-input.js); a percent may have two decimals.
+    private const string NumberFormat = "N0";
+    private const string PercentFormat = "0.##";
+
+    // Phones show a numeric keyboard with a decimal point for the percent.
+    private const InputMode PercentInputMode = InputMode.@decimal;
+
+    private static readonly Dictionary<WasteMode, string> LossModeTexts = new Dictionary<WasteMode, string>
+    {
+        [WasteMode.None] = "بدون کسر",
+        [WasteMode.Manual] = "دستی (کیلوگرم)",
+        [WasteMode.Percent] = "درصدی",
+    };
+
+    private EditOutgoingLoad _model = new EditOutgoingLoad();
+    private List<PersonViewModel> _buyers = new List<PersonViewModel>();
+    private List<ProductTypeViewModel> _productTypes = new List<ProductTypeViewModel>();
+
+    public override string Title => IsEdit ? EditTitle : AddTitle;
+
+    public override bool CanSaveAndAddAnother => true;
+
+    protected override object FormModel => _model;
+
+    private bool IsNetWeightFromScale => _model.GrossWeight.HasValue && _model.TareWeight.HasValue;
+
+    protected override void OnInitialized()
+    {
+        if (IsEdit)
+            _model = OutgoingLoadApplication.GetDetails(Id) ?? new EditOutgoingLoad { Id = Id };
+        else
+            _model = OutgoingLoadApplication.GetDefaults();
+
+        // Active buyers and product types only; one deactivated since stays on the sale being edited.
+        _buyers = PersonApplication.GetBuyers().Where(x => x.IsActive || x.Id == _model.PersonId).ToList();
+        _productTypes = ProductTypeApplication.GetProductTypes().Where(x => x.IsActive || x.Id == _model.ProductTypeId).ToList();
+        MarkAsUnchanged();
+    }
+
+    protected override OperationResult SaveForm()
+    {
+        if (IsEdit)
+            return OutgoingLoadApplication.Edit(_model);
+
+        return OutgoingLoadApplication.Create(_model);
+    }
+
+    protected override void ResetForm() => _model = OutgoingLoadApplication.GetDefaults();
+
+    #region loss and total
+    // A new mode starts with an empty value, so kilograms are never read as a percent (or the other way round).
+    private void OnLossModeChanged(WasteMode? lossMode)
+    {
+        _model.LossMode = lossMode;
+        _model.LossValue = null;
+    }
+
+    // Ticking "manual correction" starts the total field from the calculated total.
+    private void OnManualTotalChanged(bool isManual, LoadCalculation calculation)
+    {
+        _model.IsTotalAmountManual = isManual;
+        if (isManual && !_model.TotalAmount.HasValue)
+            _model.TotalAmount = calculation.TotalAmount;
+    }
+
+    // The wage of the ticked worker wage: the sale's net weight x the rate, from the worker activity service.
+    private decimal? WorkerWageAmount(LoadCalculation calculation)
+    {
+        return WorkerActivityApplication.Calculate(new CreateWorkerActivity
+        {
+            Weight = calculation.NetWeight,
+            RatePerKg = _model.WorkerWage.RatePerKg,
+        });
+    }
+    #endregion
+
+    #region display
+    private string BuyerName(long id) => _buyers.FirstOrDefault(x => x.Id == id)?.FullName;
+
+    private string ProductTypeName(long id) => _productTypes.FirstOrDefault(x => x.Id == id)?.Name;
+
+    private static string LossModeText(WasteMode? lossMode)
+    {
+        if (!lossMode.HasValue)
+            return NotDeterminedText;
+
+        return LossModeTexts[lossMode.Value];
+    }
+    #endregion
+}

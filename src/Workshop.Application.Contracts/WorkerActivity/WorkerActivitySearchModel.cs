@@ -7,7 +7,7 @@ namespace Workshop.Application.Contracts.WorkerActivity
     // Empty filters are not applied. IsFinalized empty = all, true = finalized only, false = unfinalized only.
     // FromDate and ToDate both include their own day.
     // IsDeleted = true lists only deleted activities (so they can be restored); false (default) lists the normal ones.
-    // IncomingLoadId = only the wage activity of that incoming load (its details panel).
+    // IncomingLoadId = only the wage activity of that incoming load (its details panel); OutgoingLoadId the same for a sale.
     public class WorkerActivitySearchModel
     {
         public const string SortByDate = "Date";
@@ -17,6 +17,7 @@ namespace Workshop.Application.Contracts.WorkerActivity
         public long? WorkerId { get; set; }
         public long? ActivityTypeId { get; set; }
         public long? IncomingLoadId { get; set; }
+        public long? OutgoingLoadId { get; set; }
         public DateTime? FromDate { get; set; }
         public DateTime? ToDate { get; set; }
         public string Text { get; set; }

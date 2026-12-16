@@ -1,12 +1,13 @@
 @using _0_Framework.Application
 
-@* Live amount summary of the incoming load modal (PRD §5.4, §11.5): net weight, waste, payable weight and total amount.
-   Every value comes from IIncomingLoadApplication.Calculate (and the wage from IWorkerActivityApplication.Calculate);
-   this component only shows them. Beside the form on desktop, below it on phones.
-   Without a total the load is saved unfinalized: an amber "not final" badge says so. *@
+@* Live amount summary of the incoming load and sale modals (PRD §5.4, §11.5): net weight, waste (or loss),
+   payable weight and total amount. Every value comes from the modal's service Calculate (and the wage from
+   IWorkerActivityApplication.Calculate); this component only shows them. Beside the form on desktop, below it on phones.
+   Without a total the load is saved unfinalized: an amber "not final" badge says so.
+   DeductionLabel, PayableWeightLabel and PendingText carry the words of each form ("ضایعات" / "افت", ...). *@
 <section class="@CssClass" aria-live="polite" aria-label="خلاصهٔ محاسبه">
-    <div class="incoming-summary__header">
-        <MudText Typo="Typo.subtitle2" Class="incoming-summary__title">خلاصهٔ محاسبه</MudText>
+    <div class="load-summary__header">
+        <MudText Typo="Typo.subtitle2" Class="load-summary__title">خلاصهٔ محاسبه</MudText>
         @if (IsFinal)
         {
             <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" Icon="@Icons.Material.Rounded.TaskAlt">نهایی</MudChip>
@@ -17,27 +18,27 @@
         }
     </div>
 
-    <dl class="incoming-summary__rows">
-        <div class="incoming-summary__row">
+    <dl class="load-summary__rows">
+        <div class="load-summary__row">
             <dt>وزن خالص</dt>
             <dd><MoneyText Value="Calculation.NetWeight" Unit="@KilogramUnit" EmptyText="@EmptyValueText" /></dd>
         </div>
-        <div class="incoming-summary__row">
-            <dt>ضایعات</dt>
+        <div class="load-summary__row">
+            <dt>@DeductionLabel</dt>
             <dd><MoneyText Value="Calculation.WasteWeight" Unit="@KilogramUnit" EmptyText="@NotDeterminedText" /></dd>
         </div>
-        <div class="incoming-summary__row incoming-summary__row--strong">
-            <dt>وزن قابل پرداخت</dt>
+        <div class="load-summary__row load-summary__row--strong">
+            <dt>@PayableWeightLabel</dt>
             <dd><MoneyText Value="Calculation.PayableWeight" Unit="@KilogramUnit" EmptyText="@EmptyValueText" /></dd>
         </div>
     </dl>
 
-    <div class="incoming-summary__total">
-        <span class="incoming-summary__total-label">
+    <div class="load-summary__total">
+        <span class="load-summary__total-label">
             مبلغ کل
             @if (IsTotalAmountManual)
             {
-                <span class="incoming-summary__manual">اصلاح دستی</span>
+                <span class="load-summary__manual">اصلاح دستی</span>
             }
         </span>
         @if (IsFinal)
@@ -46,15 +47,13 @@
         }
         else
         {
-            <span class="incoming-summary__pending">
-                ضایعات یا قیمت هنوز معلوم نیست؛ بار نهایی‌نشده ذخیره می‌شود و بعداً با «ثبت قیمت» کامل می‌شود.
-            </span>
+            <span class="load-summary__pending">@PendingText</span>
         }
     </div>
 
     @if (HasWorkerWage)
     {
-        <div class="incoming-summary__row incoming-summary__wage">
+        <div class="load-summary__row load-summary__wage">
             <span>دستمزد کارگر</span>
             <MoneyText Value="WorkerWageAmount" EmptyText="@NoRateText" />
         </div>
@@ -71,6 +70,15 @@
     public LoadCalculation Calculation { get; set; }
 
     [Parameter]
+    public string DeductionLabel { get; set; }
+
+    [Parameter]
+    public string PayableWeightLabel { get; set; }
+
+    [Parameter]
+    public string PendingText { get; set; }
+
+    [Parameter]
     public bool IsTotalAmountManual { get; set; }
 
     [Parameter]
@@ -81,5 +89,5 @@
 
     private bool IsFinal => Calculation.TotalAmount.HasValue;
 
-    private string CssClass => IsFinal ? "incoming-summary" : "incoming-summary incoming-summary--unfinalized";
+    private string CssClass => IsFinal ? "load-summary" : "load-summary load-summary--unfinalized";
 }

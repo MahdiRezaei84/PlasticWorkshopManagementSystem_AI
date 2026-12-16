@@ -12,7 +12,6 @@ namespace Workshop.Application
     // deactivated since then may stay on it, so old sales can still be edited. A newly chosen one must be active.
     public static class OutgoingLoadValidator
     {
-        private const decimal MaxPercent = 100;
         private const decimal SmallestPercentStep = 0.01m;
 
         #region validate
@@ -95,7 +94,7 @@ namespace Workshop.Application
         {
             if (!command.LossValue.HasValue)
                 operation.AddFieldError(nameof(CreateOutgoingLoad.LossValue), OutgoingLoadMessages.LossPercentRequired);
-            else if (command.LossValue.Value < 0 || command.LossValue.Value > MaxPercent)
+            else if (command.LossValue.Value < 0 || command.LossValue.Value > LoadCalculator.MaxPercent)
                 operation.AddFieldError(nameof(CreateOutgoingLoad.LossValue), OutgoingLoadMessages.LossPercentOutOfRange);
             else if (command.LossValue.Value % SmallestPercentStep != 0)
                 operation.AddFieldError(nameof(CreateOutgoingLoad.LossValue), OutgoingLoadMessages.LossPercentTooManyDecimals);

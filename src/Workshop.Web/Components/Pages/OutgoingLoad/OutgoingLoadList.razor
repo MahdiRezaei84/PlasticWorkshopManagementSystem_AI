@@ -7,7 +7,6 @@
 @inject IPersonApplication PersonApplication
 @inject IProductTypeApplication ProductTypeApplication
 @inject IDialogService DialogService
-@inject NavigationManager Navigation
 @inject UiNotifier Notifier
 
 <PageTitle>فروش</PageTitle>
@@ -15,12 +14,16 @@
 @* Sales (PRD §8 Sale, §10 /outgoing-loads, §11.4).
    Desktop: summary cards, then a table with server-side search, filters, sort and paging. Phones: cards with "Show more".
    Unfinalized sales (loss or price not set) have an amber bar, a reason badge and "Set price".
-   Add and edit open the sale modal (?create=1 / ?edit={id}).
+   Add and edit open the medium sale modal through FormDialogLauncher (?create=1 / ?edit={id}, also from direct links,
+   e.g. the "sale" badge of the wage ledger). Details opens the details panel (on phones: tapping a card).
+   After an edit the row gets a soft color that fades away.
    ?status=unfinalized (e.g. a link from a warning) opens the list filtered to the unfinalized sales. *@
 <PageHeader Title="فروش"
             TotalCount="_totalCount"
             AddText="افزودن فروش"
             OnAdd="OpenCreate" />
+
+<FormDialogLauncher TDialog="OutgoingLoadFormDialog" Size="FormDialogSize.Medium" OnSaved="OnSaved" @ref="_launcher" />
 
 <OutgoingLoadSummaryCards Summary="_summary" OnShowUnfinalized="ShowUnfinalized" />
 
@@ -159,6 +162,7 @@
                                 CellClass="@ListDefaults.ActionsColumnClass">
                     <CellTemplate>
                         <OutgoingLoadRowActions Item="context.Item"
+                                                OnDetails="() => OpenDetails(context.Item)"
                                                 OnEdit="() => OpenEdit(context.Item)"
                                                 OnDelete="() => ConfirmDelete(context.Item)" />
                     </CellTemplate>
@@ -184,7 +188,8 @@
                   OnShowMore="ShowMoreCards">
             <ItemTemplate>
                 <ListCard IsUnfinalized="!context.IsFinalized"
-                          OnClick="() => OpenEdit(context)">
+                          IsHighlighted="context.Id == _highlightedId"
+                          OnClick="() => OpenDetails(context)">
                     <ChildContent>
                         <OutgoingLoadCard Item="context" />
                     </ChildContent>
@@ -204,6 +209,11 @@
 </div>
 
 <FloatingAddButton Label="افزودن فروش" OnClick="OpenCreate" />
+
+<OutgoingLoadDetailsPanel @bind-Open="_detailsOpen"
+                          Item="_details"
+                          OnEdit="() => OpenEdit(_details)"
+                          OnDelete="() => ConfirmDelete(_details)" />
 
 @code {
     private const string StatusParameter = "status";
@@ -247,7 +257,15 @@
     [SupplyParameterFromQuery(Name = StatusParameter)]
     public string StatusQuery { get; set; }
 
+    // The Id of the sale open in the edit modal (?edit={id}); empty while adding.
+    [SupplyParameterFromQuery(Name = FormDialogLauncher<OutgoingLoadFormDialog>.EditParameter)]
+    public long? EditQuery { get; set; }
+
     private MudDataGrid<OutgoingLoadViewModel> _grid;
+    private FormDialogLauncher<OutgoingLoadFormDialog> _launcher;
+    private bool _detailsOpen;
+    private OutgoingLoadViewModel _details;
+    private long? _highlightedId;
     private string _appliedStatusQuery;
     private OutgoingLoadSummaryViewModel _summary = new OutgoingLoadSummaryViewModel();
     private List<PersonViewModel> _buyers = new List<PersonViewModel>();
@@ -348,9 +366,10 @@
     }
 
     // After a filter change, a save, a delete or a restore: the summary and the first page of both lists.
-    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    // The highlight of an earlier edit is taken away. Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
     private async Task Reload()
     {
+        _highlightedId = null;
         LoadSummary();
         LoadCards(PagingDefaults.FirstPage);
         if (_grid is null)
@@ -502,10 +521,25 @@
     #endregion
 
     #region actions
-    // The sale modal opens from ?create=1 / ?edit={id} (PRD §10).
-    private void OpenCreate() => Navigation.NavigateTo(NavigationMenu.Sales.CreateHref);
+    private void OpenCreate() => _launcher.OpenCreate();
 
-    private void OpenEdit(OutgoingLoadViewModel item) => Navigation.NavigateTo(NavigationMenu.Sales.EditHref(item.Id));
+    private void OpenEdit(OutgoingLoadViewModel item) => _launcher.OpenEdit(item.Id);
+
+    private void OpenDetails(OutgoingLoadViewModel item)
+    {
+        _details = item;
+        _detailsOpen = true;
+    }
+
+    // After every save (also "Save and add another") the list is read again (PRD §10 "After saving").
+    // ?edit={id} is still in the URL while the modal saves, so an edited row is highlighted; after an add it is empty.
+    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    private async Task OnSaved()
+    {
+        var editedId = EditQuery;
+        await Reload();
+        _highlightedId = editedId;
+    }
 
     // The confirmation is a MudDialog call, one of the allowed async exceptions.
     private async Task ConfirmDelete(OutgoingLoadViewModel item)
@@ -527,7 +561,14 @@
     #endregion
 
     #region display
-    private string RowClass(OutgoingLoadViewModel item, int index) => item.IsFinalized ? string.Empty : "ws-row--unfinalized";
+    private string RowClass(OutgoingLoadViewModel item, int index)
+    {
+        var cssClass = item.IsFinalized ? string.Empty : "ws-row--unfinalized";
+        if (item.Id == _highlightedId)
+            cssClass += " " + ListDefaults.HighlightedClass;
+
+        return cssClass;
+    }
 
     private static string PeriodText(DateRangePreset? period) => period is null ? CustomRangeText : PeriodTexts[period];
 

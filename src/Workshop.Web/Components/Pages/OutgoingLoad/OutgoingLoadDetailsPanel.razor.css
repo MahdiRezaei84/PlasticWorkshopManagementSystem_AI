@@ -1,0 +1,13 @@
+/* Details panel of a sale. Colors only from theme variables. */
+.outgoing-details__empty {
+    margin: 0;
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+::deep .outgoing-details__link {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 2);
+    font-weight: 600;
+}

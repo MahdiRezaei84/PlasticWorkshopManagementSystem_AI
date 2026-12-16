@@ -1,0 +1,119 @@
+@using System.Globalization
+@using Workshop.Application.Contracts.OutgoingLoad
+@using Workshop.Application.Contracts.WorkerActivity
+@using Workshop.Web.Components.Pages.WorkerActivity
+@inject IWorkerActivityApplication WorkerActivityApplication
+
+@* Details panel of one sale (PRD §11.6): every field of the sale, its worker wage activity (with a link to the
+   worker's wage ledger), who recorded and edited it, and Edit / Delete buttons.
+   The sale's own values come from the list row; the wage activity is read when the panel gets a new sale. *@
+<DetailsPanel Open="Open"
+              OpenChanged="OpenChanged"
+              Title="جزئیات فروش"
+              IsLoading="Item is null"
+              CreatedBy="@Item?.CreatedBy"
+              CreatedAt="@Item?.CreatedAt"
+              UpdatedBy="@Item?.UpdatedBy"
+              UpdatedAt="@Item?.UpdatedAt"
+              OnEdit="OnEdit"
+              OnDelete="OnDelete">
+    <ChildContent>
+        @if (Item is not null)
+        {
+            <DetailsField Label="وضعیت"><OutgoingLoadStatus Item="Item" /></DetailsField>
+            <DetailsField Label="خریدار">@Item.PersonName</DetailsField>
+            <DetailsField Label="نوع محصول">@Item.ProductTypeName</DetailsField>
+            <DetailsField Label="تاریخ">@Item.Date</DetailsField>
+            @if (Item.GrossWeight.HasValue)
+            {
+                <DetailsField Label="وزن پر"><MoneyText Value="Item.GrossWeight" Unit="@KilogramUnit" /></DetailsField>
+                <DetailsField Label="وزن خالی"><MoneyText Value="Item.TareWeight" Unit="@KilogramUnit" /></DetailsField>
+            }
+            <DetailsField Label="وزن خالص"><MoneyText Value="Item.NetWeight" Unit="@KilogramUnit" /></DetailsField>
+            <DetailsField Label="افت"><OutgoingLoadLoss Item="Item" /></DetailsField>
+            <DetailsField Label="وزن قابل محاسبه">
+                <MoneyText Value="Item.PayableWeight" Unit="@KilogramUnit" EmptyText="@EmptyValueText" />
+            </DetailsField>
+            <DetailsField Label="قیمت هر کیلو"><MoneyText Value="Item.PricePerKg" EmptyText="@NotDeterminedText" /></DetailsField>
+            <DetailsField Label="@TotalAmountLabel"><MoneyText Value="Item.TotalAmount" EmptyText="@EmptyValueText" /></DetailsField>
+            @if (!string.IsNullOrWhiteSpace(Item.Description))
+            {
+                <DetailsField Label="توضیحات">@Item.Description</DetailsField>
+            }
+        }
+    </ChildContent>
+    <RelatedContent>
+        @if (_workerActivity is null)
+        {
+            <p class="outgoing-details__empty">این فروش دستمزد کارگر ندارد.</p>
+        }
+        else
+        {
+            <dl class="ws-details-panel__fields">
+                <DetailsField Label="کارگر">
+                    <MudLink Href="@LedgerHref" Typo="Typo.body2" Class="outgoing-details__link">
+                        @_workerActivity.WorkerName
+                        <MudIcon Icon="@Icons.Material.Rounded.ArrowOutward" Size="Size.Small" />
+                    </MudLink>
+                </DetailsField>
+                <DetailsField Label="نوع فعالیت">@ActivityTypeText</DetailsField>
+                <DetailsField Label="نرخ هر کیلو"><MoneyText Value="_workerActivity.RatePerKg" EmptyText="@NotDeterminedText" /></DetailsField>
+                <DetailsField Label="دستمزد">
+                    @if (_workerActivity.UnfinalizedReason.HasValue)
+                    {
+                        <UnfinalizedReasonChip Reason="_workerActivity.UnfinalizedReason.Value" />
+                    }
+                    else
+                    {
+                        <MoneyText Value="_workerActivity.Amount" />
+                    }
+                </DetailsField>
+            </dl>
+        }
+    </RelatedContent>
+</DetailsPanel>
+
+@code {
+    private const string KilogramUnit = "کیلو";
+    private const string EmptyValueText = "—";
+    private const string NotDeterminedText = "تعیین نشده";
+    private const string LedgerHrefPrefix = "workers/";
+
+    [Parameter]
+    public bool Open { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OpenChanged { get; set; }
+
+    [Parameter]
+    public OutgoingLoadViewModel Item { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+
+    private OutgoingLoadViewModel _loadedItem;
+    private WorkerActivityViewModel _workerActivity;
+
+    private string TotalAmountLabel => Item.IsTotalAmountManual ? "مبلغ کل (اصلاح دستی)" : "مبلغ کل";
+
+    private string LedgerHref => LedgerHrefPrefix + _workerActivity.WorkerId.ToString(CultureInfo.InvariantCulture);
+
+    private string ActivityTypeText => string.IsNullOrEmpty(_workerActivity.ProductTypeName)
+        ? _workerActivity.ActivityTypeName
+        : _workerActivity.ActivityTypeName + " · " + _workerActivity.ProductTypeName;
+
+    // The wage activity is read once for each row the page gives, not on every redraw.
+    // After an edit the list is read again, so the same sale comes back as a new row and its activity is read again.
+    protected override void OnParametersSet()
+    {
+        if (Item is null || ReferenceEquals(Item, _loadedItem))
+            return;
+
+        _loadedItem = Item;
+        var searchModel = new WorkerActivitySearchModel { OutgoingLoadId = Item.Id };
+        _workerActivity = WorkerActivityApplication.Search(searchModel).Items.FirstOrDefault();
+    }
+}

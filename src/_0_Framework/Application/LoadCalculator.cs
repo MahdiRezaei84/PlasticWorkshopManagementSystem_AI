@@ -5,6 +5,9 @@ namespace _0_Framework.Application
     // It only calculates; checking the values (tare < gross, percent between 0 and 100, ...) is the validator's job.
     public static class LoadCalculator
     {
+        // The highest waste or loss percent; the validators and the percent inputs of the forms use it.
+        public const decimal MaxPercent = 100;
+
         #region calculate
         public static LoadCalculation Calculate(int? grossWeight, int? tareWeight, int? enteredNetWeight, WasteMode? wasteMode,
             decimal? wasteValue, decimal? pricePerKg)

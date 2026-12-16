@@ -115,6 +115,9 @@ namespace Workshop.Infrastructure.Repository
             if (searchModel.IncomingLoadId.HasValue)
                 query = query.Where(x => x.IncomingLoadId == searchModel.IncomingLoadId.Value);
 
+            if (searchModel.OutgoingLoadId.HasValue)
+                query = query.Where(x => x.OutgoingLoadId == searchModel.OutgoingLoadId.Value);
+
             if (searchModel.FromDate.HasValue)
                 query = query.Where(x => x.Date >= searchModel.FromDate.Value.Date);
 

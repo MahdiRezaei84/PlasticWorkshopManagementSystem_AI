@@ -158,6 +158,8 @@
                             <MudNumericField T="decimal?"
                                              @bind-Value="_model.WasteValue"
                                              Label="درصد ضایعات"
+                                             Min="0"
+                                             Max="LoadCalculator.MaxPercent"
                                              Format="@PercentFormat"
                                              Culture="@CultureInfo.InvariantCulture"
                                              Variant="Variant.Outlined"
@@ -166,7 +168,7 @@
                                              HideSpinButtons="true"
                                              InputMode="PercentInputMode"
                                              Immediate="true"
-                                             HelperText="مثلاً ۵ یا ۴٫۵"
+                                             HelperText="@PercentHint"
                                              Error="HasError(nameof(CreateIncomingLoad.WasteValue))"
                                              ErrorText="@ErrorFor(nameof(CreateIncomingLoad.WasteValue))" />
                         }
@@ -250,10 +252,13 @@
         </div>
 
         <aside class="incoming-form__summary">
-            <IncomingLoadLiveSummary Calculation="calculation"
-                                     IsTotalAmountManual="_model.IsTotalAmountManual && calculation.TotalAmount.HasValue"
-                                     HasWorkerWage="_model.WorkerWage.HasWorkerWage"
-                                     WorkerWageAmount="WorkerWageAmount(calculation)" />
+            <LoadLiveSummary Calculation="calculation"
+                             DeductionLabel="ضایعات"
+                             PayableWeightLabel="وزن قابل پرداخت"
+                             PendingText="ضایعات یا قیمت هنوز معلوم نیست؛ بار نهایی‌نشده ذخیره می‌شود و بعداً با «ثبت قیمت» کامل می‌شود."
+                             IsTotalAmountManual="_model.IsTotalAmountManual && calculation.TotalAmount.HasValue"
+                             HasWorkerWage="_model.WorkerWage.HasWorkerWage"
+                             WorkerWageAmount="WorkerWageAmount(calculation)" />
         </aside>
     </div>
 </FormDialogFrame>
@@ -263,6 +268,9 @@
     private const string EditTitle = "ویرایش بار ورودی";
     private const string NotDeterminedText = "تعیین نشده (بعداً)";
     private const string WasteHint = "برای کسر ضایعات، «دستی» یا «درصدی» را انتخاب کنید. «تعیین نشده» یعنی بار نهایی‌نشده می‌ماند.";
+
+    // A percent is between 0 and 100: a larger number typed in is brought back to 100 (LoadCalculator.MaxPercent).
+    private const string PercentHint = "بین ۰ تا ۱۰۰؛ مثلاً ۵ یا ۴٫۵";
 
     // Weights and amounts show a comma every three digits (see js/amount-input.js); a percent may have two decimals.
     private const string NumberFormat = "N0";

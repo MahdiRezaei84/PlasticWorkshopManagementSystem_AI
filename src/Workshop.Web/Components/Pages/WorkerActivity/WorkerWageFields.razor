@@ -7,14 +7,16 @@
 @inject IActivityTypeApplication ActivityTypeApplication
 @inject IProductTypeApplication ProductTypeApplication
 
-@* "This load has worker wages" group of a load modal (PRD §8 Incoming Load, §11.5).
+@* "This load has worker wages" group of a load modal (PRD §8 Incoming Load and Sale, §11.5).
    The checkbox reveals worker, activity type (preselected with "Sorting" by the service), the product type (only for a
    type that needs one) and the rate. Choosing a type fills in its default rate (editable). The rate may stay empty:
    the activity is then saved unfinalized. The wage itself is shown in the modal's live summary.
    Usage: <WorkerWageFields Model="_model.WorkerWage" Form="this" FieldName="@nameof(CreateIncomingLoad.WorkerWage)"
                             Label="این بار دستمزد کارگر دارد" OnChanged="StateHasChanged" />
    Field errors come from the form, named "WorkerWage.WorkerId", "WorkerWage.RatePerKg", ... (see WorkerWageValidator).
-   OnChanged lets the modal redraw its live summary after every change here. *@
+   OnChanged lets the modal redraw its live summary after every change here.
+   ShowProductType="false" (the sale modal): the product type field never shows, because a sale's wage activity always
+   gets the sale's own product type. *@
 <div class="worker-wage">
     <MudCheckBox T="bool"
                  @bind-Value="Model.HasWorkerWage"
@@ -120,11 +122,14 @@
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
+    [Parameter]
+    public bool ShowProductType { get; set; } = true;
+
     private List<PersonViewModel> _workers = new List<PersonViewModel>();
     private List<ActivityTypeViewModel> _activityTypes = new List<ActivityTypeViewModel>();
     private List<ProductTypeViewModel> _productTypes = new List<ProductTypeViewModel>();
 
-    private bool NeedsProductType => SelectedActivityType() is { NeedsProductType: true };
+    private bool NeedsProductType => ShowProductType && SelectedActivityType() is { NeedsProductType: true };
 
     protected override void OnInitialized()
     {
