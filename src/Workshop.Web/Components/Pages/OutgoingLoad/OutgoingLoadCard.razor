@@ -1,0 +1,29 @@
+@using Workshop.Application.Contracts.OutgoingLoad
+
+@* Phone card of one sale (PRD §11.7): buyer and amount on top, then date, product type, net weight and the status badge.
+   ListCard around it draws the amber bar of an unfinalized sale. *@
+<div class="outgoing-card">
+    <div class="outgoing-card__top">
+        <span class="outgoing-card__buyer">@Item.PersonName</span>
+        <MoneyText Value="Item.TotalAmount" EmptyText="@EmptyValueText" />
+    </div>
+    <div class="outgoing-card__bottom">
+        <span class="ws-tabular">@Item.Date</span>
+        <span class="outgoing-card__product">@Item.ProductTypeName</span>
+        <span class="outgoing-card__weight">
+            خالص
+            <MoneyText Value="Item.NetWeight" Unit="@KilogramUnit" />
+        </span>
+    </div>
+    <div class="outgoing-card__status">
+        <OutgoingLoadStatus Item="Item" />
+    </div>
+</div>
+
+@code {
+    private const string KilogramUnit = "کیلو";
+    private const string EmptyValueText = "—";
+
+    [Parameter]
+    public OutgoingLoadViewModel Item { get; set; }
+}

@@ -1,0 +1,21 @@
+@using Workshop.Web.Components.Layout
+
+@* Empty state of the sales list, shared by the table (desktop) and the cards (phones). *@
+<EmptyState Icon="@NavigationMenu.Sales.Icon"
+            Title="هنوز فروشی ثبت نکرده‌اید."
+            Text="هر باری که به خریداری می‌فروشید را اینجا ثبت کنید: نوع محصول، وزن باسکول، افت و قیمت. اگر قیمت یا افت هنوز معلوم نیست، بعداً هم می‌توانید کاملش کنید."
+            AddText="افزودن فروش"
+            OnAdd="OnAdd"
+            IsFiltered="IsFiltered"
+            OnClearFilters="OnClearFilters" />
+
+@code {
+    [Parameter]
+    public bool IsFiltered { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+}

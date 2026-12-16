@@ -132,6 +132,30 @@ namespace Workshop.Infrastructure.Repository
         }
         #endregion
 
+        #region get summary
+        // Deleted sales are left out by the query filter. Unfinalized sales have no total amount, so they add nothing
+        // to the month total (as in the balance) and are counted separately.
+        // The month's amounts are added up after ToList because SQLite (used by the tests)
+        // cannot add decimals in the database. One month of sales is a short list.
+        public OutgoingLoadSummaryViewModel GetSummary(DateTime today, DateTime monthStart)
+        {
+            var tomorrow = today.AddDays(1);
+            var todaySales = _context.OutgoingLoads.Where(x => x.Date >= today && x.Date < tomorrow);
+
+            return new OutgoingLoadSummaryViewModel
+            {
+                TodayCount = todaySales.Count(),
+                TodayNetWeight = todaySales.Sum(x => x.NetWeight),
+                MonthTotalAmount = _context.OutgoingLoads
+                    .Where(x => x.Date >= monthStart && x.Date < tomorrow && x.TotalAmount.HasValue)
+                    .Select(x => x.TotalAmount.Value)
+                    .ToList()
+                    .Sum(),
+                UnfinalizedCount = _context.OutgoingLoads.Count(x => !x.LossMode.HasValue || !x.PricePerKg.HasValue),
+            };
+        }
+        #endregion
+
         #region filter
         // Text is looked for in the notes and in the buyer's name. Both dates include their own day.
         private static IQueryable<OutgoingLoad> Filter(IQueryable<OutgoingLoad> query, OutgoingLoadSearchModel searchModel)

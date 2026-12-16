@@ -1,0 +1,6 @@
+/* Sales table: the buyer's and the product's names may wrap onto a second line, but never run into the next column. */
+.outgoing-grid__buyer,
+.outgoing-grid__product {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

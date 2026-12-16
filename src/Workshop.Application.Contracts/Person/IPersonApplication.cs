@@ -12,5 +12,6 @@ namespace Workshop.Application.Contracts.Person
         PagedResult<PersonViewModel> Search(PersonSearchModel searchModel);
         List<PersonViewModel> GetActiveWorkers();
         List<PersonViewModel> GetSuppliers();
+        List<PersonViewModel> GetBuyers();
     }
 }

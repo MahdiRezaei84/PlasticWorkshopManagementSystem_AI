@@ -216,6 +216,14 @@ namespace Workshop.Application
         }
         #endregion
 
+        #region get summary
+        // The summary cards of the list: today's sales, this Persian month's total amount and the unfinalized sales.
+        public OutgoingLoadSummaryViewModel GetSummary(DateTime today)
+        {
+            return _outgoingLoadRepository.GetSummary(today.Date, PersianDate.StartOfMonth(today));
+        }
+        #endregion
+
         #region search
         public PagedResult<OutgoingLoadViewModel> Search(OutgoingLoadSearchModel searchModel)
         {

@@ -1,0 +1,24 @@
+@using Workshop.Application.Contracts.OutgoingLoad
+
+@* Amber badge of an unfinalized sale (PRD §11.8): says what is still missing. *@
+<MudChip T="string"
+         Color="Color.Warning"
+         Variant="Variant.Outlined"
+         Size="Size.Small"
+         Icon="@Icons.Material.Rounded.PendingActions">
+    @Text
+</MudChip>
+
+@code {
+    private static readonly Dictionary<OutgoingLoadUnfinalizedReason, string> Texts = new Dictionary<OutgoingLoadUnfinalizedReason, string>
+    {
+        [OutgoingLoadUnfinalizedReason.LossMissing] = "بدون افت",
+        [OutgoingLoadUnfinalizedReason.PriceMissing] = "بدون قیمت",
+        [OutgoingLoadUnfinalizedReason.LossAndPriceMissing] = "بدون افت و قیمت",
+    };
+
+    [Parameter]
+    public OutgoingLoadUnfinalizedReason Reason { get; set; }
+
+    private string Text => Texts[Reason];
+}

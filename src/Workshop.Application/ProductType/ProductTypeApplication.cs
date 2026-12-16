@@ -110,5 +110,13 @@ namespace Workshop.Application
             return _productTypeRepository.GetActiveProductTypes();
         }
         #endregion
+
+        #region get product types
+        // Every product type, also the inactive ones, for filters on lists that hold their old sales.
+        public List<ProductTypeViewModel> GetProductTypes()
+        {
+            return _productTypeRepository.GetProductTypes();
+        }
+        #endregion
     }
 }

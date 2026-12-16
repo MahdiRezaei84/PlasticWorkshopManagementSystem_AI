@@ -10,5 +10,6 @@ namespace Workshop.Domain.OutgoingLoadAgg
         PagedResult<OutgoingLoadViewModel> Search(OutgoingLoadSearchModel searchModel);
         OutgoingLoad GetWithWorkerActivity(long id);
         OutgoingLoad GetDeleted(long id);
+        OutgoingLoadSummaryViewModel GetSummary(DateTime today, DateTime monthStart);
     }
 }

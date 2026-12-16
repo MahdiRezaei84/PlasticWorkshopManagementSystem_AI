@@ -293,6 +293,24 @@ namespace Workshop.Application.Tests.Person
         }
 
         [Fact]
+        public void GetBuyers_ReturnsActiveAndInactiveBuyersByName()
+        {
+            CreateAndGetId(new CreatePerson { FullName = "کارگر", IsWorker = true });
+            CreateAndGetId(new CreatePerson { FullName = "تأمین‌کننده", IsSupplier = true });
+            CreateAndGetId(new CreatePerson { FullName = "رضا", IsBuyer = true });
+            CreateAndGetId(new CreatePerson { FullName = "حسن", IsSupplier = true, IsBuyer = true });
+            _application.Deactivate(CreateAndGetId(new CreatePerson { FullName = "خریدار قدیمی", IsBuyer = true }));
+
+            var buyers = _application.GetBuyers();
+
+            Assert.Equal(3, buyers.Count);
+            Assert.Equal("حسن", buyers[0].FullName);
+            Assert.Equal("خریدار قدیمی", buyers[1].FullName);
+            Assert.False(buyers[1].IsActive);
+            Assert.Equal("رضا", buyers[2].FullName);
+        }
+
+        [Fact]
         public void Search_SortsByNameAndPages()
         {
             CreateAndGetId(new CreatePerson { FullName = "پ", IsSupplier = true });

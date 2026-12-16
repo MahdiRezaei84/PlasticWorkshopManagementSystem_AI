@@ -1,0 +1,40 @@
+@using Workshop.Application.Contracts.OutgoingLoad
+
+@* Summary cards of the sales list (PRD §11.4): today's sales, this month's total and the unfinalized sales.
+   The values come from OutgoingLoadApplication.GetSummary; nothing is calculated here.
+   The unfinalized card is amber and shows only those sales when clicked. *@
+<div class="ws-summary-cards">
+    <SummaryCard Icon="@Icons.Material.Rounded.Today" Label="فروش‌های امروز" Hint="@TodayHint">
+        <span>@PersianNumber.Format(Summary.TodayCount)</span>
+        <span class="outgoing-summary__unit">فروش</span>
+    </SummaryCard>
+    <SummaryCard Icon="@Icons.Material.Rounded.CalendarMonth" Label="جمع مبلغ این ماه" Hint="فقط فروش‌های نهایی‌شده">
+        <MoneyText Value="Summary.MonthTotalAmount" />
+    </SummaryCard>
+    <SummaryCard Icon="@Icons.Material.Rounded.PendingActions"
+                 Label="فروش‌های نهایی‌نشده"
+                 Hint="@UnfinalizedHint"
+                 IsWarning="Summary.UnfinalizedCount > 0"
+                 OnClick="OnShowUnfinalized"
+                 AriaLabel="نمایش فروش‌های نهایی‌نشده">
+        <span>@PersianNumber.Format(Summary.UnfinalizedCount)</span>
+        <span class="outgoing-summary__unit">فروش</span>
+    </SummaryCard>
+</div>
+
+@code {
+    private const string TodayHintFormat = "وزن خالص: {0} کیلو";
+    private const string UnfinalizedHintText = "افت یا قیمتشان هنوز معلوم نیست";
+    private const string NoUnfinalizedHintText = "همهٔ فروش‌ها نهایی شده‌اند";
+
+    [Parameter]
+    public OutgoingLoadSummaryViewModel Summary { get; set; }
+
+    [Parameter]
+    public EventCallback OnShowUnfinalized { get; set; }
+
+    private string TodayHint => string.Format(System.Globalization.CultureInfo.InvariantCulture, TodayHintFormat,
+        PersianNumber.Format(Summary.TodayNetWeight));
+
+    private string UnfinalizedHint => Summary.UnfinalizedCount > 0 ? UnfinalizedHintText : NoUnfinalizedHintText;
+}

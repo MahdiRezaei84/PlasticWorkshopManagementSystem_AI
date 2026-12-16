@@ -79,6 +79,22 @@ namespace Workshop.Infrastructure.Repository
         }
         #endregion
 
+        #region get product types
+        // For product type filters of lists: every type, also the inactive ones, by name.
+        public List<ProductTypeViewModel> GetProductTypes()
+        {
+            return _context.ProductTypes
+                .OrderBy(x => x.Name)
+                .Select(x => new ProductTypeViewModel
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    IsActive = x.IsActive,
+                })
+                .ToList();
+        }
+        #endregion
+
         #region sort
         // Without a chosen column: active types first, then by name. Id is the last key so paging is stable.
         private static IOrderedQueryable<ProductType> Sort(IQueryable<ProductType> query, ProductTypeSearchModel searchModel)

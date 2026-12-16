@@ -1,0 +1,45 @@
+/* Phone card of one sale. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+.outgoing-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ws-space);
+    min-width: 0;
+}
+
+.outgoing-card__top,
+.outgoing-card__bottom {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ws-space);
+}
+
+.outgoing-card__buyer {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.outgoing-card__bottom {
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.outgoing-card__product {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.outgoing-card__weight {
+    display: inline-flex;
+    align-items: baseline;
+    gap: calc(var(--ws-space) / 2);
+}
+
+.outgoing-card__status {
+    display: flex;
+}
+
+    .outgoing-card__status ::deep .mud-chip {
+        margin: 0;
+    }

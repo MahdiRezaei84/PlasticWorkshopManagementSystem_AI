@@ -1,0 +1,12 @@
+/* Loss kilograms, with the way they were set as a quiet second line. */
+.outgoing-loss {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: calc(var(--ws-space) / 4);
+}
+
+.outgoing-loss__mode {
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+}

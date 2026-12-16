@@ -11,5 +11,6 @@ namespace Workshop.Application.Contracts.OutgoingLoad
         EditOutgoingLoad GetDetails(long id);
         PagedResult<OutgoingLoadViewModel> Search(OutgoingLoadSearchModel searchModel);
         LoadCalculation Calculate(CreateOutgoingLoad command);
+        OutgoingLoadSummaryViewModel GetSummary(DateTime today);
     }
 }

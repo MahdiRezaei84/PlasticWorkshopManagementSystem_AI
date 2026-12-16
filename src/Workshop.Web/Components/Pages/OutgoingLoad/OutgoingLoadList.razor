@@ -1,0 +1,565 @@
+@page "/outgoing-loads"
+@using System.Globalization
+@using Workshop.Application.Contracts.OutgoingLoad
+@using Workshop.Application.Contracts.Person
+@using Workshop.Application.Contracts.ProductType
+@inject IOutgoingLoadApplication OutgoingLoadApplication
+@inject IPersonApplication PersonApplication
+@inject IProductTypeApplication ProductTypeApplication
+@inject IDialogService DialogService
+@inject NavigationManager Navigation
+@inject UiNotifier Notifier
+
+<PageTitle>فروش</PageTitle>
+
+@* Sales (PRD §8 Sale, §10 /outgoing-loads, §11.4).
+   Desktop: summary cards, then a table with server-side search, filters, sort and paging. Phones: cards with "Show more".
+   Unfinalized sales (loss or price not set) have an amber bar, a reason badge and "Set price".
+   Add and edit open the sale modal (?create=1 / ?edit={id}).
+   ?status=unfinalized (e.g. a link from a warning) opens the list filtered to the unfinalized sales. *@
+<PageHeader Title="فروش"
+            TotalCount="_totalCount"
+            AddText="افزودن فروش"
+            OnAdd="OpenCreate" />
+
+<OutgoingLoadSummaryCards Summary="_summary" OnShowUnfinalized="ShowUnfinalized" />
+
+<div class="ws-list-surface">
+    <ListToolbar SearchText="@_searchText"
+                 SearchTextChanged="OnSearchTextChanged"
+                 SearchPlaceholder="جستجوی خریدار یا توضیحات"
+                 ActiveFilterCount="_chips.Count"
+                 OnClearFilters="ClearFilters"
+                 SortOptions="SortOptions"
+                 SelectedSort="@_mobileSort"
+                 SelectedSortChanged="OnMobileSortChanged">
+        <Filters>
+            <MudSelect T="DateRangePreset?"
+                       Value="_period"
+                       ValueChanged="OnPeriodChanged"
+                       ToStringFunc="PeriodText"
+                       Label="بازهٔ زمانی"
+                       AdornmentIcon="@Icons.Material.Rounded.DateRange"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                @foreach (var period in PeriodTexts)
+                {
+                    <MudSelectItem T="DateRangePreset?" Value="period.Key">@period.Value</MudSelectItem>
+                }
+                <MudSelectItem T="DateRangePreset?" Value="null">@CustomRangeText</MudSelectItem>
+            </MudSelect>
+            @if (_period is null)
+            {
+                <PersianDatePicker Label="از تاریخ" Date="_fromDate" DateChanged="OnFromDateChanged" Clearable="true" Margin="Margin.Dense" />
+                <PersianDatePicker Label="تا تاریخ" Date="_toDate" DateChanged="OnToDateChanged" Clearable="true" Margin="Margin.Dense" />
+            }
+            <MudAutocomplete T="long?"
+                             Value="_buyerId"
+                             ValueChanged="OnBuyerChanged"
+                             SearchFunc="(text, token) => DropdownSearch.Search(_buyers, text, x => x.FullName, x => (long?)x.Id)"
+                             ToStringFunc="BuyerName"
+                             Label="خریدار"
+                             Placeholder="@AllText"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Strict="false"
+                             MaxItems="null"
+                             CoerceText="true"
+                             ResetValueOnEmptyText="true"
+                             Clearable="true">
+                <ItemTemplate Context="buyerId">@BuyerItemText(buyerId)</ItemTemplate>
+            </MudAutocomplete>
+            <MudAutocomplete T="long?"
+                             Value="_productTypeId"
+                             ValueChanged="OnProductTypeChanged"
+                             SearchFunc="(text, token) => DropdownSearch.Search(_productTypes, text, x => x.Name, x => (long?)x.Id)"
+                             ToStringFunc="ProductTypeName"
+                             Label="نوع محصول"
+                             Placeholder="@AllText"
+                             Variant="Variant.Outlined"
+                             Margin="Margin.Dense"
+                             Strict="false"
+                             MaxItems="null"
+                             CoerceText="true"
+                             ResetValueOnEmptyText="true"
+                             Clearable="true">
+                <ItemTemplate Context="productTypeId">@ProductTypeItemText(productTypeId)</ItemTemplate>
+            </MudAutocomplete>
+            <MudSelect T="bool?"
+                       Value="_isFinalized"
+                       ValueChanged="OnStatusChanged"
+                       ToStringFunc="StatusText"
+                       Label="وضعیت"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                <MudSelectItem T="bool?" Value="null">@AllText</MudSelectItem>
+                <MudSelectItem T="bool?" Value="true">@FinalizedText</MudSelectItem>
+                <MudSelectItem T="bool?" Value="false">@UnfinalizedText</MudSelectItem>
+            </MudSelect>
+        </Filters>
+    </ListToolbar>
+    <FilterChips Chips="_chips" OnRemove="RemoveChip" />
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown">
+        <MudDataGrid T="OutgoingLoadViewModel"
+                     @ref="_grid"
+                     ServerData="LoadGridData"
+                     SortMode="SortMode.Single"
+                     ShowColumnOptions="false"
+                     Class="ws-grid outgoing-grid"
+                     RowClassFunc="RowClass"
+                     Hover="true"
+                     Elevation="0">
+            <Columns>
+                <PropertyColumn Property="x => x.Date" Title="تاریخ" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit ws-tabular" />
+                <TemplateColumn Title="خریدار" Sortable="false" CellClass="ws-grid__primary">
+                    <CellTemplate>
+                        <span class="outgoing-grid__buyer">@context.Item.PersonName</span>
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="نوع محصول" Sortable="false">
+                    <CellTemplate>
+                        <span class="outgoing-grid__product">@context.Item.ProductTypeName</span>
+                    </CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="x => x.NetWeight" Title="وزن خالص" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                    <CellTemplate>
+                        <MoneyText Value="context.Item.NetWeight" Unit="@KilogramUnit" />
+                    </CellTemplate>
+                </PropertyColumn>
+                <TemplateColumn Title="افت" Sortable="false" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                    <CellTemplate>
+                        <OutgoingLoadLoss Item="context.Item" />
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="وزن قابل محاسبه" Sortable="false" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                    <CellTemplate>
+                        <MoneyText Value="context.Item.PayableWeight" Unit="@KilogramUnit" EmptyText="@EmptyValueText" />
+                    </CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="x => x.PricePerKg" Title="قیمت هر کیلو" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                    <CellTemplate>
+                        <MoneyText Value="context.Item.PricePerKg" EmptyText="@EmptyValueText" />
+                    </CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="x => x.TotalAmount" Title="مبلغ کل" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                    <CellTemplate>
+                        <MoneyText Value="context.Item.TotalAmount" EmptyText="@EmptyValueText" />
+                    </CellTemplate>
+                </PropertyColumn>
+                <TemplateColumn Title="وضعیت" Sortable="false" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit">
+                    <CellTemplate>
+                        <OutgoingLoadStatus Item="context.Item" />
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn Title="@ListDefaults.ActionsColumnTitle"
+                                Sortable="false"
+                                StickyRight="true"
+                                HeaderClass="@ListDefaults.ActionsColumnClass"
+                                CellClass="@ListDefaults.ActionsColumnClass">
+                    <CellTemplate>
+                        <OutgoingLoadRowActions Item="context.Item"
+                                                OnEdit="() => OpenEdit(context.Item)"
+                                                OnDelete="() => ConfirmDelete(context.Item)" />
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <LoadingContent>
+                <ListSkeleton />
+            </LoadingContent>
+            <NoRecordsContent>
+                <OutgoingLoadEmptyState IsFiltered="_chips.Count > 0" OnAdd="OpenCreate" OnClearFilters="ClearFilters" />
+            </NoRecordsContent>
+            <PagerContent>
+                <ListPager TItem="OutgoingLoadViewModel" />
+            </PagerContent>
+        </MudDataGrid>
+    </MudHidden>
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
+        <CardList TItem="OutgoingLoadViewModel"
+                  Items="_cards"
+                  IsLoading="_isLoadingCards"
+                  HasMore="_hasMoreCards"
+                  OnShowMore="ShowMoreCards">
+            <ItemTemplate>
+                <ListCard IsUnfinalized="!context.IsFinalized"
+                          OnClick="() => OpenEdit(context)">
+                    <ChildContent>
+                        <OutgoingLoadCard Item="context" />
+                    </ChildContent>
+                    <Actions>
+                        <OutgoingLoadRowActions Item="context"
+                                                InMenu="true"
+                                                OnEdit="() => OpenEdit(context)"
+                                                OnDelete="() => ConfirmDelete(context)" />
+                    </Actions>
+                </ListCard>
+            </ItemTemplate>
+            <EmptyContent>
+                <OutgoingLoadEmptyState IsFiltered="_chips.Count > 0" OnAdd="OpenCreate" OnClearFilters="ClearFilters" />
+            </EmptyContent>
+        </CardList>
+    </MudHidden>
+</div>
+
+<FloatingAddButton Label="افزودن فروش" OnClick="OpenCreate" />
+
+@code {
+    private const string StatusParameter = "status";
+    private const string UnfinalizedStatusValue = "unfinalized";
+    private const string SearchChipKey = "Search";
+    private const string PeriodChipKey = "Period";
+    private const string BuyerChipKey = "Buyer";
+    private const string ProductTypeChipKey = "ProductType";
+    private const string StatusChipKey = "Status";
+    private const string DefaultSort = "";
+    private const char SortSeparator = '-';
+    private const string DescendingSuffix = "desc";
+    private const string KilogramUnit = "کیلو";
+    private const string EmptyValueText = "—";
+    private const string CustomRangeText = "بازهٔ دلخواه";
+    private const string AllText = "همه";
+    private const string FinalizedText = "نهایی";
+    private const string UnfinalizedText = "نهایی‌نشده";
+    private const string InactiveSuffix = " (غیرفعال)";
+    private const string FromDateChipFormat = "از {0}";
+    private const string ToDateChipFormat = "تا {0}";
+    private const string DeleteTitle = "حذف فروش";
+    private const string DeleteMessageFormat = "فروش به «{0}» تاریخ {1} حذف شود؟ اگر دستمزد کارگر داشته باشد، آن هم حذف می‌شود. تا چند ثانیه بعد می‌توانید آن را برگردانید.";
+
+    private static readonly Dictionary<DateRangePreset?, string> PeriodTexts = new Dictionary<DateRangePreset?, string>
+    {
+        [DateRangePreset.All] = AllText,
+        [DateRangePreset.OneMonth] = "یک ماه اخیر",
+        [DateRangePreset.ThreeMonths] = "سه ماه اخیر",
+        [DateRangePreset.ThisYear] = "امسال",
+    };
+
+    private static readonly List<SortOption> SortOptions = new List<SortOption>
+    {
+        new SortOption(DefaultSort, "تاریخ (جدیدترین)"),
+        new SortOption(OutgoingLoadSearchModel.SortByDate, "تاریخ (قدیمی‌ترین)"),
+        new SortOption(OutgoingLoadSearchModel.SortByNetWeight + SortSeparator + DescendingSuffix, "وزن خالص (بیشترین)"),
+        new SortOption(OutgoingLoadSearchModel.SortByTotalAmount + SortSeparator + DescendingSuffix, "مبلغ کل (بیشترین)"),
+    };
+
+    [SupplyParameterFromQuery(Name = StatusParameter)]
+    public string StatusQuery { get; set; }
+
+    private MudDataGrid<OutgoingLoadViewModel> _grid;
+    private string _appliedStatusQuery;
+    private OutgoingLoadSummaryViewModel _summary = new OutgoingLoadSummaryViewModel();
+    private List<PersonViewModel> _buyers = new List<PersonViewModel>();
+    private List<ProductTypeViewModel> _productTypes = new List<ProductTypeViewModel>();
+
+    private string _searchText;
+    private DateRangePreset? _period = DateRangePreset.All;
+    private DateTime? _fromDate;
+    private DateTime? _toDate;
+    private long? _buyerId;
+    private long? _productTypeId;
+    private bool? _isFinalized;
+    private string _mobileSort = DefaultSort;
+    private List<FilterChip> _chips = new List<FilterChip>();
+    private int _totalCount;
+
+    private List<OutgoingLoadViewModel> _cards = new List<OutgoingLoadViewModel>();
+    private int _cardPage = PagingDefaults.FirstPage;
+    private bool _hasMoreCards;
+    private bool _isLoadingCards;
+
+    protected override void OnInitialized()
+    {
+        _buyers = PersonApplication.GetBuyers();
+        _productTypes = ProductTypeApplication.GetProductTypes();
+        LoadSummary();
+        LoadCards(PagingDefaults.FirstPage);
+    }
+
+    // ?status=unfinalized (a link from a warning) shows only the unfinalized sales, also when the page is already open.
+    protected override void OnParametersSet()
+    {
+        if (StatusQuery == _appliedStatusQuery)
+            return;
+
+        _appliedStatusQuery = StatusQuery;
+        if (StatusQuery != UnfinalizedStatusValue)
+            return;
+
+        SetOnlyUnfinalizedFilter();
+        if (_grid is null)
+            LoadCards(PagingDefaults.FirstPage);
+        else
+            _ = InvokeAsync(Reload);
+    }
+
+    #region load
+    // ServerData is one of the allowed async exceptions; inside it only the synchronous service is called.
+    private Task<GridData<OutgoingLoadViewModel>> LoadGridData(GridState<OutgoingLoadViewModel> state, CancellationToken cancellationToken)
+    {
+        var searchModel = CreateSearchModel();
+        searchModel.Page = GridDataHelper.GetPage(state);
+        searchModel.PageSize = state.PageSize;
+        searchModel.SortBy = GridDataHelper.GetSortBy(state);
+        searchModel.IsSortDescending = GridDataHelper.IsSortDescending(state);
+
+        var result = OutgoingLoadApplication.Search(searchModel);
+        _totalCount = result.TotalCount;
+        return Task.FromResult(GridDataHelper.ToGridData(result));
+    }
+
+    private void LoadCards(int page)
+    {
+        _isLoadingCards = true;
+        var searchModel = CreateSearchModel();
+        searchModel.Page = page;
+        searchModel.SortBy = _mobileSort.Split(SortSeparator)[0];
+        searchModel.IsSortDescending = _mobileSort.EndsWith(DescendingSuffix, StringComparison.Ordinal);
+
+        var result = OutgoingLoadApplication.Search(searchModel);
+        if (page == PagingDefaults.FirstPage)
+            _cards = result.Items;
+        else
+            _cards.AddRange(result.Items);
+
+        _cardPage = page;
+        _hasMoreCards = result.HasNextPage;
+        _totalCount = result.TotalCount;
+        _isLoadingCards = false;
+    }
+
+    private void ShowMoreCards() => LoadCards(_cardPage + 1);
+
+    private void LoadSummary() => _summary = OutgoingLoadApplication.GetSummary(DateTime.Now);
+
+    // A preset counts back from today; "custom" uses the two dates as they are.
+    private OutgoingLoadSearchModel CreateSearchModel()
+    {
+        return new OutgoingLoadSearchModel
+        {
+            Text = _searchText,
+            FromDate = _period is null ? _fromDate : DateRangePresets.GetFromDate(_period.Value, DateTime.Today),
+            ToDate = _period is null ? _toDate : null,
+            PersonId = _buyerId,
+            ProductTypeId = _productTypeId,
+            IsFinalized = _isFinalized,
+        };
+    }
+
+    // After a filter change, a save, a delete or a restore: the summary and the first page of both lists.
+    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    private async Task Reload()
+    {
+        LoadSummary();
+        LoadCards(PagingDefaults.FirstPage);
+        if (_grid is null)
+            return;
+
+        if (_grid.CurrentPage != 0)
+            _grid.NavigateTo(Page.First);
+
+        await _grid.ReloadServerData();
+    }
+    #endregion
+
+    #region filters
+    private Task OnSearchTextChanged(string text)
+    {
+        _searchText = text;
+        return FiltersChanged();
+    }
+
+    private Task OnPeriodChanged(DateRangePreset? period)
+    {
+        _period = period;
+        _fromDate = null;
+        _toDate = null;
+        return FiltersChanged();
+    }
+
+    private Task OnFromDateChanged(DateTime? date)
+    {
+        _fromDate = date;
+        return FiltersChanged();
+    }
+
+    private Task OnToDateChanged(DateTime? date)
+    {
+        _toDate = date;
+        return FiltersChanged();
+    }
+
+    private Task OnBuyerChanged(long? buyerId)
+    {
+        _buyerId = buyerId;
+        return FiltersChanged();
+    }
+
+    private Task OnProductTypeChanged(long? productTypeId)
+    {
+        _productTypeId = productTypeId;
+        return FiltersChanged();
+    }
+
+    private Task OnStatusChanged(bool? isFinalized)
+    {
+        _isFinalized = isFinalized;
+        return FiltersChanged();
+    }
+
+    // The amber summary card: all the unfinalized sales, whatever their date, buyer, product or notes.
+    private Task ShowUnfinalized()
+    {
+        SetOnlyUnfinalizedFilter();
+        return Reload();
+    }
+
+    private void SetOnlyUnfinalizedFilter()
+    {
+        _searchText = null;
+        ClearPeriod();
+        _buyerId = null;
+        _productTypeId = null;
+        _isFinalized = false;
+        UpdateChips();
+    }
+
+    private void OnMobileSortChanged(string sort)
+    {
+        _mobileSort = sort;
+        LoadCards(PagingDefaults.FirstPage);
+    }
+
+    private Task RemoveChip(FilterChip chip)
+    {
+        if (chip.Key == SearchChipKey)
+            _searchText = null;
+        else if (chip.Key == PeriodChipKey)
+            ClearPeriod();
+        else if (chip.Key == BuyerChipKey)
+            _buyerId = null;
+        else if (chip.Key == ProductTypeChipKey)
+            _productTypeId = null;
+        else
+            _isFinalized = null;
+
+        return FiltersChanged();
+    }
+
+    private Task ClearFilters()
+    {
+        _searchText = null;
+        ClearPeriod();
+        _buyerId = null;
+        _productTypeId = null;
+        _isFinalized = null;
+        return FiltersChanged();
+    }
+
+    private void ClearPeriod()
+    {
+        _period = DateRangePreset.All;
+        _fromDate = null;
+        _toDate = null;
+    }
+
+    private Task FiltersChanged()
+    {
+        UpdateChips();
+        return Reload();
+    }
+
+    private void UpdateChips()
+    {
+        _chips = new List<FilterChip>();
+        if (!string.IsNullOrWhiteSpace(_searchText))
+            _chips.Add(new FilterChip(SearchChipKey, "جستجو: " + _searchText));
+        if (PeriodChipText() is not null)
+            _chips.Add(new FilterChip(PeriodChipKey, "تاریخ: " + PeriodChipText()));
+        if (_buyerId.HasValue)
+            _chips.Add(new FilterChip(BuyerChipKey, "خریدار: " + BuyerName(_buyerId)));
+        if (_productTypeId.HasValue)
+            _chips.Add(new FilterChip(ProductTypeChipKey, "محصول: " + ProductTypeName(_productTypeId)));
+        if (_isFinalized.HasValue)
+            _chips.Add(new FilterChip(StatusChipKey, "وضعیت: " + StatusText(_isFinalized)));
+    }
+
+    // Empty when the dates do not filter anything ("All", or "custom" with no date chosen yet).
+    private string PeriodChipText()
+    {
+        if (_period is not null)
+            return _period == DateRangePreset.All ? null : PeriodTexts[_period];
+
+        var parts = new List<string>();
+        if (_fromDate.HasValue)
+            parts.Add(string.Format(CultureInfo.InvariantCulture, FromDateChipFormat, PersianDate.ToPersianString(_fromDate.Value)));
+        if (_toDate.HasValue)
+            parts.Add(string.Format(CultureInfo.InvariantCulture, ToDateChipFormat, PersianDate.ToPersianString(_toDate.Value)));
+
+        return parts.Count == 0 ? null : string.Join(" ", parts);
+    }
+    #endregion
+
+    #region actions
+    // The sale modal opens from ?create=1 / ?edit={id} (PRD §10).
+    private void OpenCreate() => Navigation.NavigateTo(NavigationMenu.Sales.CreateHref);
+
+    private void OpenEdit(OutgoingLoadViewModel item) => Navigation.NavigateTo(NavigationMenu.Sales.EditHref(item.Id));
+
+    // The confirmation is a MudDialog call, one of the allowed async exceptions.
+    private async Task ConfirmDelete(OutgoingLoadViewModel item)
+    {
+        var message = string.Format(CultureInfo.InvariantCulture, DeleteMessageFormat, item.PersonName, item.Date);
+        if (!await ConfirmDialog.ShowDelete(DialogService, DeleteTitle, message))
+            return;
+
+        Notifier.ShowDeleted(OutgoingLoadApplication.Delete(item.Id), () => Restore(item));
+        await Reload();
+    }
+
+    // Called from the "Restore" button of the delete Snackbar, outside the page's own events.
+    private void Restore(OutgoingLoadViewModel item)
+    {
+        Notifier.ShowResult(OutgoingLoadApplication.Restore(item.Id));
+        _ = InvokeAsync(Reload);
+    }
+    #endregion
+
+    #region display
+    private string RowClass(OutgoingLoadViewModel item, int index) => item.IsFinalized ? string.Empty : "ws-row--unfinalized";
+
+    private static string PeriodText(DateRangePreset? period) => period is null ? CustomRangeText : PeriodTexts[period];
+
+    private static string StatusText(bool? isFinalized)
+    {
+        if (!isFinalized.HasValue)
+            return AllText;
+
+        return isFinalized.Value ? FinalizedText : UnfinalizedText;
+    }
+
+    // No buyer chosen: the box stays empty and shows "All" as its placeholder.
+    private string BuyerName(long? id) => _buyers.FirstOrDefault(x => x.Id == id)?.FullName;
+
+    private string BuyerItemText(long? id)
+    {
+        var buyer = _buyers.FirstOrDefault(x => x.Id == id);
+        if (buyer is null)
+            return null;
+
+        return buyer.IsActive ? buyer.FullName : buyer.FullName + InactiveSuffix;
+    }
+
+    private string ProductTypeName(long? id) => _productTypes.FirstOrDefault(x => x.Id == id)?.Name;
+
+    private string ProductTypeItemText(long? id)
+    {
+        var productType = _productTypes.FirstOrDefault(x => x.Id == id);
+        if (productType is null)
+            return null;
+
+        return productType.IsActive ? productType.Name : productType.Name + InactiveSuffix;
+    }
+    #endregion
+}

@@ -1,0 +1,31 @@
+@using Workshop.Application.Contracts.OutgoingLoad
+
+@* Row actions of one sale (PRD §11.4): "Set price" (amber, unfinalized only), Details, Edit, Delete.
+   "Set price" opens the same edit modal, where the loss and the price are filled in.
+   An unfinalized row then has four actions, so RowActions keeps three visible and moves Details into the "⋮" menu.
+   On a phone card (InMenu) Details is left out: tapping the card opens it. *@
+@if (Item.IsFinalized)
+{
+    <RowActions InMenu="InMenu" OnDetails="OnDetails" OnEdit="OnEdit" OnDelete="OnDelete" />
+}
+else
+{
+    <RowActions InMenu="InMenu" OnSetPrice="OnEdit" OnDetails="OnDetails" OnEdit="OnEdit" OnDelete="OnDelete" />
+}
+
+@code {
+    [Parameter]
+    public OutgoingLoadViewModel Item { get; set; }
+
+    [Parameter]
+    public bool InMenu { get; set; }
+
+    [Parameter]
+    public EventCallback OnDetails { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+}

@@ -147,5 +147,13 @@ namespace Workshop.Application
             return _personRepository.GetSuppliers();
         }
         #endregion
+
+        #region get buyers
+        // Every buyer, also the inactive ones, for filters on lists that hold their old sales.
+        public List<PersonViewModel> GetBuyers()
+        {
+            return _personRepository.GetBuyers();
+        }
+        #endregion
     }
 }
