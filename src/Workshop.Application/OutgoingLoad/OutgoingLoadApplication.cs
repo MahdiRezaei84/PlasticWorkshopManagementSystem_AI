@@ -1,0 +1,188 @@
+using _0_Framework.Application;
+using Workshop.Application.Contracts.OutgoingLoad;
+using Workshop.Domain.OutgoingLoadAgg;
+using Workshop.Domain.PersonAgg;
+using Workshop.Domain.ProductTypeAgg;
+
+namespace Workshop.Application
+{
+    public class OutgoingLoadApplication : IOutgoingLoadApplication
+    {
+        #region constructor
+        private readonly IOutgoingLoadRepository _outgoingLoadRepository;
+        private readonly IPersonRepository _personRepository;
+        private readonly IProductTypeRepository _productTypeRepository;
+
+        public OutgoingLoadApplication(IOutgoingLoadRepository outgoingLoadRepository, IPersonRepository personRepository,
+            IProductTypeRepository productTypeRepository)
+        {
+            _outgoingLoadRepository = outgoingLoadRepository;
+            _personRepository = personRepository;
+            _productTypeRepository = productTypeRepository;
+        }
+        #endregion
+
+        #region create
+        public OperationResult Create(CreateOutgoingLoad command)
+        {
+            var operation = Validate(command, null);
+            if (operation.FieldErrors.Count > 0)
+                return operation.Failed(OutgoingLoadMessages.CreateFormHasErrors);
+
+            var calculation = Calculate(command);
+            var sale = new OutgoingLoad(command.Date.Value.Date, command.PersonId, command.ProductTypeId,
+                ScaleWeight(command, command.GrossWeight), ScaleWeight(command, command.TareWeight),
+                calculation.NetWeight.Value, command.LossMode, LossValueToSave(command), calculation.WasteWeight,
+                calculation.PayableWeight, PriceToSave(command), calculation.TotalAmount, IsTotalAmountManual(command, calculation),
+                NormalizeDescription(command.Description));
+            _outgoingLoadRepository.Create(sale);
+            _outgoingLoadRepository.SaveChanges();
+
+            return operation.Succeeded(OutgoingLoadMessages.CreateSucceeded);
+        }
+        #endregion
+
+        #region edit
+        // Setting the price or the loss later (single finalization) is an ordinary edit: everything is calculated again.
+        public OperationResult Edit(EditOutgoingLoad command)
+        {
+            var operation = new OperationResult();
+            var sale = _outgoingLoadRepository.GetById(command.Id);
+            if (sale == null)
+                return operation.Failed(OutgoingLoadMessages.EditNotFound);
+
+            operation = Validate(command, sale);
+            if (operation.FieldErrors.Count > 0)
+                return operation.Failed(OutgoingLoadMessages.EditFormHasErrors);
+
+            var calculation = Calculate(command);
+            sale.Edit(command.Date.Value.Date, command.PersonId, command.ProductTypeId,
+                ScaleWeight(command, command.GrossWeight), ScaleWeight(command, command.TareWeight),
+                calculation.NetWeight.Value, command.LossMode, LossValueToSave(command), calculation.WasteWeight,
+                calculation.PayableWeight, PriceToSave(command), calculation.TotalAmount, IsTotalAmountManual(command, calculation),
+                NormalizeDescription(command.Description));
+            _outgoingLoadRepository.SaveChanges();
+
+            return operation.Succeeded(OutgoingLoadMessages.EditSucceeded);
+        }
+        #endregion
+
+        #region validate
+        // Loads the chosen buyer and product type, then lets the validator check the sale.
+        private OperationResult Validate(CreateOutgoingLoad command, OutgoingLoad currentSale)
+        {
+            var buyer = _personRepository.GetById(command.PersonId);
+            var productType = _productTypeRepository.GetById(command.ProductTypeId);
+            return OutgoingLoadValidator.Validate(command, buyer, productType, currentSale);
+        }
+        #endregion
+
+        #region calculate
+        // Net, loss, payable weight and total amount, used both for saving and for the live calculation in the form
+        // (never taken from the form as is). The loss is calculated exactly like the waste of an incoming load
+        // (LoadCalculator's WasteWeight is the loss weight here). A manually corrected total replaces the calculated one,
+        // but only on a final sale.
+        public LoadCalculation Calculate(CreateOutgoingLoad command)
+        {
+            var calculation = LoadCalculator.Calculate(command.GrossWeight, command.TareWeight, command.NetWeight,
+                command.LossMode, command.LossValue, command.PricePerKg);
+
+            if (IsTotalAmountManual(command, calculation) && command.TotalAmount.HasValue)
+                calculation.TotalAmount = MoneyRounding.Round(command.TotalAmount.Value);
+
+            return calculation;
+        }
+        #endregion
+
+        #region values to save
+        // Gross and tare are kept only when both are entered (the net weight then comes from them).
+        private static int? ScaleWeight(CreateOutgoingLoad command, int? weight)
+        {
+            if (!command.GrossWeight.HasValue || !command.TareWeight.HasValue)
+                return null;
+
+            return weight;
+        }
+
+        // None and "not determined" need no value. Manual kilograms are whole numbers, so they are rounded.
+        private static decimal? LossValueToSave(CreateOutgoingLoad command)
+        {
+            if (!command.LossMode.HasValue || command.LossMode.Value == WasteMode.None)
+                return null;
+
+            if (command.LossMode.Value == WasteMode.Manual)
+                return MoneyRounding.Round(command.LossValue.Value);
+
+            return command.LossValue;
+        }
+
+        // Prices are whole Toman amounts (decimal(18,0)); a typed fraction is rounded, never cut off.
+        private static decimal? PriceToSave(CreateOutgoingLoad command)
+        {
+            if (!command.PricePerKg.HasValue)
+                return null;
+
+            return MoneyRounding.Round(command.PricePerKg.Value);
+        }
+
+        // A total can only be corrected by hand when there is a calculated total, that is when the sale is final.
+        private static bool IsTotalAmountManual(CreateOutgoingLoad command, LoadCalculation calculation)
+        {
+            return command.IsTotalAmountManual && calculation.TotalAmount.HasValue;
+        }
+
+        // An empty description is saved as null.
+        private static string NormalizeDescription(string description)
+        {
+            var normalized = TextNormalizer.Normalize(description);
+            return string.IsNullOrEmpty(normalized) ? null : normalized;
+        }
+        #endregion
+
+        #region delete
+        // Soft delete: the row stays in the database with IsDeleted = true and takes part in no calculation.
+        public OperationResult Delete(long id)
+        {
+            var operation = new OperationResult();
+            var sale = _outgoingLoadRepository.GetById(id);
+            if (sale == null)
+                return operation.Failed(OutgoingLoadMessages.DeleteNotFound);
+
+            sale.Delete();
+            _outgoingLoadRepository.SaveChanges();
+
+            return operation.Succeeded(OutgoingLoadMessages.DeleteSucceeded);
+        }
+        #endregion
+
+        #region restore
+        public OperationResult Restore(long id)
+        {
+            var operation = new OperationResult();
+            var sale = _outgoingLoadRepository.GetDeleted(id);
+            if (sale == null)
+                return operation.Failed(OutgoingLoadMessages.RestoreNotFound);
+
+            sale.Restore();
+            _outgoingLoadRepository.SaveChanges();
+
+            return operation.Succeeded(OutgoingLoadMessages.RestoreSucceeded);
+        }
+        #endregion
+
+        #region get details
+        public EditOutgoingLoad GetDetails(long id)
+        {
+            return _outgoingLoadRepository.GetDetails(id);
+        }
+        #endregion
+
+        #region search
+        public PagedResult<OutgoingLoadViewModel> Search(OutgoingLoadSearchModel searchModel)
+        {
+            searchModel.Text = TextNormalizer.Normalize(searchModel.Text);
+            return _outgoingLoadRepository.Search(searchModel);
+        }
+        #endregion
+    }
+}

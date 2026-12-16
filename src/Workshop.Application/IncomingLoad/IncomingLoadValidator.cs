@@ -22,7 +22,7 @@ namespace Workshop.Application
                 operation.AddFieldError(nameof(CreateIncomingLoad.Date), IncomingLoadMessages.DateRequired);
 
             ValidateSupplier(operation, command, supplier, currentLoad);
-            ValidateWeights(operation, command);
+            ValidateWeights(operation, command.GrossWeight, command.TareWeight, command.NetWeight);
             ValidateWaste(operation, command);
 
             if (command.PricePerKg.HasValue && MoneyRounding.Round(command.PricePerKg.Value) < 0)
@@ -52,32 +52,33 @@ namespace Workshop.Application
         #region weights
         // Truck scale: gross and tare go together, both positive, tare less than gross (so the net weight is positive).
         // Without them the net weight is typed in and must be positive.
-        private static void ValidateWeights(OperationResult operation, CreateIncomingLoad command)
+        // Also used by OutgoingLoadValidator (a sale has the same weights), so it takes the plain values.
+        public static void ValidateWeights(OperationResult operation, int? grossWeight, int? tareWeight, int? netWeight)
         {
-            if (!command.GrossWeight.HasValue && !command.TareWeight.HasValue)
+            if (!grossWeight.HasValue && !tareWeight.HasValue)
             {
-                ValidateNetWeight(operation, command);
+                ValidateNetWeight(operation, netWeight);
                 return;
             }
 
-            if (!command.GrossWeight.HasValue)
+            if (!grossWeight.HasValue)
                 operation.AddFieldError(nameof(CreateIncomingLoad.GrossWeight), IncomingLoadMessages.GrossWeightRequired);
-            else if (command.GrossWeight.Value <= 0)
+            else if (grossWeight.Value <= 0)
                 operation.AddFieldError(nameof(CreateIncomingLoad.GrossWeight), IncomingLoadMessages.GrossWeightMustBePositive);
 
-            if (!command.TareWeight.HasValue)
+            if (!tareWeight.HasValue)
                 operation.AddFieldError(nameof(CreateIncomingLoad.TareWeight), IncomingLoadMessages.TareWeightRequired);
-            else if (command.TareWeight.Value <= 0)
+            else if (tareWeight.Value <= 0)
                 operation.AddFieldError(nameof(CreateIncomingLoad.TareWeight), IncomingLoadMessages.TareWeightMustBePositive);
-            else if (command.GrossWeight.HasValue && command.TareWeight.Value >= command.GrossWeight.Value)
+            else if (grossWeight.HasValue && tareWeight.Value >= grossWeight.Value)
                 operation.AddFieldError(nameof(CreateIncomingLoad.TareWeight), IncomingLoadMessages.TareMustBeLessThanGross);
         }
 
-        private static void ValidateNetWeight(OperationResult operation, CreateIncomingLoad command)
+        private static void ValidateNetWeight(OperationResult operation, int? netWeight)
         {
-            if (!command.NetWeight.HasValue)
+            if (!netWeight.HasValue)
                 operation.AddFieldError(nameof(CreateIncomingLoad.NetWeight), IncomingLoadMessages.NetWeightRequired);
-            else if (command.NetWeight.Value <= 0)
+            else if (netWeight.Value <= 0)
                 operation.AddFieldError(nameof(CreateIncomingLoad.NetWeight), IncomingLoadMessages.NetWeightMustBePositive);
         }
         #endregion

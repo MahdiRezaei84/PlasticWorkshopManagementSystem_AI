@@ -7,6 +7,7 @@ using Workshop.Domain.ActivityTypeAgg;
 using Workshop.Domain.AdvanceTypeAgg;
 using Workshop.Domain.ExpenseTypeAgg;
 using Workshop.Domain.IncomingLoadAgg;
+using Workshop.Domain.OutgoingLoadAgg;
 using Workshop.Domain.PersonAgg;
 using Workshop.Domain.ProductTypeAgg;
 using Workshop.Domain.WorkerActivityAgg;
@@ -28,6 +29,7 @@ namespace Workshop.Infrastructure
         public DbSet<WorkerActivity> WorkerActivities { get; set; }
         public DbSet<WorkerAdvance> WorkerAdvances { get; set; }
         public DbSet<IncomingLoad> IncomingLoads { get; set; }
+        public DbSet<OutgoingLoad> OutgoingLoads { get; set; }
         #endregion
 
         private readonly ICurrentUserService _currentUserService;

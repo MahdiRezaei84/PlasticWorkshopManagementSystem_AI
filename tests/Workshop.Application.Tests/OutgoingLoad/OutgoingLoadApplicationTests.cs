@@ -1,0 +1,498 @@
+using _0_Framework.Application;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Workshop.Application.Contracts.OutgoingLoad;
+using Workshop.Infrastructure;
+using Workshop.Infrastructure.Repository;
+
+namespace Workshop.Application.Tests.OutgoingLoad
+{
+    // Runs OutgoingLoadApplication with the real repositories on an in-memory SQLite database,
+    // so the loss and amount calculation, validation, soft delete and the search are tested together.
+    public sealed class OutgoingLoadApplicationTests : IDisposable
+    {
+        private static readonly DateTime Today = new DateTime(2026, 12, 16);
+
+        private readonly SqliteConnection _connection;
+        private readonly WorkshopContext _context;
+        private readonly OutgoingLoadApplication _application;
+
+        private readonly long _buyerId;
+        private readonly long _otherBuyerId;
+        private readonly long _supplierId;
+        private readonly long _inactiveBuyerId;
+        private readonly long _crystalId;
+        private readonly long _ampakId;
+        private readonly long _inactiveProductTypeId;
+
+        public OutgoingLoadApplicationTests()
+        {
+            _connection = new SqliteConnection("DataSource=:memory:");
+            _connection.Open();
+
+            var options = new DbContextOptionsBuilder<WorkshopContext>().UseSqlite(_connection).Options;
+            _context = new WorkshopContext(options, new FakeCurrentUserService());
+            _context.Database.EnsureCreated();
+
+            _application = new OutgoingLoadApplication(new OutgoingLoadRepository(_context), new PersonRepository(_context),
+                new ProductTypeRepository(_context));
+
+            _buyerId = AddPerson("حسن خریدار", isBuyer: true, isActive: true);
+            _otherBuyerId = AddPerson("رضا خریدار", isBuyer: true, isActive: true);
+            _supplierId = AddPerson("علی تأمین‌کننده", isBuyer: false, isActive: true);
+            _inactiveBuyerId = AddPerson("خریدار قدیمی", isBuyer: true, isActive: false);
+            _crystalId = AddProductType("کریستال", isActive: true);
+            _ampakId = AddProductType("آمپک", isActive: true);
+            _inactiveProductTypeId = AddProductType("محصول قدیمی", isActive: false);
+        }
+
+        public void Dispose()
+        {
+            _context.Dispose();
+            _connection.Dispose();
+        }
+
+        #region calculation
+        [Fact]
+        public void Create_FromTruckScaleWithPercentLoss_SavesCalculatedWeightsAndTotal()
+        {
+            var command = Sale(null, WasteMode.Percent, 5m, 30_000m);
+            command.GrossWeight = 12_695;
+            command.TareWeight = 12_000;
+
+            var result = _application.Create(command);
+
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(OutgoingLoadMessages.CreateSucceeded, result.Message);
+            var saved = SingleItem();
+            Assert.Equal(12_695, saved.GrossWeight);
+            Assert.Equal(695, saved.NetWeight);
+            Assert.Equal(35, saved.LossWeight);
+            Assert.Equal(660, saved.PayableWeight);
+            Assert.Equal(19_800_000m, saved.TotalAmount);
+            Assert.True(saved.IsFinalized);
+            Assert.Null(saved.UnfinalizedReason);
+            Assert.Equal("کریستال", saved.ProductTypeName);
+            Assert.Equal("حسن خریدار", saved.PersonName);
+            Assert.Equal("test", saved.CreatedBy);
+        }
+
+        [Fact]
+        public void Create_AmountsSentByTheFormAreIgnored()
+        {
+            var command = Sale(1_000, WasteMode.None, null, 10_000m);
+            command.TotalAmount = 1;
+
+            _application.Create(command);
+
+            var saved = SingleItem();
+            Assert.Equal(10_000_000m, saved.TotalAmount);
+            Assert.False(saved.IsTotalAmountManual);
+        }
+
+        [Fact]
+        public void Create_ManualLossFraction_IsSavedAsWholeKilograms()
+        {
+            _application.Create(Sale(1_000, WasteMode.Manual, 12.5m, 1_000m));
+
+            var saved = SingleItem();
+            Assert.Equal(13m, saved.LossValue);
+            Assert.Equal(13, saved.LossWeight);
+            Assert.Equal(987, saved.PayableWeight);
+        }
+
+        [Fact]
+        public void Create_ManualTotal_ReplacesTheCalculatedOneOnlyOnAFinalSale()
+        {
+            var final = Sale(1_000, WasteMode.None, 10_000m);
+            final.IsTotalAmountManual = true;
+            final.TotalAmount = 9_999_999.6m;
+            var unfinalized = Sale(1_000, null, 10_000m);
+            unfinalized.IsTotalAmountManual = true;
+            unfinalized.TotalAmount = 5m;
+
+            _application.Create(final);
+            _application.Create(unfinalized);
+
+            var finalSaved = Assert.Single(_application.Search(new OutgoingLoadSearchModel { IsFinalized = true }).Items);
+            var unfinalizedSaved = Assert.Single(_application.Search(new OutgoingLoadSearchModel { IsFinalized = false }).Items);
+            Assert.Equal(10_000_000m, finalSaved.TotalAmount);
+            Assert.True(finalSaved.IsTotalAmountManual);
+            Assert.Null(unfinalizedSaved.TotalAmount);
+            Assert.False(unfinalizedSaved.IsTotalAmountManual);
+        }
+
+        [Fact]
+        public void Calculate_GivesTheLiveValuesOfTheForm()
+        {
+            var calculation = _application.Calculate(Sale(695, WasteMode.Percent, 5m, 1_000m));
+
+            Assert.Equal(695, calculation.NetWeight);
+            Assert.Equal(35, calculation.WasteWeight);
+            Assert.Equal(660, calculation.PayableWeight);
+            Assert.Equal(660_000m, calculation.TotalAmount);
+        }
+        #endregion
+
+        #region finalized
+        [Theory]
+        [InlineData(null, null, OutgoingLoadUnfinalizedReason.LossAndPriceMissing)]
+        [InlineData(null, 20_000, OutgoingLoadUnfinalizedReason.LossMissing)]
+        [InlineData(WasteMode.None, null, OutgoingLoadUnfinalizedReason.PriceMissing)]
+        public void Create_LossOrPriceNotDetermined_IsUnfinalizedWithoutTotal(WasteMode? lossMode, int? price,
+            OutgoingLoadUnfinalizedReason reason)
+        {
+            var result = _application.Create(Sale(800, lossMode, null, price));
+
+            Assert.True(result.IsSucceeded);
+            var saved = SingleItem();
+            Assert.False(saved.IsFinalized);
+            Assert.Equal(reason, saved.UnfinalizedReason);
+            Assert.Null(saved.TotalAmount);
+            Assert.Equal(800, saved.NetWeight);
+        }
+
+        [Fact]
+        public void Create_NoLossIsDifferentFromNotDetermined()
+        {
+            _application.Create(Sale(800, WasteMode.None, null, 10_000m));
+            _application.Create(Sale(800, null, null, 10_000m));
+
+            var finalized = Assert.Single(_application.Search(new OutgoingLoadSearchModel { IsFinalized = true }).Items);
+            var unfinalized = Assert.Single(_application.Search(new OutgoingLoadSearchModel { IsFinalized = false }).Items);
+            Assert.Equal(0, finalized.LossWeight);
+            Assert.Equal(8_000_000m, finalized.TotalAmount);
+            Assert.Null(unfinalized.LossWeight);
+            Assert.Equal(OutgoingLoadUnfinalizedReason.LossMissing, unfinalized.UnfinalizedReason);
+        }
+
+        [Fact]
+        public void Edit_SettingThePriceLater_FinalizesTheSale()
+        {
+            _application.Create(Sale(1_000, WasteMode.Percent, 2m, null));
+            var details = _application.GetDetails(SingleItem().Id);
+            details.PricePerKg = 15_000m;
+
+            var result = _application.Edit(details);
+
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(OutgoingLoadMessages.EditSucceeded, result.Message);
+            var saved = SingleItem();
+            Assert.True(saved.IsFinalized);
+            Assert.Equal(980, saved.PayableWeight);
+            Assert.Equal(14_700_000m, saved.TotalAmount);
+            Assert.Equal("test", saved.UpdatedBy);
+        }
+
+        [Fact]
+        public void Edit_UnknownSale_Fails()
+        {
+            var command = new EditOutgoingLoad { Id = 9_999 };
+
+            var result = _application.Edit(command);
+
+            Assert.False(result.IsSucceeded);
+            Assert.Equal(OutgoingLoadMessages.EditNotFound, result.Message);
+        }
+        #endregion
+
+        #region delete and restore
+        [Fact]
+        public void Delete_HidesTheSale_AndRestoreBringsItBack()
+        {
+            _application.Create(Sale(500, WasteMode.None, null, 1_000m));
+            var id = SingleItem().Id;
+
+            var deleted = _application.Delete(id);
+
+            Assert.True(deleted.IsSucceeded);
+            Assert.Equal(OutgoingLoadMessages.DeleteSucceeded, deleted.Message);
+            Assert.Empty(_application.Search(new OutgoingLoadSearchModel()).Items);
+            Assert.Null(_application.GetDetails(id));
+            var inBin = Assert.Single(_application.Search(new OutgoingLoadSearchModel { IsDeleted = true }).Items);
+            Assert.True(inBin.IsDeleted);
+            Assert.Equal("test", inBin.DeletedBy);
+
+            var restored = _application.Restore(id);
+
+            Assert.True(restored.IsSucceeded);
+            Assert.Equal(OutgoingLoadMessages.RestoreSucceeded, restored.Message);
+            var item = SingleItem();
+            Assert.False(item.IsDeleted);
+            Assert.Null(item.DeletedBy);
+        }
+
+        [Fact]
+        public void DeleteAndRestore_UnknownSale_Fail()
+        {
+            _application.Create(Sale(500, null, null, null));
+            var id = SingleItem().Id;
+
+            Assert.Equal(OutgoingLoadMessages.DeleteNotFound, _application.Delete(9_999).Message);
+            Assert.Equal(OutgoingLoadMessages.RestoreNotFound, _application.Restore(id).Message);
+        }
+        #endregion
+
+        #region search
+        [Fact]
+        public void Search_FiltersByBuyerProductTypeDateAndText()
+        {
+            _application.Create(Sale(100, null, null, null, Today.AddDays(-10)));
+            _application.Create(Sale(200, null, null, null, Today));
+            var other = Sale(300, null, null, null, Today);
+            other.PersonId = _otherBuyerId;
+            other.ProductTypeId = _ampakId;
+            _application.Create(other);
+
+            var byBuyer = _application.Search(new OutgoingLoadSearchModel { PersonId = _otherBuyerId });
+            var byProductType = _application.Search(new OutgoingLoadSearchModel { ProductTypeId = _ampakId });
+            var byDate = _application.Search(new OutgoingLoadSearchModel { FromDate = Today, ToDate = Today });
+            var byName = _application.Search(new OutgoingLoadSearchModel { Text = "رضا" });
+
+            Assert.Equal(300, Assert.Single(byBuyer.Items).NetWeight);
+            Assert.Equal("آمپک", Assert.Single(byProductType.Items).ProductTypeName);
+            Assert.Equal("300,200", string.Join(",", byDate.Items.Select(x => x.NetWeight)));
+            Assert.Equal("رضا خریدار", Assert.Single(byName.Items).PersonName);
+        }
+
+        [Fact]
+        public void Search_SortsAndPagesInTheDatabase()
+        {
+            _application.Create(Sale(300, null, null, null, Today.AddDays(-2)));
+            _application.Create(Sale(100, null, null, null, Today));
+            _application.Create(Sale(200, null, null, null, Today.AddDays(-1)));
+
+            var newestFirst = _application.Search(new OutgoingLoadSearchModel());
+            var byNetWeight = _application.Search(new OutgoingLoadSearchModel
+            {
+                SortBy = OutgoingLoadSearchModel.SortByNetWeight,
+                PageSize = 2,
+                Page = 2,
+            });
+
+            Assert.Equal("100,200,300", string.Join(",", newestFirst.Items.Select(x => x.NetWeight)));
+            Assert.Equal(3, byNetWeight.TotalCount);
+            Assert.Equal(300, Assert.Single(byNetWeight.Items).NetWeight);
+        }
+        #endregion
+
+        #region normalization
+        [Fact]
+        public void Create_DescriptionIsNormalized_AndSearchTextToo()
+        {
+            var command = Sale(500, null, null, null);
+            command.Description = "  فروش كيسه‌اي  ";
+            _application.Create(command);
+
+            var saved = SingleItem();
+            Assert.Equal("فروش کیسه‌ای", saved.Description);
+            Assert.Single(_application.Search(new OutgoingLoadSearchModel { Text = "كيسه" }).Items);
+        }
+        #endregion
+
+        #region validation
+        [Fact]
+        public void Create_WithoutDateBuyerAndProductType_FailsWithFieldErrors()
+        {
+            var command = Sale(500, null, null, null);
+            command.Date = null;
+            command.PersonId = 0;
+            command.ProductTypeId = 0;
+
+            var result = _application.Create(command);
+
+            Assert.False(result.IsSucceeded);
+            Assert.Equal(OutgoingLoadMessages.CreateFormHasErrors, result.Message);
+            Assert.Equal(OutgoingLoadMessages.DateRequired, result.FieldErrors[nameof(CreateOutgoingLoad.Date)]);
+            Assert.Equal(OutgoingLoadMessages.BuyerRequired, result.FieldErrors[nameof(CreateOutgoingLoad.PersonId)]);
+            Assert.Equal(OutgoingLoadMessages.ProductTypeRequired, result.FieldErrors[nameof(CreateOutgoingLoad.ProductTypeId)]);
+            Assert.Empty(_application.Search(new OutgoingLoadSearchModel()).Items);
+        }
+
+        [Fact]
+        public void Create_PersonWithoutBuyerRoleOrInactive_IsRefused()
+        {
+            foreach (var personId in new[] { _supplierId, _inactiveBuyerId, 9_999L })
+            {
+                var command = Sale(500, null, null, null);
+                command.PersonId = personId;
+
+                var result = _application.Create(command);
+
+                Assert.Equal(OutgoingLoadMessages.BuyerNotAvailable, result.FieldErrors[nameof(CreateOutgoingLoad.PersonId)]);
+            }
+        }
+
+        [Fact]
+        public void Create_InactiveOrUnknownProductType_IsRefused()
+        {
+            foreach (var productTypeId in new[] { _inactiveProductTypeId, 9_999L })
+            {
+                var command = Sale(500, null, null, null);
+                command.ProductTypeId = productTypeId;
+
+                var result = _application.Create(command);
+
+                Assert.Equal(OutgoingLoadMessages.ProductTypeNotAvailable,
+                    result.FieldErrors[nameof(CreateOutgoingLoad.ProductTypeId)]);
+            }
+        }
+
+        [Fact]
+        public void Edit_BuyerAndProductTypeDeactivatedSince_MayStayOnTheSale()
+        {
+            _application.Create(Sale(500, null, null, null));
+            _context.Persons.Single(x => x.Id == _buyerId).Deactivate();
+            _context.ProductTypes.Single(x => x.Id == _crystalId).Deactivate();
+            _context.SaveChanges();
+            var details = _application.GetDetails(SingleItem().Id);
+            details.NetWeight = 600;
+
+            var result = _application.Edit(details);
+
+            Assert.True(result.IsSucceeded);
+            Assert.Equal(600, SingleItem().NetWeight);
+        }
+
+        [Fact]
+        public void Create_TareNotLessThanGross_IsRefused()
+        {
+            var command = Sale(null, null, null, null);
+            command.GrossWeight = 5_000;
+            command.TareWeight = 5_000;
+
+            var result = _application.Create(command);
+
+            Assert.Equal(IncomingLoadMessages.TareMustBeLessThanGross, result.FieldErrors[nameof(CreateOutgoingLoad.TareWeight)]);
+        }
+
+        [Theory]
+        [InlineData(null, IncomingLoadMessages.NetWeightRequired)]
+        [InlineData(0, IncomingLoadMessages.NetWeightMustBePositive)]
+        public void Create_NetWeightTypedIn_MustBePositive(int? netWeight, string message)
+        {
+            var result = _application.Create(Sale(netWeight, null, null, null));
+
+            Assert.Equal(message, result.FieldErrors[nameof(CreateOutgoingLoad.NetWeight)]);
+        }
+
+        [Theory]
+        [InlineData(WasteMode.Manual, null, OutgoingLoadMessages.LossKilogramsRequired)]
+        [InlineData(WasteMode.Manual, "-1", OutgoingLoadMessages.LossKilogramsOutOfRange)]
+        [InlineData(WasteMode.Manual, "501", OutgoingLoadMessages.LossKilogramsOutOfRange)]
+        [InlineData(WasteMode.Percent, null, OutgoingLoadMessages.LossPercentRequired)]
+        [InlineData(WasteMode.Percent, "100.01", OutgoingLoadMessages.LossPercentOutOfRange)]
+        [InlineData(WasteMode.Percent, "4.555", OutgoingLoadMessages.LossPercentTooManyDecimals)]
+        public void Create_InvalidLoss_IsRefused(WasteMode lossMode, string lossValue, string message)
+        {
+            var result = _application.Create(Sale(500, lossMode, ParseOrNull(lossValue), null));
+
+            Assert.Equal(message, result.FieldErrors[nameof(CreateOutgoingLoad.LossValue)]);
+        }
+
+        [Theory]
+        [InlineData(WasteMode.Manual, "500")]
+        [InlineData(WasteMode.Percent, "100")]
+        [InlineData(WasteMode.Percent, "4.5")]
+        public void Create_LossAtTheLimits_IsAccepted(WasteMode lossMode, string lossValue)
+        {
+            var result = _application.Create(Sale(500, lossMode, ParseOrNull(lossValue), null));
+
+            Assert.True(result.IsSucceeded);
+        }
+
+        [Fact]
+        public void Create_NegativePriceOrManualTotal_IsRefused()
+        {
+            var command = Sale(500, WasteMode.None, null, -1m);
+            var manual = Sale(500, WasteMode.None, null, 1_000m);
+            manual.IsTotalAmountManual = true;
+
+            var result = _application.Create(command);
+            var manualResult = _application.Create(manual);
+
+            Assert.Equal(OutgoingLoadMessages.PriceMustNotBeNegative, result.FieldErrors[nameof(CreateOutgoingLoad.PricePerKg)]);
+            Assert.Equal(OutgoingLoadMessages.TotalAmountRequired,
+                manualResult.FieldErrors[nameof(CreateOutgoingLoad.TotalAmount)]);
+        }
+
+        [Fact]
+        public void Create_DescriptionTooLong_IsRefused()
+        {
+            var command = Sale(500, null, null, null);
+            command.Description = new string('x', Domain.OutgoingLoadAgg.OutgoingLoad.DescriptionMaxLength + 1);
+
+            var result = _application.Create(command);
+
+            Assert.Equal(OutgoingLoadMessages.DescriptionTooLong, result.FieldErrors[nameof(CreateOutgoingLoad.Description)]);
+        }
+        #endregion
+
+        #region helpers
+        private static decimal? ParseOrNull(string value)
+        {
+            if (value == null)
+                return null;
+
+            return decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        private CreateOutgoingLoad Sale(int? netWeight, WasteMode? lossMode, decimal? price)
+        {
+            return Sale(netWeight, lossMode, null, price, Today);
+        }
+
+        private CreateOutgoingLoad Sale(int? netWeight, WasteMode? lossMode, decimal? lossValue, decimal? price)
+        {
+            return Sale(netWeight, lossMode, lossValue, price, Today);
+        }
+
+        private CreateOutgoingLoad Sale(int? netWeight, WasteMode? lossMode, decimal? lossValue, decimal? price, DateTime date)
+        {
+            return new CreateOutgoingLoad
+            {
+                Date = date,
+                PersonId = _buyerId,
+                ProductTypeId = _crystalId,
+                NetWeight = netWeight,
+                LossMode = lossMode,
+                LossValue = lossValue,
+                PricePerKg = price,
+            };
+        }
+
+        private OutgoingLoadViewModel SingleItem()
+        {
+            _context.ChangeTracker.Clear();
+            return Assert.Single(_application.Search(new OutgoingLoadSearchModel()).Items);
+        }
+
+        private long AddPerson(string fullName, bool isBuyer, bool isActive)
+        {
+            var person = new Domain.PersonAgg.Person(fullName, null, null, !isBuyer, isBuyer, false, 0);
+            if (!isActive)
+                person.Deactivate();
+
+            _context.Persons.Add(person);
+            _context.SaveChanges();
+            return person.Id;
+        }
+
+        private long AddProductType(string name, bool isActive)
+        {
+            var productType = new Domain.ProductTypeAgg.ProductType(name);
+            if (!isActive)
+                productType.Deactivate();
+
+            _context.ProductTypes.Add(productType);
+            _context.SaveChanges();
+            return productType.Id;
+        }
+        #endregion
+
+        private sealed class FakeCurrentUserService : ICurrentUserService
+        {
+            public string UserName => "test";
+        }
+    }
+}
