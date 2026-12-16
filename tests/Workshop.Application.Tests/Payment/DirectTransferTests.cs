@@ -193,6 +193,16 @@ namespace Workshop.Application.Tests.Payment
         }
 
         [Fact]
+        public void PreviewTransferDescription_IsTheAutomaticTextOnceBothPersonsAreChosen()
+        {
+            Assert.Equal(PaymentMessages.DirectTransferDescription("رضا", "علی"),
+                _application.PreviewTransferDescription(_buyerId, _supplierId));
+            Assert.Null(_application.PreviewTransferDescription(_buyerId, 0));
+            Assert.Null(_application.PreviewTransferDescription(0, _supplierId));
+            Assert.Null(_application.PreviewTransferDescription(_buyerId, 999));
+        }
+
+        [Fact]
         public void Edit_ThroughThePaidRow_ChangesBothRowsAndRebuildsTheAutomaticText()
         {
             _application.CreateDirectTransfer(Transfer(500000));

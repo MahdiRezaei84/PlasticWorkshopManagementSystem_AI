@@ -15,5 +15,6 @@ namespace Workshop.Application.Contracts.Payment
         PagedResult<PaymentViewModel> Search(PaymentSearchModel searchModel);
         PaymentSummaryViewModel GetSummary(PaymentSearchModel searchModel);
         decimal? CalculateRemainder(CreatePayment command);
+        string PreviewTransferDescription(long payerId, long payeeId);
     }
 }

@@ -209,6 +209,20 @@ namespace Workshop.Application
         }
         #endregion
 
+        #region preview transfer description
+        // For the live form: the automatic description that is saved when the notes are left empty.
+        // Null while the payer or the payee is not chosen (or not found).
+        public string PreviewTransferDescription(long payerId, long payeeId)
+        {
+            var payer = payerId == 0 ? null : _personRepository.GetById(payerId);
+            var payee = payeeId == 0 ? null : _personRepository.GetById(payeeId);
+            if (payer == null || payee == null)
+                return null;
+
+            return GetTransferDescription(null, payer, payee);
+        }
+        #endregion
+
         #region get transfer description
         // The notes the user wrote, or the automatic "direct transfer from payer to payee" when they are empty.
         private static string GetTransferDescription(string description, Person payer, Person payee)

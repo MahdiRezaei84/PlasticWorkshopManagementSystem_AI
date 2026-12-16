@@ -1,0 +1,60 @@
+/* Direct-transfer modal. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+.transfer-form {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) * 2);
+}
+
+/* Payer → payee side by side with an arrow between (right to left); one under the other on phones. */
+.transfer-form__persons {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--ws-space);
+}
+
+.transfer-form__arrow {
+    display: flex;
+    align-items: center;
+    height: 56px;
+    color: var(--mud-palette-text-secondary);
+}
+
+@media (max-width: 599.98px) {
+    .transfer-form__persons {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .transfer-form__arrow {
+        justify-content: center;
+        height: auto;
+        transform: rotate(-90deg);
+    }
+}
+
+.transfer-form__preview,
+.transfer-form__note {
+    display: flex;
+    align-items: flex-start;
+    gap: calc(var(--ws-space) / 2);
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.6;
+    color: var(--mud-palette-text-secondary);
+}
+
+.transfer-form__preview {
+    margin-top: calc(var(--ws-space) / 2);
+    padding-inline-start: calc(var(--ws-space) * 1.75);
+}
+
+    .transfer-form__preview strong {
+        font-weight: 600;
+        color: var(--mud-palette-text-primary);
+    }
+
+.transfer-form__note {
+    padding: var(--ws-space) calc(var(--ws-space) * 1.5);
+    border-radius: var(--ws-radius-control);
+    background: var(--mud-palette-background-gray);
+}

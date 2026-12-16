@@ -14,8 +14,8 @@
    The summary cards follow the same filters as the list. Rows of a direct transfer carry a "direct transfer" badge;
    deleting one deletes both rows, and "Restore" brings both back.
    Add and edit open the medium payment modal through FormDialogLauncher (?create=1 / ?edit={id}, also from direct links).
-   Details opens the details panel (on phones: tapping a card). After an edit the row gets a soft color that fades away.
-   "Direct transfer" stays greyed out, and transfer rows have no Edit, until the direct-transfer modal is built (T12.6). *@
+   "Direct transfer" and Edit of a transfer row open the medium direct-transfer modal (?create-transfer=1 / ?edit-transfer={id}).
+   Details opens the details panel (on phones: tapping a card). After an edit the row gets a soft color that fades away. *@
 <PageHeader Title="پرداخت و دریافت"
             TotalCount="_totalCount"
             AddText="ثبت پرداخت"
@@ -24,13 +24,18 @@
         <MudButton Variant="Variant.Outlined"
                    Color="Color.Primary"
                    StartIcon="@Icons.Material.Rounded.SwapHoriz"
-                   Disabled="true">
+                   OnClick="OpenCreateTransfer">
             انتقال مستقیم
         </MudButton>
     </SecondaryActions>
 </PageHeader>
 
 <FormDialogLauncher TDialog="PaymentFormDialog" Size="FormDialogSize.Medium" OnSaved="OnSaved" @ref="_launcher" />
+<FormDialogLauncher TDialog="DirectTransferFormDialog"
+                    Size="FormDialogSize.Medium"
+                    UrlKey="@TransferUrlKey"
+                    OnSaved="OnSaved"
+                    @ref="_transferLauncher" />
 
 <PaymentSummaryCards Summary="_summary" />
 
@@ -209,10 +214,11 @@
 
 <PaymentDetailsPanel @bind-Open="_detailsOpen"
                      Item="_details"
-                     OnEdit="DetailsEdit"
+                     OnEdit="() => OpenEdit(_details)"
                      OnDelete="() => ConfirmDelete(_details)" />
 
 @code {
+    private const string TransferUrlKey = "transfer";
     private const string SearchChipKey = "Search";
     private const string PeriodChipKey = "Period";
     private const string PersonChipKey = "Person";
@@ -252,8 +258,13 @@
     [SupplyParameterFromQuery(Name = FormDialogLauncher<PaymentFormDialog>.EditParameter)]
     public long? EditQuery { get; set; }
 
+    // The Id of a transfer row open in the direct-transfer modal (?edit-transfer={id}); empty while adding.
+    [SupplyParameterFromQuery(Name = FormDialogLauncher<DirectTransferFormDialog>.EditParameter + "-" + TransferUrlKey)]
+    public long? EditTransferQuery { get; set; }
+
     private MudDataGrid<PaymentViewModel> _grid;
     private FormDialogLauncher<PaymentFormDialog> _launcher;
+    private FormDialogLauncher<DirectTransferFormDialog> _transferLauncher;
     private long? _highlightedId;
     private bool _detailsOpen;
     private PaymentViewModel _details;
@@ -478,12 +489,16 @@
     #region actions
     private void OpenCreate() => _launcher.OpenCreate();
 
-    private void OpenEdit(PaymentViewModel item) => _launcher.OpenEdit(item.Id);
+    private void OpenCreateTransfer() => _transferLauncher.OpenCreate();
 
-    // A row of a direct transfer has no Edit until the direct-transfer modal is built (T12.6).
-    private EventCallback DetailsEdit => _details is null || _details.IsDirectTransfer
-        ? default
-        : EventCallback.Factory.Create(this, () => OpenEdit(_details));
+    // A row of a direct transfer is edited together with its other row, in the direct-transfer modal.
+    private void OpenEdit(PaymentViewModel item)
+    {
+        if (item.IsDirectTransfer)
+            _transferLauncher.OpenEdit(item.Id);
+        else
+            _launcher.OpenEdit(item.Id);
+    }
 
     private void OpenDetails(PaymentViewModel item)
     {
@@ -492,11 +507,11 @@
     }
 
     // After every save (also "Save and add another") the list is read again (PRD §10 "After saving").
-    // ?edit={id} is still in the URL while the modal saves, so an edited row is highlighted; after an add it is empty.
-    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    // ?edit={id} (or ?edit-transfer={id}) is still in the URL while the modal saves, so an edited row is highlighted;
+    // after an add it is empty. Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
     private async Task OnSaved()
     {
-        var editedId = EditQuery;
+        var editedId = EditQuery ?? EditTransferQuery;
         await Reload();
         _highlightedId = editedId;
     }

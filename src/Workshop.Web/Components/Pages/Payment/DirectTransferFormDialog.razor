@@ -1,0 +1,180 @@
+@inherits FormDialogBase
+@using System.Globalization
+@using Workshop.Application.Contracts.Payment
+@using Workshop.Application.Contracts.Person
+@inject IPaymentApplication PaymentApplication
+@inject IPersonApplication PersonApplication
+
+@* Medium add/edit modal of a direct transfer (PRD §8 Payments and Receipts, §11.5), opened by
+   ?create-transfer=1 / ?edit-transfer={id}, where id is either row of the transfer.
+   The payer pays the payee directly on the workshop's behalf: the service saves a receipt from the payer and a
+   payment to the payee, by card transfer, with one TransferGroupId; both rows are edited and deleted together.
+   The payee list leaves out the chosen payer. When the notes are left empty, the automatic description is saved;
+   its preview comes from IPaymentApplication.PreviewTransferDescription, never from here. *@
+<FormDialogFrame Form="this">
+    <div class="transfer-form">
+        <div class="transfer-form__persons">
+            <MudAutocomplete T="long"
+                             Value="_model.PayerId"
+                             ValueChanged="OnPayerChanged"
+                             SearchFunc="(text, token) => DropdownSearch.Search(_persons, text, x => x.FullName, x => x.Id)"
+                             ToStringFunc="PersonName"
+                             Label="پرداخت‌کننده"
+                             HelperText="کسی که پول را داد"
+                             Variant="Variant.Outlined"
+                             AutoFocus="true"
+                             Strict="false"
+                             MaxItems="null"
+                             CoerceText="true"
+                             ResetValueOnEmptyText="true"
+                             Error="HasError(nameof(CreateDirectTransfer.PayerId))"
+                             ErrorText="@ErrorFor(nameof(CreateDirectTransfer.PayerId))" />
+            <span class="transfer-form__arrow" aria-hidden="true">
+                <MudIcon Icon="@Icons.Material.Rounded.ArrowBack" />
+            </span>
+            <MudAutocomplete T="long"
+                             Value="_model.PayeeId"
+                             ValueChanged="OnPayeeChanged"
+                             SearchFunc="(text, token) => DropdownSearch.Search(Payees, text, x => x.FullName, x => x.Id)"
+                             ToStringFunc="PersonName"
+                             Label="دریافت‌کننده"
+                             HelperText="کسی که پول را گرفت"
+                             Variant="Variant.Outlined"
+                             Strict="false"
+                             MaxItems="null"
+                             CoerceText="true"
+                             ResetValueOnEmptyText="true"
+                             Error="HasError(nameof(CreateDirectTransfer.PayeeId))"
+                             ErrorText="@ErrorFor(nameof(CreateDirectTransfer.PayeeId))" />
+        </div>
+
+        <MudGrid Spacing="2">
+            <MudItem xs="12" sm="6">
+                <div data-ws-amount>
+                    <MudNumericField T="decimal?"
+                                     @bind-Value="_model.Amount"
+                                     Label="مبلغ"
+                                     Format="@NumberFormat"
+                                     Culture="@CultureInfo.InvariantCulture"
+                                     Variant="Variant.Outlined"
+                                     Adornment="Adornment.End"
+                                     AdornmentText="تومان"
+                                     HideSpinButtons="true"
+                                     InputMode="InputMode.numeric"
+                                     Immediate="true"
+                                     HelperText="همیشه کارت به کارت ثبت می‌شود."
+                                     Error="HasError(nameof(CreateDirectTransfer.Amount))"
+                                     ErrorText="@ErrorFor(nameof(CreateDirectTransfer.Amount))" />
+                </div>
+            </MudItem>
+            <MudItem xs="12" sm="6">
+                <PersianDatePicker Label="تاریخ"
+                                   @bind-Date="_model.Date"
+                                   Error="HasError(nameof(CreateDirectTransfer.Date))"
+                                   ErrorText="@ErrorFor(nameof(CreateDirectTransfer.Date))" />
+            </MudItem>
+            <MudItem xs="12">
+                <MudTextField @bind-Value="_model.Description"
+                              Label="توضیحات"
+                              Variant="Variant.Outlined"
+                              Lines="2"
+                              Immediate="true"
+                              Error="HasError(nameof(CreateDirectTransfer.Description))"
+                              ErrorText="@ErrorFor(nameof(CreateDirectTransfer.Description))" />
+                @if (string.IsNullOrWhiteSpace(_model.Description))
+                {
+                    <p class="transfer-form__preview">
+                        <MudIcon Icon="@Icons.Material.Rounded.Notes" Size="Size.Small" />
+                        @if (_preview is null)
+                        {
+                            <span>اگر خالی بماند، توضیح خودکار ذخیره می‌شود.</span>
+                        }
+                        else
+                        {
+                            <span>اگر خالی بماند، ذخیره می‌شود: <strong>«@_preview»</strong></span>
+                        }
+                    </p>
+                }
+            </MudItem>
+        </MudGrid>
+
+        <p class="transfer-form__note">
+            <MudIcon Icon="@Icons.Material.Rounded.SwapHoriz" Size="Size.Small" />
+            دو ردیف ثبت می‌شود: دریافت از پرداخت‌کننده و پرداخت به دریافت‌کننده. ویرایش و حذفشان همیشه با هم است.
+        </p>
+    </div>
+</FormDialogFrame>
+
+@code {
+    private const string AddTitle = "انتقال مستقیم";
+    private const string EditTitle = "ویرایش انتقال مستقیم";
+
+    // Amounts show a comma every three digits (see js/amount-input.js).
+    private const string NumberFormat = "N0";
+
+    private EditDirectTransfer _model = new EditDirectTransfer();
+    private List<PersonViewModel> _persons = new List<PersonViewModel>();
+    private string _preview;
+
+    public override string Title => IsEdit ? EditTitle : AddTitle;
+
+    public override bool CanSaveAndAddAnother => !IsEdit;
+
+    protected override object FormModel => _model;
+
+    // A person cannot pay themselves: the chosen payer is not offered as payee.
+    private List<PersonViewModel> Payees => _persons.Where(x => x.Id != _model.PayerId).ToList();
+
+    protected override void OnInitialized()
+    {
+        if (IsEdit)
+            _model = PaymentApplication.GetDirectTransferDetails(Id) ?? new EditDirectTransfer { Id = Id };
+        else
+            _model = NewModel();
+
+        // Active persons only; a payer or payee deactivated since stays on the transfer being edited.
+        _persons = PersonApplication.GetPersons()
+            .Where(x => x.IsActive || x.Id == _model.PayerId || x.Id == _model.PayeeId)
+            .ToList();
+        LoadPreview();
+        MarkAsUnchanged();
+    }
+
+    protected override OperationResult SaveForm()
+    {
+        if (IsEdit)
+            return PaymentApplication.EditDirectTransfer(_model);
+
+        return PaymentApplication.CreateDirectTransfer(_model);
+    }
+
+    protected override void ResetForm()
+    {
+        _model = NewModel();
+        LoadPreview();
+    }
+
+    private static EditDirectTransfer NewModel() => new EditDirectTransfer { Date = DateTime.Today };
+
+    #region persons
+    // Choosing the current payee as payer empties the payee, so the two can never be the same person.
+    private void OnPayerChanged(long payerId)
+    {
+        _model.PayerId = payerId;
+        if (_model.PayeeId == payerId)
+            _model.PayeeId = 0;
+
+        LoadPreview();
+    }
+
+    private void OnPayeeChanged(long payeeId)
+    {
+        _model.PayeeId = payeeId;
+        LoadPreview();
+    }
+
+    private void LoadPreview() => _preview = PaymentApplication.PreviewTransferDescription(_model.PayerId, _model.PayeeId);
+
+    private string PersonName(long id) => _persons.FirstOrDefault(x => x.Id == id)?.FullName;
+    #endregion
+}

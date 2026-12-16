@@ -1,16 +1,9 @@
 @using Workshop.Application.Contracts.Payment
 
 @* Row actions of one payment (PRD §11.4): Details, Edit, Delete.
-   A row of a direct transfer has no Edit until the direct-transfer modal is built (T12.6).
+   Edit of a direct-transfer row opens the direct-transfer modal; Delete of it deletes both rows (the page decides).
    On a phone card (InMenu) Details is left out: tapping the card opens it. *@
-@if (Item.IsDirectTransfer)
-{
-    <RowActions InMenu="InMenu" OnDetails="OnDetails" OnDelete="OnDelete" />
-}
-else
-{
-    <RowActions InMenu="InMenu" OnDetails="OnDetails" OnEdit="OnEdit" OnDelete="OnDelete" />
-}
+<RowActions InMenu="InMenu" OnDetails="OnDetails" OnEdit="OnEdit" OnDelete="OnDelete" />
 
 @code {
     [Parameter]
