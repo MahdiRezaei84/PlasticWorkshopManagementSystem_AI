@@ -1,0 +1,14 @@
+using _0_Framework.Application;
+
+namespace Workshop.Application.Contracts.Payment
+{
+    public interface IPaymentApplication
+    {
+        OperationResult Create(CreatePayment command);
+        OperationResult Edit(EditPayment command);
+        OperationResult Delete(long id);
+        OperationResult Restore(long id);
+        EditPayment GetDetails(long id);
+        PagedResult<PaymentViewModel> Search(PaymentSearchModel searchModel);
+    }
+}

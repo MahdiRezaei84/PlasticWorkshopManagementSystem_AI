@@ -1,0 +1,132 @@
+using _0_Framework.Application;
+using _0_Framework.Infrastructure;
+using Microsoft.EntityFrameworkCore;
+using Workshop.Application.Contracts.Payment;
+using Workshop.Domain.PaymentAgg;
+
+namespace Workshop.Infrastructure.Repository
+{
+    public class PaymentRepository : RepositoryBase<long, Payment>, IPaymentRepository
+    {
+        #region constructor
+        private readonly WorkshopContext _context;
+
+        public PaymentRepository(WorkshopContext context) : base(context)
+        {
+            _context = context;
+        }
+        #endregion
+
+        #region get details
+        public EditPayment GetDetails(long id)
+        {
+            return _context.Payments.Select(x => new EditPayment
+            {
+                Id = x.Id,
+                Date = x.Date,
+                PersonId = x.PersonId,
+                Direction = x.Direction,
+                Amount = x.Amount,
+                Method = x.Method,
+                Description = x.Description,
+            }).FirstOrDefault(x => x.Id == id);
+        }
+        #endregion
+
+        #region get deleted
+        // The query filter hides deleted rows, so restoring needs IgnoreQueryFilters to find the row.
+        public Payment GetDeleted(long id)
+        {
+            return _context.Payments.IgnoreQueryFilters().FirstOrDefault(x => x.Id == id && x.IsDeleted);
+        }
+        #endregion
+
+        #region search
+        // Filtering, sorting and paging are all done in the database, so the whole list is sorted, not only one page.
+        // Deleted payments are hidden by the query filter; the "deleted" list turns it off and shows only those.
+        public PagedResult<PaymentViewModel> Search(PaymentSearchModel searchModel)
+        {
+            var payments = _context.Payments.AsQueryable();
+            if (searchModel.IsDeleted)
+                payments = _context.Payments.IgnoreQueryFilters().Where(x => x.IsDeleted);
+
+            var query = Filter(payments, searchModel);
+
+            var totalCount = query.Count();
+            var page = Math.Max(searchModel.Page, PagingDefaults.FirstPage);
+            var pageSize = Math.Clamp(searchModel.PageSize, 1, PagingDefaults.MaxPageSize);
+
+            var items = Sort(query, searchModel)
+                .Skip((page - 1) * pageSize)
+                .Take(pageSize)
+                .Select(x => new PaymentViewModel
+                {
+                    Id = x.Id,
+                    Date = PersianDate.ToPersianString(x.Date),
+                    PersonId = x.PersonId,
+                    PersonName = x.Person.FullName,
+                    Direction = x.Direction,
+                    Amount = x.Amount,
+                    Method = x.Method,
+                    IsDirectTransfer = x.TransferGroupId.HasValue,
+                    Description = x.Description,
+                    CreatedAt = PersianDate.ToPersianString(x.CreatedAt),
+                    CreatedBy = x.CreatedBy,
+                    UpdatedAt = x.UpdatedAt.HasValue ? PersianDate.ToPersianString(x.UpdatedAt.Value) : null,
+                    UpdatedBy = x.UpdatedBy,
+                    IsDeleted = x.IsDeleted,
+                    DeletedAt = x.DeletedAt.HasValue ? PersianDate.ToPersianString(x.DeletedAt.Value) : null,
+                    DeletedBy = x.DeletedBy,
+                })
+                .ToList();
+
+            return new PagedResult<PaymentViewModel>(items, totalCount, page, pageSize);
+        }
+        #endregion
+
+        #region filter
+        // Text is looked for in the notes and in the person's name. Both dates include their own day.
+        private static IQueryable<Payment> Filter(IQueryable<Payment> query, PaymentSearchModel searchModel)
+        {
+            if (searchModel.PersonId.HasValue)
+                query = query.Where(x => x.PersonId == searchModel.PersonId.Value);
+
+            if (searchModel.Direction.HasValue)
+                query = query.Where(x => x.Direction == searchModel.Direction.Value);
+
+            if (searchModel.Method.HasValue)
+                query = query.Where(x => x.Method == searchModel.Method.Value);
+
+            if (searchModel.FromDate.HasValue)
+                query = query.Where(x => x.Date >= searchModel.FromDate.Value.Date);
+
+            if (searchModel.ToDate.HasValue)
+                query = query.Where(x => x.Date < searchModel.ToDate.Value.Date.AddDays(1));
+
+            if (!string.IsNullOrWhiteSpace(searchModel.Text))
+                query = query.Where(x => x.Description.Contains(searchModel.Text) || x.Person.FullName.Contains(searchModel.Text));
+
+            return query;
+        }
+        #endregion
+
+        #region sort
+        // Without a chosen column: newest first. Id is the last key so paging is stable.
+        private static IOrderedQueryable<Payment> Sort(IQueryable<Payment> query, PaymentSearchModel searchModel)
+        {
+            if (searchModel.SortBy == PaymentSearchModel.SortByAmount)
+            {
+                if (searchModel.IsSortDescending)
+                    return query.OrderByDescending(x => x.Amount).ThenBy(x => x.Id);
+
+                return query.OrderBy(x => x.Amount).ThenBy(x => x.Id);
+            }
+
+            if (searchModel.SortBy == PaymentSearchModel.SortByDate && !searchModel.IsSortDescending)
+                return query.OrderBy(x => x.Date).ThenBy(x => x.Id);
+
+            return query.OrderByDescending(x => x.Date).ThenByDescending(x => x.Id);
+        }
+        #endregion
+    }
+}
