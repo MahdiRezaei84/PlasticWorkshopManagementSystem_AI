@@ -92,6 +92,19 @@ namespace Workshop.Infrastructure.Repository
         // Returns null when the person is not found.
         public PersonBalanceViewModel GetPersonBalance(long personId)
         {
+            return CalculatePersonBalance(personId, null);
+        }
+
+        // The same balance over the rows dated before the given day only: the "brought forward" line of a statement.
+        // Returns null when the person is not found.
+        public PersonBalanceViewModel GetPersonBalanceBefore(long personId, DateTime beforeDate)
+        {
+            return CalculatePersonBalance(personId, beforeDate);
+        }
+
+        // beforeDate empty = all of the person's rows.
+        private PersonBalanceViewModel CalculatePersonBalance(long personId, DateTime? beforeDate)
+        {
             var person = _context.Persons.FirstOrDefault(x => x.Id == personId);
             if (person == null)
                 return null;
@@ -99,6 +112,14 @@ namespace Workshop.Infrastructure.Repository
             var incomingLoads = _context.IncomingLoads.Where(x => x.PersonId == personId);
             var outgoingLoads = _context.OutgoingLoads.Where(x => x.PersonId == personId);
             var payments = _context.Payments.Where(x => x.PersonId == personId);
+
+            if (beforeDate.HasValue)
+            {
+                var day = beforeDate.Value.Date;
+                incomingLoads = incomingLoads.Where(x => x.Date < day);
+                outgoingLoads = outgoingLoads.Where(x => x.Date < day);
+                payments = payments.Where(x => x.Date < day);
+            }
 
             var balance = person.OpeningBalance
                 + incomingLoads.Sum(x => x.TotalAmount ?? 0)

@@ -13,6 +13,7 @@ namespace Workshop.Domain.PaymentAgg
         List<Payment> GetTransferGroup(Guid transferGroupId);
         List<Payment> GetDeletedTransferGroup(Guid transferGroupId);
         PersonBalanceViewModel GetPersonBalance(long personId);
+        PersonBalanceViewModel GetPersonBalanceBefore(long personId, DateTime beforeDate);
         PaymentSummaryViewModel GetSummary(PaymentSearchModel searchModel);
     }
 }

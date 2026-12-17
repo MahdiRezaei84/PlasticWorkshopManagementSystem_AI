@@ -34,7 +34,7 @@ namespace Workshop.Application.Tests.Payment
 
             var paymentRepository = new PaymentRepository(_context);
             _application = new PaymentApplication(paymentRepository, new PersonRepository(_context));
-            _query = new PersonQuery(paymentRepository);
+            _query = new PersonQuery(paymentRepository, _context);
 
             _buyerId = AddPerson("رضا", 0);
             _supplierId = AddPerson("علی", 0);

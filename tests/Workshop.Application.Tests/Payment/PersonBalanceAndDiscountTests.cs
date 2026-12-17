@@ -33,7 +33,7 @@ namespace Workshop.Application.Tests.Payment
 
             var paymentRepository = new PaymentRepository(_context);
             _application = new PaymentApplication(paymentRepository, new PersonRepository(_context));
-            _query = new PersonQuery(paymentRepository);
+            _query = new PersonQuery(paymentRepository, _context);
 
             _personId = AddPerson(0);
 
