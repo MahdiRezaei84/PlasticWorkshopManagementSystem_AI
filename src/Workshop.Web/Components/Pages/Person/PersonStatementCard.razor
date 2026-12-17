@@ -1,0 +1,31 @@
+@using _01_WorkshopQuery.Contracts.Person
+
+@* Phone card of one statement row: description and amount on top (labelled debit or credit, never a minus sign),
+   the date and the running balance below. *@
+<div class="statement-card">
+    <div class="statement-card__top">
+        <PersonStatementRowText Item="Item" />
+        <span class="statement-card__amount">
+            <span class="statement-card__amount-label">@(IsCredit ? CreditText : DebitText)</span>
+            <PersonStatementAmount Item="Item" IsCredit="IsCredit" />
+        </span>
+    </div>
+    <div class="statement-card__bottom">
+        <span class="ws-tabular">@Item.Date</span>
+        <span class="statement-card__balance">
+            مانده
+            <BalanceText Amount="Item.Balance.Amount" IsOwedToUs="Item.Balance.IsOwedToUs" />
+        </span>
+    </div>
+</div>
+
+@code {
+    private const string CreditText = "بستانکار";
+    private const string DebitText = "بدهکار";
+
+    [Parameter]
+    public PersonStatementRowQueryModel Item { get; set; }
+
+    // Incoming loads and receipts are credits; sales and payments to the person are debits.
+    private bool IsCredit => Item.RowType == PersonStatementRowType.IncomingLoad || Item.CreditAmount.HasValue;
+}

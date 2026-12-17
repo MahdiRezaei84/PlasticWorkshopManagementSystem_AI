@@ -1,0 +1,40 @@
+@using _01_WorkshopQuery.Contracts.Person
+
+@* One amount cell of a statement row (debit or credit column). An unfinalized load has no amount yet:
+   its own column shows the amber "not final" badge (PRD §11.8) and the other column stays empty. *@
+@if (IsUnfinalizedSide)
+{
+    <MudChip T="string"
+             Color="Color.Warning"
+             Variant="Variant.Outlined"
+             Size="Size.Small"
+             Icon="@Icons.Material.Rounded.PendingActions"
+             Class="statement-amount__not-final">
+        نهایی نشده
+    </MudChip>
+}
+else
+{
+    <MoneyText Value="IsCredit ? Item.CreditAmount : Item.DebitAmount" />
+}
+
+@code {
+    [Parameter]
+    public PersonStatementRowQueryModel Item { get; set; }
+
+    // true = the credit column ("بستانکار"), false = the debit column ("بدهکار").
+    [Parameter]
+    public bool IsCredit { get; set; }
+
+    // An incoming load would be a credit, a sale a debit.
+    private bool IsUnfinalizedSide
+    {
+        get
+        {
+            if (Item.IsFinalized)
+                return false;
+
+            return IsCredit ? Item.RowType == PersonStatementRowType.IncomingLoad : Item.RowType == PersonStatementRowType.OutgoingLoad;
+        }
+    }
+}

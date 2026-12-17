@@ -1,0 +1,30 @@
+@using _01_WorkshopQuery.Contracts.Person
+
+@* A person's current balance in the persons list: label and color (no minus sign), plus an amber "not final" marker
+   while some of the person's loads have no amount yet (they count as zero). The marker opens the person's statement,
+   whose warning links to the right finalization list. Nothing is shown before the balance has been loaded. *@
+@if (Balance is not null)
+{
+    <span class="person-balance">
+        <BalanceText Amount="Balance.Amount" IsOwedToUs="Balance.IsOwedToUs" />
+        @if (!Balance.IsFinal)
+        {
+            <MudTooltip Text="@NotFinalHint">
+                <a class="person-balance__not-final" href="@StatementHref" aria-label="@NotFinalHint" @onclick:stopPropagation="true">
+                    <MudIcon Icon="@Icons.Material.Rounded.PendingActions" Size="Size.Small" />
+                    نهایی نیست
+                </a>
+            </MudTooltip>
+        }
+    </span>
+}
+
+@code {
+    private const string NotFinalHint = "بعضی بارهای این شخص هنوز نهایی نشده‌اند و صفر حساب شده‌اند. برای دیدن صورت‌حساب کلیک کنید.";
+
+    [Parameter]
+    public PersonBalanceQueryModel Balance { get; set; }
+
+    [Parameter]
+    public string StatementHref { get; set; }
+}

@@ -1,0 +1,4 @@
+/* The amber badge sits in the amount column like an amount would. */
+::deep .statement-amount__not-final {
+    margin: 0;
+}

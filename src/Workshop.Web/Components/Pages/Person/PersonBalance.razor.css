@@ -1,0 +1,24 @@
+/* Current balance of one person in the list, with the amber "not final" marker after it. */
+.person-balance {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: calc(var(--ws-space) / 2) var(--ws-space);
+}
+
+.person-balance__not-final {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 4);
+    min-height: var(--ws-touch-target);
+    font-size: 0.75rem;
+    color: var(--ws-unfinalized);
+    white-space: nowrap;
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+}
+
+    .person-balance__not-final:hover {
+        text-decoration-style: solid;
+    }

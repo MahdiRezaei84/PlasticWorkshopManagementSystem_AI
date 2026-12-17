@@ -1,0 +1,76 @@
+@* Top of a statement or wage ledger (PRD §8 Statements): the current balance, like the closing line of the paper notebook.
+   The direction is a word and a color, never a minus sign. NotFinalWarning (optional) is the amber note shown while
+   some amounts are not known yet and count as zero; the page gives its text and its /finalize links. *@
+<section class="@CssClass" aria-label="مانده حساب">
+    <div class="balance-summary__balance">
+        <span class="balance-summary__direction">@DirectionText</span>
+        @if (!IsSettled)
+        {
+            <span class="balance-summary__amount">
+                <span class="balance-summary__value">@PersianNumber.Format(decimal.ToInt64(Amount))</span>
+                <span class="balance-summary__unit">تومان</span>
+            </span>
+        }
+    </div>
+    <p class="balance-summary__sentence">@Sentence</p>
+
+    @if (NotFinalWarning is not null)
+    {
+        <p class="balance-summary__warning" role="status">
+            <MudIcon Icon="@Icons.Material.Rounded.PendingActions" Size="Size.Small" />
+            <span>@NotFinalWarning</span>
+        </p>
+    }
+</section>
+
+@code {
+    [Parameter]
+    public decimal Amount { get; set; }
+
+    [Parameter]
+    public bool IsOwedToUs { get; set; }
+
+    [Parameter]
+    public string Name { get; set; }
+
+    [Parameter]
+    public RenderFragment NotFinalWarning { get; set; }
+
+    private bool IsSettled => Amount == 0;
+
+    private string CssClass
+    {
+        get
+        {
+            if (IsSettled)
+                return "balance-summary balance-summary--settled";
+
+            return IsOwedToUs ? "balance-summary ws-we-owed" : "balance-summary ws-they-owed";
+        }
+    }
+
+    private string DirectionText
+    {
+        get
+        {
+            if (IsSettled)
+                return "تسویه";
+
+            return IsOwedToUs ? "طلب ما" : "طلب او";
+        }
+    }
+
+    private string Sentence
+    {
+        get
+        {
+            if (IsSettled)
+                return "حساب " + Name + " با کارگاه صاف است.";
+
+            if (IsOwedToUs)
+                return Name + " این مبلغ را به کارگاه بدهکار است.";
+
+            return "کارگاه این مبلغ را به " + Name + " بدهکار است.";
+        }
+    }
+}

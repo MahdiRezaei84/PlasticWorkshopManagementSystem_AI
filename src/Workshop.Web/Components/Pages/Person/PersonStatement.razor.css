@@ -1,0 +1,45 @@
+/* Person statement. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+
+/* Roles, status and phone under the page title. */
+.statement__person {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ws-space) calc(var(--ws-space) * 2);
+    margin: calc(var(--ws-space) * -2) 0 calc(var(--ws-space) * 2);
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+    .statement__person ::deep .mud-chip {
+        margin: 0;
+    }
+
+.statement__phone {
+    display: inline-flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 2);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Phones: the brought-forward line sits on top of the card sheet, with the sheet's rounded top. */
+.statement__card-carry {
+    margin-bottom: var(--ws-space);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    overflow: hidden;
+}
+
+/* Statement table: each column is as wide as its content; long descriptions wrap instead of overlapping. */
+.ws-list-surface ::deep .statement-grid .mud-table-root {
+    table-layout: auto;
+}
+
+.ws-list-surface ::deep .statement-grid .mud-table-body .mud-table-cell {
+    height: auto;
+    overflow-wrap: anywhere;
+}
+
+.ws-list-surface ::deep .statement-grid .mud-table-cell.ws-grid__primary {
+    min-width: 260px;
+}

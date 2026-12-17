@@ -35,6 +35,15 @@ namespace _01_WorkshopQuery.Query
         }
         #endregion
 
+        #region get balances
+        // The current balances of one page of the persons list (one query), by person Id.
+        public Dictionary<long, PersonBalanceQueryModel> GetBalances(List<long> personIds)
+        {
+            return _paymentRepository.GetPersonBalances(personIds)
+                .ToDictionary(x => x.PersonId, x => ToBalance(x.Balance, x.IsFinal));
+        }
+        #endregion
+
         #region get statement
         // The statement of one person: summary, "brought forward", and one page of incoming loads, sales and payments
         // with a running balance. Rows are oldest first, so every page starts from the balance of the rows before it.
@@ -66,6 +75,8 @@ namespace _01_WorkshopQuery.Query
                 IsWorker = person.IsWorker,
                 IsActive = person.IsActive,
                 CurrentBalance = GetBalance(person.Id),
+                HasUnfinalizedIncomingLoads = _context.IncomingLoads.Any(x => x.PersonId == person.Id && !x.TotalAmount.HasValue),
+                HasUnfinalizedOutgoingLoads = _context.OutgoingLoads.Any(x => x.PersonId == person.Id && !x.TotalAmount.HasValue),
                 BroughtForward = broughtForward,
                 PageStartBalance = rowsBeforePage == 0 ? broughtForward : rows[rowsBeforePage - 1].Model.Balance,
                 Rows = new PagedResult<PersonStatementRowQueryModel>(pageRows, rows.Count, page, pageSize),

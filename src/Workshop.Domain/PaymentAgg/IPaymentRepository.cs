@@ -14,6 +14,7 @@ namespace Workshop.Domain.PaymentAgg
         List<Payment> GetDeletedTransferGroup(Guid transferGroupId);
         PersonBalanceViewModel GetPersonBalance(long personId);
         PersonBalanceViewModel GetPersonBalanceBefore(long personId, DateTime beforeDate);
+        List<PersonBalanceViewModel> GetPersonBalances(List<long> personIds);
         PaymentSummaryViewModel GetSummary(PaymentSearchModel searchModel);
     }
 }

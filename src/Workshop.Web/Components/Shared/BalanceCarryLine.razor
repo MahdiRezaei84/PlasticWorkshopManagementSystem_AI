@@ -1,0 +1,39 @@
+@* The line above the rows of a statement or wage ledger (PRD §11.8).
+   Brought forward (IsPreviousPage = false): the balance of everything before the date filter,
+   "طلب علی از حساب قبل" or "طلب کارگاه از حساب قبل".
+   Carried (IsPreviousPage = true): the balance of the rows on the earlier pages, at the top of a later page.
+   Never stored: the query calculates it; this line only shows it. *@
+<div class="ledger-carry" role="note">
+    <MudIcon Icon="@Icons.Material.Rounded.Redo" Size="Size.Small" Class="ledger-carry__icon" />
+    <span class="ledger-carry__text">@Text</span>
+    <BalanceText Amount="Amount" IsOwedToUs="IsOwedToUs" />
+</div>
+
+@code {
+    private const string PreviousAccountText = "از حساب قبل";
+    private const string PreviousPageText = "از صفحهٔ قبل";
+
+    [Parameter]
+    public decimal Amount { get; set; }
+
+    [Parameter]
+    public bool IsOwedToUs { get; set; }
+
+    [Parameter]
+    public string Name { get; set; }
+
+    [Parameter]
+    public bool IsPreviousPage { get; set; }
+
+    private string Text
+    {
+        get
+        {
+            var source = IsPreviousPage ? PreviousPageText : PreviousAccountText;
+            if (Amount == 0)
+                return source + " چیزی باقی نمانده است";
+
+            return IsOwedToUs ? "طلب کارگاه " + source : "طلب " + Name + " " + source;
+        }
+    }
+}

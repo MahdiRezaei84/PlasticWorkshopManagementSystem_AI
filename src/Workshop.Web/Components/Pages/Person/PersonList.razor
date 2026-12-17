@@ -1,6 +1,9 @@
 @page "/persons"
+@using _01_WorkshopQuery.Contracts.Person
 @using Workshop.Application.Contracts.Person
 @inject IPersonApplication PersonApplication
+@inject IPersonQuery PersonQuery
+@inject NavigationManager Navigation
 @inject IDialogService DialogService
 @inject UiNotifier Notifier
 
@@ -8,7 +11,8 @@
 
 @* Persons (PRD §8 Persons, §10 /persons, §11.4).
    Desktop: table with server-side search, filters, sort and paging. Phones: cards with "Show more".
-   The balance column comes with payments (T12); here only the opening balance is shown. *@
+   The balance column is each person's current balance: IPersonQuery calculates the balances of a whole page
+   with one query. The name, the "Details" action and a tap on a phone card open the person statement. *@
 <PageHeader Title="اشخاص"
             TotalCount="_totalCount"
             AddText="افزودن شخص"
@@ -62,10 +66,14 @@
                      Hover="true"
                      Elevation="0">
             <Columns>
-                <PropertyColumn Property="x => x.FullName" Title="نام" CellClass="ws-grid__primary" />
+                <PropertyColumn Property="x => x.FullName" Title="نام" CellClass="ws-grid__primary">
+                    <CellTemplate>
+                        <MudLink Href="@StatementHref(context.Item)" Typo="Typo.body2" Class="person__name-link">@context.Item.FullName</MudLink>
+                    </CellTemplate>
+                </PropertyColumn>
                 <TemplateColumn Title="نقش" Sortable="false">
                     <CellTemplate>
-                        <PersonRoleChips Item="context.Item" />
+                        <PersonRoleChips IsSupplier="context.Item.IsSupplier" IsBuyer="context.Item.IsBuyer" IsWorker="context.Item.IsWorker" />
                     </CellTemplate>
                 </TemplateColumn>
                 <TemplateColumn Title="تلفن" Sortable="false">
@@ -80,9 +88,9 @@
                         }
                     </CellTemplate>
                 </TemplateColumn>
-                <TemplateColumn Title="ماندهٔ اول دوره" Sortable="false" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                <TemplateColumn Title="مانده" Sortable="false" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
                     <CellTemplate>
-                        <PersonOpeningBalance Item="context.Item" />
+                        <PersonBalance Balance="BalanceOf(context.Item)" StatementHref="@StatementHref(context.Item)" />
                     </CellTemplate>
                 </TemplateColumn>
                 <TemplateColumn Title="وضعیت" Sortable="false" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit">
@@ -97,6 +105,7 @@
                                 CellClass="@ListDefaults.ActionsColumnClass">
                     <CellTemplate>
                         <PersonRowActions Item="context.Item"
+                                          OnDetails="() => OpenStatement(context.Item)"
                                           OnEdit="() => _launcher.OpenEdit(context.Item.Id)"
                                           OnDeactivate="() => ConfirmDeactivate(context.Item)"
                                           OnActivate="() => Activate(context.Item)" />
@@ -122,7 +131,7 @@
                   HasMore="_hasMoreCards"
                   OnShowMore="ShowMoreCards">
             <ItemTemplate>
-                <ListCard OnClick="() => _launcher.OpenEdit(context.Id)">
+                <ListCard OnClick="() => OpenStatement(context)">
                     <ChildContent>
                         <div class="@(context.IsActive ? "person__card" : "person__card person__card--inactive")">
                             <div class="person__card-top">
@@ -132,16 +141,13 @@
                                     <StatusChip IsActive="false" />
                                 }
                             </div>
-                            <PersonRoleChips Item="context" />
+                            <PersonRoleChips IsSupplier="context.IsSupplier" IsBuyer="context.IsBuyer" IsWorker="context.IsWorker" />
                             <div class="person__card-bottom">
                                 @if (!string.IsNullOrEmpty(context.Phone))
                                 {
                                     <span class="person__phone" dir="ltr">@context.Phone</span>
                                 }
-                                @if (context.OpeningBalanceAmount != 0)
-                                {
-                                    <PersonOpeningBalance Item="context" />
-                                }
+                                <PersonBalance Balance="BalanceOf(context)" StatementHref="@StatementHref(context)" />
                             </div>
                         </div>
                     </ChildContent>
@@ -164,6 +170,7 @@
 <FloatingAddButton Label="افزودن شخص" OnClick="() => _launcher.OpenCreate()" />
 
 @code {
+    private const string StatementHrefPrefix = "persons/";
     private const string StatusAll = "all";
     private const string StatusActive = "active";
     private const string StatusInactive = "inactive";
@@ -202,6 +209,9 @@
     private List<FilterChip> _chips = new List<FilterChip>();
     private int _totalCount;
 
+    // Current balances of the persons shown (table page and phone cards), by person Id.
+    private Dictionary<long, PersonBalanceQueryModel> _balances = new Dictionary<long, PersonBalanceQueryModel>();
+
     private List<PersonViewModel> _cards = new List<PersonViewModel>();
     private int _cardPage = PagingDefaults.FirstPage;
     private bool _hasMoreCards;
@@ -223,6 +233,7 @@
         searchModel.IsSortDescending = GridDataHelper.IsSortDescending(state);
 
         var result = PersonApplication.Search(searchModel);
+        LoadBalances(result.Items);
         _totalCount = result.TotalCount;
         return Task.FromResult(GridDataHelper.ToGridData(result));
     }
@@ -236,6 +247,7 @@
         searchModel.IsSortDescending = _mobileSort.EndsWith(DescendingSuffix, StringComparison.Ordinal);
 
         var result = PersonApplication.Search(searchModel);
+        LoadBalances(result.Items);
         if (page == PagingDefaults.FirstPage)
             _cards = result.Items;
         else
@@ -248,6 +260,14 @@
     }
 
     private void ShowMoreCards() => LoadCards(_cardPage + 1);
+
+    // One query for the balances of the whole page; they replace any older balances of the same persons.
+    private void LoadBalances(List<PersonViewModel> persons)
+    {
+        var balances = PersonQuery.GetBalances(persons.Select(x => x.Id).ToList());
+        foreach (var balance in balances)
+            _balances[balance.Key] = balance.Value;
+    }
 
     private PersonSearchModel CreateSearchModel()
     {
@@ -358,6 +378,12 @@
     #endregion
 
     #region display
+    private PersonBalanceQueryModel BalanceOf(PersonViewModel item) => _balances.GetValueOrDefault(item.Id);
+
+    private static string StatementHref(PersonViewModel item) => StatementHrefPrefix + item.Id;
+
+    private void OpenStatement(PersonViewModel item) => Navigation.NavigateTo(StatementHref(item));
+
     private string RowClass(PersonViewModel item, int index) => item.IsActive ? string.Empty : "ws-row--inactive";
     #endregion
 }

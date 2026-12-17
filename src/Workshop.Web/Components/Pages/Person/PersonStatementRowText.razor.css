@@ -1,0 +1,52 @@
+/* One statement row's description: the kind of row on the first line, details quiet on the second. */
+.statement-row {
+    display: flex;
+    flex-direction: column;
+    gap: calc(var(--ws-space) / 4);
+    min-width: 0;
+}
+
+.statement-row__title {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: calc(var(--ws-space) * 0.75);
+    font-weight: 600;
+}
+
+.statement-row ::deep .statement-row__icon {
+    color: var(--mud-palette-text-secondary);
+}
+
+.statement-row ::deep .statement-row__transfer {
+    margin: 0;
+    font-weight: 400;
+}
+
+.statement-row__details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: calc(var(--ws-space) / 2) calc(var(--ws-space) * 1.5);
+    padding-inline-start: calc(var(--ws-space) * 3);
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--mud-palette-text-secondary);
+}
+
+.statement-row__weight {
+    display: inline-flex;
+    align-items: baseline;
+    gap: calc(var(--ws-space) / 2);
+}
+
+    .statement-row__weight ::deep .ws-amount__value {
+        font-size: 0.8125rem;
+        font-weight: 500;
+    }
+
+/* Long notes wrap onto the next lines; they are never cut off or drawn over another column. */
+.statement-row__description {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}

@@ -1,14 +1,14 @@
 @using Workshop.Application.Contracts.Person
 
-@* Row actions of one person: Edit, then Deactivate (active rows) or Activate (inactive rows).
-   Details (the person statement) comes with T13. *@
+@* Row actions of one person: Details (the person statement), Edit, then Deactivate (active rows)
+   or Activate (inactive rows). On a phone card Details is left out: tapping the card opens the statement. *@
 @if (Item.IsActive)
 {
-    <RowActions InMenu="InMenu" OnEdit="OnEdit" OnDeactivate="OnDeactivate" />
+    <RowActions InMenu="InMenu" OnDetails="OnDetails" OnEdit="OnEdit" OnDeactivate="OnDeactivate" />
 }
 else
 {
-    <RowActions InMenu="InMenu" OnEdit="OnEdit" OnActivate="OnActivate" />
+    <RowActions InMenu="InMenu" OnDetails="OnDetails" OnEdit="OnEdit" OnActivate="OnActivate" />
 }
 
 @code {
@@ -17,6 +17,9 @@ else
 
     [Parameter]
     public bool InMenu { get; set; }
+
+    [Parameter]
+    public EventCallback OnDetails { get; set; }
 
     [Parameter]
     public EventCallback OnEdit { get; set; }

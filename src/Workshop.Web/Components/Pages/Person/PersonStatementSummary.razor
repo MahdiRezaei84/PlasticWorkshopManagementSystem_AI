@@ -1,0 +1,33 @@
+@using _01_WorkshopQuery.Contracts.Person
+@using Workshop.Web.Components.Pages.Finalize
+
+@* Top of the person statement (PRD §8 Statements): the current balance (shared BalanceSummary).
+   While some loads have no amount yet, an amber note says the balance is not final (they count as zero)
+   and links to the finalization list of this person's incoming loads and/or sales. *@
+<BalanceSummary Amount="Statement.CurrentBalance.Amount"
+                IsOwedToUs="Statement.CurrentBalance.IsOwedToUs"
+                Name="@Statement.FullName"
+                NotFinalWarning="NotFinalWarning" />
+
+@code {
+    [Parameter]
+    public PersonStatementQueryModel Statement { get; set; }
+
+    private RenderFragment NotFinalWarning => Statement.CurrentBalance.IsFinal ? null : WarningText;
+
+    private RenderFragment WarningText => @<text>
+        مانده نهایی نیست: مبلغ بعضی بارها هنوز معلوم نیست و صفر حساب شده است.
+        @if (Statement.HasUnfinalizedIncomingLoads)
+        {
+            <MudLink Href="@FinalizeRoutes.IncomingLoads(Statement.PersonId)" Color="Color.Warning">نهایی کردن بارهای ورودی</MudLink>
+        }
+        @if (Statement.HasUnfinalizedIncomingLoads && Statement.HasUnfinalizedOutgoingLoads)
+        {
+            <span> · </span>
+        }
+        @if (Statement.HasUnfinalizedOutgoingLoads)
+        {
+            <MudLink Href="@FinalizeRoutes.Sales(Statement.PersonId)" Color="Color.Warning">نهایی کردن فروش‌ها</MudLink>
+        }
+    </text>;
+}

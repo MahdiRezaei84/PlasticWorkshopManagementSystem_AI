@@ -5,6 +5,7 @@ namespace _01_WorkshopQuery.Contracts.Person
     public interface IPersonQuery
     {
         PersonBalanceQueryModel GetBalance(long personId);
+        Dictionary<long, PersonBalanceQueryModel> GetBalances(List<long> personIds);
         PersonStatementQueryModel GetStatement(PersonStatementSearchModel searchModel);
     }
 }

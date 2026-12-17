@@ -1,0 +1,295 @@
+@page "/persons/{PersonId:long}"
+@using _01_WorkshopQuery.Contracts.Person
+@using Workshop.Web.Components.Layout
+@inject IPersonQuery PersonQuery
+
+<PageTitle>@PageTitleText</PageTitle>
+
+@* Statement of one person (PRD §8 Statements, §10 /persons/{id}, §11.8).
+   Summary on top (current balance, "not final" warning), date filter (default: last 3 months), then incoming loads,
+   sales and payments with date, description, debit, credit and running balance, 20 rows a page (PagingDefaults), oldest first.
+   The first page starts with the "brought forward" line (the balance before the date filter); every later page starts
+   with the balance carried from the pages before it. Phones show cards with "Show more" under the brought-forward line.
+   Everything is calculated by IPersonQuery; this page only shows it. *@
+<MudLink Href="@NavigationMenu.Persons.Href" Class="ws-back-link" Typo="Typo.body2">
+    <MudIcon Icon="@Icons.Material.Rounded.ArrowForward" Size="Size.Small" />
+    @NavigationMenu.Persons.Title
+</MudLink>
+
+@if (_statement is null)
+{
+    <div class="ws-list-surface">
+        <EmptyState Icon="@Icons.Material.Rounded.PersonOff"
+                    Title="این شخص پیدا نشد."
+                    Text="شاید نشانی اشتباه است. از فهرست اشخاص یکی را انتخاب کنید." />
+    </div>
+}
+else
+{
+    <PageHeader Title="@_statement.FullName" TotalCount="_totalCount" />
+
+    <div class="statement__person">
+        <PersonRoleChips IsSupplier="_statement.IsSupplier" IsBuyer="_statement.IsBuyer" IsWorker="_statement.IsWorker" />
+        @if (!_statement.IsActive)
+        {
+            <StatusChip IsActive="false" />
+        }
+        @if (!string.IsNullOrEmpty(_statement.Phone))
+        {
+            <span class="statement__phone">
+                <MudIcon Icon="@Icons.Material.Rounded.Phone" Size="Size.Small" />
+                <span dir="ltr">@_statement.Phone</span>
+            </span>
+        }
+    </div>
+
+    <PersonStatementSummary Statement="_statement" />
+
+    <div class="ws-list-surface">
+        <ListToolbar ShowSearch="false"
+                     ActiveFilterCount="_chips.Count"
+                     OnClearFilters="ClearFilters">
+            <Filters>
+                <MudSelect T="DateRangePreset"
+                           Value="_period"
+                           ValueChanged="OnPeriodChanged"
+                           Label="بازهٔ زمانی"
+                           AdornmentIcon="@Icons.Material.Rounded.DateRange"
+                           Variant="Variant.Outlined"
+                           Margin="Margin.Dense">
+                    @foreach (var period in PeriodTexts)
+                    {
+                        <MudSelectItem T="DateRangePreset" Value="period.Key">@period.Value</MudSelectItem>
+                    }
+                </MudSelect>
+            </Filters>
+        </ListToolbar>
+        <FilterChips Chips="_chips" OnRemove="RemoveChip" />
+
+        <MudHidden Breakpoint="Breakpoint.SmAndDown">
+            <BalanceCarryLine Amount="GridStartBalance.Amount"
+                              IsOwedToUs="GridStartBalance.IsOwedToUs"
+                              Name="@_statement.FullName"
+                              IsPreviousPage="!_isGridFirstPage" />
+            <MudDataGrid T="PersonStatementRowQueryModel"
+                         @ref="_grid"
+                         ServerData="LoadGridData"
+                         RowsPerPage="PagingDefaults.PageSize"
+                         SortMode="SortMode.None"
+                         ShowColumnOptions="false"
+                         Class="ws-grid statement-grid"
+                         RowClassFunc="RowClass"
+                         Hover="true"
+                         Elevation="0">
+                <Columns>
+                    <PropertyColumn Property="x => x.Date" Title="تاریخ" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit ws-tabular" />
+                    <TemplateColumn Title="شرح" CellClass="ws-grid__primary">
+                        <CellTemplate>
+                            <PersonStatementRowText Item="context.Item" />
+                        </CellTemplate>
+                    </TemplateColumn>
+                    <TemplateColumn Title="بدهکار" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                        <CellTemplate>
+                            <PersonStatementAmount Item="context.Item" IsCredit="false" />
+                        </CellTemplate>
+                    </TemplateColumn>
+                    <TemplateColumn Title="بستانکار" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                        <CellTemplate>
+                            <PersonStatementAmount Item="context.Item" IsCredit="true" />
+                        </CellTemplate>
+                    </TemplateColumn>
+                    <TemplateColumn Title="مانده" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                        <CellTemplate>
+                            <BalanceText Amount="context.Item.Balance.Amount" IsOwedToUs="context.Item.Balance.IsOwedToUs" />
+                        </CellTemplate>
+                    </TemplateColumn>
+                </Columns>
+                <LoadingContent>
+                    <ListSkeleton />
+                </LoadingContent>
+                <NoRecordsContent>
+                    <PersonStatementEmptyState IsFiltered="_chips.Count > 0" OnClearFilters="ClearFilters" />
+                </NoRecordsContent>
+                <PagerContent>
+                    <ListPager TItem="PersonStatementRowQueryModel" />
+                </PagerContent>
+            </MudDataGrid>
+        </MudHidden>
+
+        <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
+            <div class="statement__card-carry">
+                <BalanceCarryLine Amount="_statement.BroughtForward.Amount"
+                                  IsOwedToUs="_statement.BroughtForward.IsOwedToUs"
+                                  Name="@_statement.FullName" />
+            </div>
+            <CardList TItem="PersonStatementRowQueryModel"
+                      Items="_cards"
+                      IsLoading="_isLoadingCards"
+                      HasMore="_hasMoreCards"
+                      OnShowMore="ShowMoreCards">
+                <ItemTemplate>
+                    <ListCard IsUnfinalized="!context.IsFinalized">
+                        <PersonStatementCard Item="context" />
+                    </ListCard>
+                </ItemTemplate>
+                <EmptyContent>
+                    <PersonStatementEmptyState IsFiltered="_chips.Count > 0" OnClearFilters="ClearFilters" />
+                </EmptyContent>
+            </CardList>
+        </MudHidden>
+    </div>
+}
+
+@code {
+    private const string PageTitlePrefix = "صورت‌حساب";
+    private const string PeriodChipKey = "Period";
+
+    private static readonly Dictionary<DateRangePreset, string> PeriodTexts = new Dictionary<DateRangePreset, string>
+    {
+        [DateRangePreset.OneMonth] = "یک ماه اخیر",
+        [DateRangePreset.ThreeMonths] = "سه ماه اخیر",
+        [DateRangePreset.ThisYear] = "امسال",
+        [DateRangePreset.All] = "همه",
+    };
+
+    [Parameter]
+    public long PersonId { get; set; }
+
+    private PersonStatementQueryModel _statement;
+    private long _loadedPersonId;
+    private MudDataGrid<PersonStatementRowQueryModel> _grid;
+
+    private DateRangePreset _period = DateRangePresets.Default;
+    private List<FilterChip> _chips = new List<FilterChip>();
+    private int _totalCount;
+
+    // The line above the table: "brought forward" on the first page, the carried balance on later pages.
+    private PersonBalanceQueryModel _gridStartBalance;
+    private bool _isGridFirstPage = true;
+
+    private List<PersonStatementRowQueryModel> _cards = new List<PersonStatementRowQueryModel>();
+    private int _cardPage = PagingDefaults.FirstPage;
+    private bool _hasMoreCards;
+    private bool _isLoadingCards;
+
+    private string PageTitleText => _statement is null ? PageTitlePrefix : PageTitlePrefix + " " + _statement.FullName;
+
+    private PersonBalanceQueryModel GridStartBalance => _gridStartBalance ?? _statement.BroughtForward;
+
+    // The page is reused when the address moves to another person, so the person is loaded here, not in OnInitialized.
+    protected override void OnParametersSet()
+    {
+        if (PersonId == _loadedPersonId)
+            return;
+
+        _loadedPersonId = PersonId;
+        _gridStartBalance = null;
+        _isGridFirstPage = true;
+        LoadCards(PagingDefaults.FirstPage);
+        if (_statement is not null && _grid is not null)
+            _ = _grid.ReloadServerData();
+    }
+
+    #region load
+    // ServerData is one of the allowed async exceptions; inside it only the synchronous query is called.
+    // The summary and the carried balance of this page come with the rows.
+    private Task<GridData<PersonStatementRowQueryModel>> LoadGridData(GridState<PersonStatementRowQueryModel> state, CancellationToken cancellationToken)
+    {
+        var searchModel = CreateSearchModel();
+        searchModel.Page = GridDataHelper.GetPage(state);
+        searchModel.PageSize = state.PageSize;
+
+        var statement = PersonQuery.GetStatement(searchModel);
+        if (statement is null)
+            return Task.FromResult(new GridData<PersonStatementRowQueryModel> { Items = new List<PersonStatementRowQueryModel>() });
+
+        _statement = statement;
+        _gridStartBalance = statement.PageStartBalance;
+        _isGridFirstPage = statement.Rows.Page == PagingDefaults.FirstPage;
+        _totalCount = statement.Rows.TotalCount;
+        StateHasChanged();
+        return Task.FromResult(GridDataHelper.ToGridData(statement.Rows));
+    }
+
+    private void LoadCards(int page)
+    {
+        _isLoadingCards = true;
+        var searchModel = CreateSearchModel();
+        searchModel.Page = page;
+
+        _statement = PersonQuery.GetStatement(searchModel);
+        _isLoadingCards = false;
+        if (_statement is null)
+            return;
+
+        if (page == PagingDefaults.FirstPage)
+            _cards = _statement.Rows.Items;
+        else
+            _cards.AddRange(_statement.Rows.Items);
+
+        _cardPage = page;
+        _hasMoreCards = _statement.Rows.HasNextPage;
+        _totalCount = _statement.Rows.TotalCount;
+    }
+
+    private void ShowMoreCards() => LoadCards(_cardPage + 1);
+
+    private PersonStatementSearchModel CreateSearchModel()
+    {
+        return new PersonStatementSearchModel
+        {
+            PersonId = PersonId,
+            FromDate = DateRangePresets.GetFromDate(_period, DateTime.Today),
+        };
+    }
+
+    // After a filter change: back to the first page of both lists (and a new summary).
+    // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
+    private async Task Reload()
+    {
+        LoadCards(PagingDefaults.FirstPage);
+        if (_grid is null)
+            return;
+
+        if (_grid.CurrentPage != 0)
+            _grid.NavigateTo(Page.First);
+
+        await _grid.ReloadServerData();
+    }
+    #endregion
+
+    #region filters
+    private Task OnPeriodChanged(DateRangePreset period)
+    {
+        _period = period;
+        UpdateChips();
+        return Reload();
+    }
+
+    private Task RemoveChip(FilterChip chip)
+    {
+        _period = DateRangePresets.Default;
+        UpdateChips();
+        return Reload();
+    }
+
+    private Task ClearFilters()
+    {
+        _period = DateRangePresets.Default;
+        UpdateChips();
+        return Reload();
+    }
+
+    // The default period (last 3 months) is not shown as a chip.
+    private void UpdateChips()
+    {
+        _chips = new List<FilterChip>();
+        if (_period != DateRangePresets.Default)
+            _chips.Add(new FilterChip(PeriodChipKey, "بازه: " + PeriodTexts[_period]));
+    }
+    #endregion
+
+    #region display
+    private string RowClass(PersonStatementRowQueryModel item, int index) => item.IsFinalized ? string.Empty : "ws-row--unfinalized";
+    #endregion
+}

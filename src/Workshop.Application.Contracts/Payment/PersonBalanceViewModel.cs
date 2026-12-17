@@ -4,6 +4,7 @@ namespace Workshop.Application.Contracts.Payment
     // IsFinal = false: at least one of the person's loads is not finalized yet and counts as zero, so the balance is not final.
     public class PersonBalanceViewModel
     {
+        public long PersonId { get; set; }
         public decimal Balance { get; set; }
         public bool IsFinal { get; set; }
     }

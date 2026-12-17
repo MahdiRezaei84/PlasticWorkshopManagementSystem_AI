@@ -317,6 +317,44 @@ namespace Workshop.Application.Tests.Person
         }
         #endregion
 
+        #region unfinalized flags and balances of the list
+        [Fact]
+        public void GetStatement_SaysWhichKindOfLoadIsUnfinalized()
+        {
+            AddIncomingLoad(Today, 1000000);
+            AddOutgoingLoad(Today, null);
+
+            var statement = _query.GetStatement(new PersonStatementSearchModel { PersonId = _personId });
+
+            Assert.False(statement.HasUnfinalizedIncomingLoads);
+            Assert.True(statement.HasUnfinalizedOutgoingLoads);
+        }
+
+        [Fact]
+        public void GetBalances_ReturnsTheCurrentBalanceOfEachAskedPerson()
+        {
+            var rezaId = AddPerson("رضا", -100000);
+            var hassanId = AddPerson("حسن", 0);
+            AddIncomingLoad(Today, 1000000);
+            AddIncomingLoad(Today, null);
+            AddPayment(Today, PaymentDirection.Paid, 300000);
+            AddPayment(Today, PaymentDirection.Received, 50000, rezaId);
+            AddPayment(Today, PaymentDirection.Paid, 70000, rezaId).Delete();
+            _context.SaveChanges();
+
+            var balances = _query.GetBalances(new List<long> { _personId, rezaId });
+
+            Assert.Equal(2, balances.Count);
+            Assert.Equal(700000m, balances[_personId].Amount);
+            Assert.False(balances[_personId].IsOwedToUs);
+            Assert.False(balances[_personId].IsFinal);
+            Assert.Equal(50000m, balances[rezaId].Amount);
+            Assert.True(balances[rezaId].IsOwedToUs);
+            Assert.True(balances[rezaId].IsFinal);
+            Assert.False(balances.ContainsKey(hassanId));
+        }
+        #endregion
+
         #region date filter
         [Fact]
         public void GetStatement_BothDatesIncludeTheirOwnDay()

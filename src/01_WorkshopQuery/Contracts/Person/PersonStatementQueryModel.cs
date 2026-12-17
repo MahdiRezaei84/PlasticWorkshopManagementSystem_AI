@@ -8,6 +8,7 @@ namespace _01_WorkshopQuery.Contracts.Person
     // BroughtForward = the balance before FromDate (the opening balance when there is no FromDate); it is never stored.
     // PageStartBalance = the balance before the first row of this page, shown at the top of every page
     // (on the first page it is BroughtForward).
+    // HasUnfinalizedIncomingLoads / HasUnfinalizedOutgoingLoads say which finalization list the warning links to.
     public class PersonStatementQueryModel
     {
         public long PersonId { get; set; }
@@ -18,6 +19,8 @@ namespace _01_WorkshopQuery.Contracts.Person
         public bool IsWorker { get; set; }
         public bool IsActive { get; set; }
         public PersonBalanceQueryModel CurrentBalance { get; set; }
+        public bool HasUnfinalizedIncomingLoads { get; set; }
+        public bool HasUnfinalizedOutgoingLoads { get; set; }
         public PersonBalanceQueryModel BroughtForward { get; set; }
         public PersonBalanceQueryModel PageStartBalance { get; set; }
         public PagedResult<PersonStatementRowQueryModel> Rows { get; set; }

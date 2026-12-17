@@ -1,0 +1,15 @@
+@* Empty state of the person statement (no transactions in the date range), shared by the table and the phone cards.
+   With a period other than the default, it offers "Clear filters" instead. *@
+<EmptyState Icon="@Icons.Material.Rounded.MenuBook"
+            Title="در این بازه چیزی ثبت نشده است."
+            Text="بارهای ورودی، فروش‌ها و پرداخت‌های این شخص این‌جا جمع می‌شوند. بازهٔ زمانی را بزرگ‌تر کنید تا حساب‌های قدیمی‌تر را ببینید."
+            IsFiltered="IsFiltered"
+            OnClearFilters="OnClearFilters" />
+
+@code {
+    [Parameter]
+    public bool IsFiltered { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+}

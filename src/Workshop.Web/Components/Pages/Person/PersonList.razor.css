@@ -1,12 +1,17 @@
 /* Persons list. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
 
+/* The name opens the person statement. */
+::deep .person__name-link {
+    font-weight: 600;
+}
+
 /* Phone numbers read left to right, with even digit widths. */
 .person__phone {
     font-variant-numeric: tabular-nums;
     color: var(--mud-palette-text-primary);
 }
 
-/* Phone card: name (and inactive badge) on top, roles below, then phone and opening balance. */
+/* Phone card: name (and inactive badge) on top, roles below, then phone and current balance. */
 .person__card {
     display: flex;
     flex-direction: column;

@@ -1,4 +1,4 @@
-/* Brought-forward / carried balance: a ledger line of its own, set apart by a dashed rule like a carried total. */
+/* Brought-forward / carried balance of a statement or wage ledger: a ledger line of its own, set apart by a dashed rule like a carried total. */
 .ledger-carry {
     display: flex;
     align-items: center;

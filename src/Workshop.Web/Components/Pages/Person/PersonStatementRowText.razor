@@ -1,0 +1,98 @@
+@using _01_WorkshopQuery.Contracts.Person
+@using Workshop.Application.Contracts.Payment
+@using Workshop.Web.Components.Layout
+@using Workshop.Web.Components.Pages.Payment
+
+@* "Description" cell of one statement row: an icon and a title for the kind of row (incoming load, sale, payment,
+   receipt, discount), then a quiet second line with the details: product, net weight × price for loads;
+   method or "direct transfer" for payments; and the notes. *@
+<div class="statement-row">
+    <span class="statement-row__title">
+        <MudIcon Icon="@Icon" Size="Size.Small" Class="statement-row__icon" aria-hidden="true" />
+        <span>@Title</span>
+        @if (Item.IsDirectTransfer)
+        {
+            <MudChip T="string"
+                     Size="Size.Small"
+                     Variant="Variant.Outlined"
+                     Color="Color.Default"
+                     Icon="@Icons.Material.Rounded.SwapHoriz"
+                     Class="statement-row__transfer">
+                @TransferText
+            </MudChip>
+        }
+    </span>
+    @if (HasDetails)
+    {
+        <span class="statement-row__details">
+            @if (Item.ProductTypeName is not null)
+            {
+                <span>@Item.ProductTypeName</span>
+            }
+            @if (IsLoad)
+            {
+                <span class="statement-row__weight">
+                    <MoneyText Value="Item.NetWeight" Unit="@KilogramUnit" EmptyText="@WeightMissingText" />
+                    <span aria-hidden="true">×</span>
+                    <MoneyText Value="Item.PricePerKg" Unit="@TomanUnit" EmptyText="@PriceMissingText" />
+                </span>
+            }
+            @if (ShowsMethod)
+            {
+                <span>@PaymentMethodText.Texts[Item.Method.Value]</span>
+            }
+            @if (Item.Description is not null)
+            {
+                <span class="statement-row__description" title="@Item.Description">@Item.Description</span>
+            }
+        </span>
+    }
+</div>
+
+@code {
+    private const string KilogramUnit = "کیلو";
+    private const string TomanUnit = "تومان";
+    private const string WeightMissingText = "وزن؟";
+    private const string PriceMissingText = "قیمت؟";
+    private const string TransferText = "انتقال مستقیم";
+
+    [Parameter]
+    public PersonStatementRowQueryModel Item { get; set; }
+
+    private bool IsLoad => Item.RowType != PersonStatementRowType.Payment;
+
+    private bool IsDiscount => Item.Method == PaymentMethod.Discount;
+
+    // A direct transfer is always by card, and a discount says its method in its title.
+    private bool ShowsMethod => Item.Method.HasValue && !Item.IsDirectTransfer && !IsDiscount;
+
+    private bool HasDetails => IsLoad || ShowsMethod || Item.Description is not null;
+
+    private string Icon
+    {
+        get
+        {
+            if (Item.RowType == PersonStatementRowType.IncomingLoad)
+                return NavigationMenu.IncomingLoads.Icon;
+            if (Item.RowType == PersonStatementRowType.OutgoingLoad)
+                return NavigationMenu.Sales.Icon;
+
+            return IsDiscount ? Icons.Material.Rounded.Discount : NavigationMenu.Payments.Icon;
+        }
+    }
+
+    private string Title
+    {
+        get
+        {
+            if (Item.RowType == PersonStatementRowType.IncomingLoad)
+                return "بار ورودی";
+            if (Item.RowType == PersonStatementRowType.OutgoingLoad)
+                return "فروش";
+            if (IsDiscount)
+                return "تخفیف";
+
+            return Item.Direction == PaymentDirection.Paid ? "پرداخت به او" : "دریافت از او";
+        }
+    }
+}

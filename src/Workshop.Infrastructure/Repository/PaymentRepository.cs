@@ -86,32 +86,35 @@ namespace Workshop.Infrastructure.Repository
 
         #region get person balance
         // Balance = OpeningBalance + Σ incoming loads − Σ paid + Σ received − Σ sales (PRD §6). This is the only place
-        // the formula is written. An unfinalized load has no TotalAmount yet: it counts as zero and makes the balance not final.
+        // the formula is written (CalculatePersonBalances). An unfinalized load has no TotalAmount yet: it counts as zero
+        // and makes the balance not final.
         // Deleted rows are hidden by the query filters, so they take part in no calculation.
         // Discount rows are ordinary payments here: they reduce the balance like the money they settle.
         // Returns null when the person is not found.
         public PersonBalanceViewModel GetPersonBalance(long personId)
         {
-            return CalculatePersonBalance(personId, null);
+            return CalculatePersonBalances(new List<long> { personId }, null).FirstOrDefault();
         }
 
         // The same balance over the rows dated before the given day only: the "brought forward" line of a statement.
         // Returns null when the person is not found.
         public PersonBalanceViewModel GetPersonBalanceBefore(long personId, DateTime beforeDate)
         {
-            return CalculatePersonBalance(personId, beforeDate);
+            return CalculatePersonBalances(new List<long> { personId }, beforeDate).FirstOrDefault();
         }
 
-        // beforeDate empty = all of the person's rows.
-        private PersonBalanceViewModel CalculatePersonBalance(long personId, DateTime? beforeDate)
+        // The balances of one page of the persons list, with one query (no query per person).
+        public List<PersonBalanceViewModel> GetPersonBalances(List<long> personIds)
         {
-            var person = _context.Persons.FirstOrDefault(x => x.Id == personId);
-            if (person == null)
-                return null;
+            return CalculatePersonBalances(personIds, null);
+        }
 
-            var incomingLoads = _context.IncomingLoads.Where(x => x.PersonId == personId);
-            var outgoingLoads = _context.OutgoingLoads.Where(x => x.PersonId == personId);
-            var payments = _context.Payments.Where(x => x.PersonId == personId);
+        // beforeDate empty = all of the persons' rows. Each balance is a subquery of the same SQL.
+        private List<PersonBalanceViewModel> CalculatePersonBalances(List<long> personIds, DateTime? beforeDate)
+        {
+            var incomingLoads = _context.IncomingLoads.AsQueryable();
+            var outgoingLoads = _context.OutgoingLoads.AsQueryable();
+            var payments = _context.Payments.AsQueryable();
 
             if (beforeDate.HasValue)
             {
@@ -121,20 +124,20 @@ namespace Workshop.Infrastructure.Repository
                 payments = payments.Where(x => x.Date < day);
             }
 
-            var balance = person.OpeningBalance
-                + incomingLoads.Sum(x => x.TotalAmount ?? 0)
-                - payments.Where(x => x.Direction == PaymentDirection.Paid).Sum(x => x.Amount)
-                - outgoingLoads.Sum(x => x.TotalAmount ?? 0)
-                + payments.Where(x => x.Direction == PaymentDirection.Received).Sum(x => x.Amount);
-
-            var hasUnfinalizedLoads = incomingLoads.Any(x => !x.TotalAmount.HasValue)
-                || outgoingLoads.Any(x => !x.TotalAmount.HasValue);
-
-            return new PersonBalanceViewModel
-            {
-                Balance = balance,
-                IsFinal = !hasUnfinalizedLoads,
-            };
+            return _context.Persons
+                .Where(x => personIds.Contains(x.Id))
+                .Select(x => new PersonBalanceViewModel
+                {
+                    PersonId = x.Id,
+                    Balance = x.OpeningBalance
+                        + incomingLoads.Where(load => load.PersonId == x.Id).Sum(load => load.TotalAmount ?? 0)
+                        - payments.Where(payment => payment.PersonId == x.Id && payment.Direction == PaymentDirection.Paid).Sum(payment => payment.Amount)
+                        - outgoingLoads.Where(sale => sale.PersonId == x.Id).Sum(sale => sale.TotalAmount ?? 0)
+                        + payments.Where(payment => payment.PersonId == x.Id && payment.Direction == PaymentDirection.Received).Sum(payment => payment.Amount),
+                    IsFinal = !incomingLoads.Any(load => load.PersonId == x.Id && !load.TotalAmount.HasValue)
+                        && !outgoingLoads.Any(sale => sale.PersonId == x.Id && !sale.TotalAmount.HasValue),
+                })
+                .ToList();
         }
         #endregion
 

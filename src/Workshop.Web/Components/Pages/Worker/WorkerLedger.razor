@@ -106,7 +106,7 @@ else
         <MudHidden Breakpoint="Breakpoint.SmAndDown">
             @if (!_isDeletedView)
             {
-                <WorkerLedgerCarryLine Balance="_ledger.BroughtForward" WorkerName="@_ledger.FullName" />
+                <BalanceCarryLine Amount="_ledger.BroughtForward.Amount" IsOwedToUs="_ledger.BroughtForward.IsOwedToUs" Name="@_ledger.FullName" />
             }
             <MudDataGrid T="WorkerLedgerRowQueryModel"
                          @ref="_grid"
@@ -183,7 +183,7 @@ else
             @if (!_isDeletedView)
             {
                 <div class="ledger__card-carry">
-                    <WorkerLedgerCarryLine Balance="_ledger.BroughtForward" WorkerName="@_ledger.FullName" />
+                    <BalanceCarryLine Amount="_ledger.BroughtForward.Amount" IsOwedToUs="_ledger.BroughtForward.IsOwedToUs" Name="@_ledger.FullName" />
                 </div>
             }
             <CardList TItem="WorkerLedgerRowQueryModel"
