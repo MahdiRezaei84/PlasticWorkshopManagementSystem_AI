@@ -563,9 +563,9 @@ The values below are a suggested starting point and are finalized in T04 inside 
 | Primary / secondary text | `#1F2937` / `#6B7280` | `#E5E7EB` / `#9CA3AF` | Text |
 | Lines and borders | `#E5E7EB` | `#1F2937` | Dividers and field borders |
 | Amber (unfinalized) | `#D97706` | `#FBBF24` | Unfinalized load bar and badge, "Set price" button |
-| Red (delete and error only) | `#DC2626` | `#F87171` | Delete icon, error message, field error |
-| "They are owed" («طلب او») | `#7C3AED` | `#A78BFA` | Balance the workshop owes |
-| "We are owed" («طلب ما») | `#0284C7` | `#38BDF8` | Balance the person owes |
+| Red (delete, error, "they are owed") | `#DC2626` | `#F87171` | Delete icon, error message, field error, «طلب او» balance |
+| "They are owed" («طلب او») | red (`#DC2626` / `#F87171`) | | Balance the workshop owes (supplier, buyer or worker) |
+| "We are owed" («طلب ما») | green (`#059669` / `#34D399`) | | Balance the person or worker owes |
 
 - **Corner radius:** 12 px for cards and modals, 8 px for buttons and fields.
 - **Shadows:** soft and minimal; surfaces are separated mostly by background color and thin borders.
@@ -573,7 +573,7 @@ The values below are a suggested starting point and are finalized in T04 inside 
 - **Font:** Vazirmatn with a fixed scale (page title, card title, body, small text); Persian digits in display; tabular (fixed-width) numerals in tables.
 - **Icons:** a single set (Material Rounded) across the whole system.
 - **Motion:** only short, subtle transitions (around 150–200 ms) for hover, opening and closing modals and menus.
-- **Color rules:** green for primary actions; amber only for "unfinalized"; red only for delete and errors; two distinct colors for "they are owed" and "we are owed".
+- **Color rules:** green for primary actions and "we are owed" balances; amber only for "unfinalized"; red for delete, errors and "they are owed" balances (the owner's choice, replacing the earlier purple/blue).
 
 ### 11.3 Overall Layout
 

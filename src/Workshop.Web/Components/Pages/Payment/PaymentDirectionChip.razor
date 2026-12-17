@@ -1,8 +1,8 @@
 @using Workshop.Application.Contracts.Payment
 
 @* Direction of one payment (PRD §11.8): a label with an arrow and a color, never a sign.
-   The colors follow the balance colors: a payment to a person moves the balance toward "we are owed" (blue),
-   a receipt from a person toward "they are owed" (purple). Texts is also used by the list's direction filter. *@
+   Paid is blue (Info), Received is purple (Tertiary): two calm colors, not the red/green of balances, so a receipt
+   (money coming in) is never shown in red. Texts is also used by the list's direction filter. *@
 <MudChip T="string"
          Size="Size.Small"
          Variant="Variant.Text"

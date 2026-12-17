@@ -117,7 +117,7 @@ Projects and references (dependencies point inward):
 - List page order: page header (title + count, primary "Add" button) → summary cards → toolbar (search, filters, clear) → filter chips → table → pagination. Filtering, sorting and paging are **server-side**.
 - Actions column last (left in RTL), sticky, icon buttons with Tooltip and `aria-label`: Details, Edit, Delete (red) / Deactivate, Set price (amber, unfinalized only). More than three → "⋮" menu.
 - Mobile: card lists, floating "+" button, bottom-sheet filters, "Sort" dropdown, "Show more" paging, 44 px touch targets, bottom navigation.
-- **Colors, spacing and radii only from `WorkshopTheme`** — no hard-coded colors in components. Green = primary actions, amber = unfinalized only, red = delete/errors only, purple/blue = "they are owed"/"we are owed".
+- **Colors, spacing and radii only from `WorkshopTheme`** — no hard-coded colors in components. Green = primary actions, amber = unfinalized only, red = delete/errors and "they are owed" balances, green = "we are owed" balances.
 - Amounts with thousands separators + "Toman"; weights + "kg"; Persian digits; tabular numerals in tables. Skeleton loading, designed empty states, both themes equally polished.
 - Visual quality is an acceptance criterion: a working page that does not meet PRD §11 is not done.
 

@@ -46,8 +46,9 @@
     --ws-radius-surface: 12px;
     --ws-space: 8px;
     --ws-transition: 160ms ease;
-    --ws-they-owed: var(--mud-palette-tertiary);
-    --ws-we-owed: var(--mud-palette-info);
+    /* Balances: red = the workshop owes them ("طلب او"), green = they owe the workshop ("طلب ما"). */
+    --ws-they-owed: var(--mud-palette-error);
+    --ws-we-owed: var(--mud-palette-success);
     --ws-unfinalized: var(--mud-palette-warning);
 }
 

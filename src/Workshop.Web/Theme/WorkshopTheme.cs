@@ -29,8 +29,8 @@ namespace Workshop.Web.Theme
             Shadows = CreateShadows(),
         };
 
-        // Primary = recycling green, Tertiary = "they are owed", Info = "we are owed",
-        // Warning = unfinalized only, Error = delete and errors only.
+        // Primary = recycling green, Warning = unfinalized only, Error = delete, errors and "they are owed" balances,
+        // Success = "we are owed" balances.
         private static PaletteLight CreateLightPalette() => new()
         {
             Primary = "#059669",

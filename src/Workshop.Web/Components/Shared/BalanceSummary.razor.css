@@ -1,5 +1,5 @@
 /* Current balance of a statement or wage ledger: the one strong element of the page.
-   The whole block takes the balance color (purple = we owe them, blue = they owe us) through
+   The whole block takes the balance color (red = we owe them, green = they owe us) through
    currentColor: a tinted edge, the direction word and the big amount. Settled = quiet grey. */
 .balance-summary {
     position: relative;
