@@ -132,27 +132,27 @@ namespace Workshop.Application.Tests.Person
 
             var rows = _query.GetStatement(new PersonStatementSearchModel { PersonId = _personId }).Rows.Items;
 
-            Assert.Equal(PersonStatementRowType.IncomingLoad, rows[0].RowType);
-            Assert.Equal(1000000m, rows[0].CreditAmount);
-            Assert.Null(rows[0].DebitAmount);
-            Assert.Equal(1000000m, rows[0].Balance.Amount);
-
-            Assert.Equal(PersonStatementRowType.OutgoingLoad, rows[1].RowType);
-            Assert.Equal(400000m, rows[1].DebitAmount);
-            Assert.Null(rows[1].CreditAmount);
-            Assert.Equal(600000m, rows[1].Balance.Amount);
-
-            Assert.Equal(PersonStatementRowType.Payment, rows[2].RowType);
-            Assert.Equal(PaymentDirection.Paid, rows[2].Direction);
-            Assert.Equal(500000m, rows[2].DebitAmount);
-            Assert.Null(rows[2].CreditAmount);
-            Assert.Equal(100000m, rows[2].Balance.Amount);
-
-            Assert.Equal(PaymentDirection.Received, rows[3].Direction);
-            Assert.Equal(100000m, rows[3].CreditAmount);
+            Assert.Equal(PersonStatementRowType.IncomingLoad, rows[3].RowType);
+            Assert.Equal(1000000m, rows[3].CreditAmount);
             Assert.Null(rows[3].DebitAmount);
-            Assert.Equal(200000m, rows[3].Balance.Amount);
-            Assert.False(rows[3].Balance.IsOwedToUs);
+            Assert.Equal(1000000m, rows[3].Balance.Amount);
+
+            Assert.Equal(PersonStatementRowType.OutgoingLoad, rows[2].RowType);
+            Assert.Equal(400000m, rows[2].DebitAmount);
+            Assert.Null(rows[2].CreditAmount);
+            Assert.Equal(600000m, rows[2].Balance.Amount);
+
+            Assert.Equal(PersonStatementRowType.Payment, rows[1].RowType);
+            Assert.Equal(PaymentDirection.Paid, rows[1].Direction);
+            Assert.Equal(500000m, rows[1].DebitAmount);
+            Assert.Null(rows[1].CreditAmount);
+            Assert.Equal(100000m, rows[1].Balance.Amount);
+
+            Assert.Equal(PaymentDirection.Received, rows[0].Direction);
+            Assert.Equal(100000m, rows[0].CreditAmount);
+            Assert.Null(rows[0].DebitAmount);
+            Assert.Equal(200000m, rows[0].Balance.Amount);
+            Assert.False(rows[0].Balance.IsOwedToUs);
         }
 
         [Fact]
@@ -164,7 +164,7 @@ namespace Workshop.Application.Tests.Person
 
             var statement = _query.GetStatement(new PersonStatementSearchModel { PersonId = _personId });
 
-            var discount = statement.Rows.Items[2];
+            var discount = statement.Rows.Items[0];
             Assert.Equal(PaymentMethod.Discount, discount.Method);
             Assert.Equal(10000m, discount.DebitAmount);
             Assert.Equal(0m, discount.Balance.Amount);
@@ -199,16 +199,16 @@ namespace Workshop.Application.Tests.Person
 
             var rows = _query.GetStatement(new PersonStatementSearchModel { PersonId = _personId }).Rows.Items;
 
-            Assert.Equal(PersianDate.ToPersianString(new DateTime(2024, 3, 20)), rows[0].Date);
-            Assert.Equal(1000, rows[0].NetWeight);
-            Assert.Equal(2000m, rows[0].PricePerKg);
-            Assert.Null(rows[0].ProductTypeName);
-            Assert.True(rows[0].IsFinalized);
+            Assert.Equal(PersianDate.ToPersianString(new DateTime(2024, 3, 20)), rows[2].Date);
+            Assert.Equal(1000, rows[2].NetWeight);
+            Assert.Equal(2000m, rows[2].PricePerKg);
+            Assert.Null(rows[2].ProductTypeName);
+            Assert.True(rows[2].IsFinalized);
             Assert.Equal("آسیابی", rows[1].ProductTypeName);
             Assert.Equal(500m, rows[1].PricePerKg);
-            Assert.Equal(PaymentMethod.Cash, rows[2].Method);
-            Assert.False(rows[2].IsDirectTransfer);
-            Assert.Equal("توضیح", rows[2].Description);
+            Assert.Equal(PaymentMethod.Cash, rows[0].Method);
+            Assert.False(rows[0].IsDirectTransfer);
+            Assert.Equal("توضیح", rows[0].Description);
             Assert.All(rows, x => Assert.True(x.Id > 0));
         }
         #endregion
@@ -225,7 +225,7 @@ namespace Workshop.Application.Tests.Person
 
             Assert.False(statement.CurrentBalance.IsFinal);
             Assert.Equal(1000000m, statement.CurrentBalance.Amount);
-            Assert.True(statement.Rows.Items[0].Balance.IsFinal);
+            Assert.True(statement.Rows.Items[2].Balance.IsFinal);
 
             var unfinalizedLoad = statement.Rows.Items[1];
             Assert.False(unfinalizedLoad.IsFinalized);
@@ -234,7 +234,7 @@ namespace Workshop.Application.Tests.Person
             Assert.Equal(1000000m, unfinalizedLoad.Balance.Amount);
             Assert.False(unfinalizedLoad.Balance.IsFinal);
 
-            var unfinalizedSale = statement.Rows.Items[2];
+            var unfinalizedSale = statement.Rows.Items[0];
             Assert.False(unfinalizedSale.IsFinalized);
             Assert.Null(unfinalizedSale.DebitAmount);
             Assert.Equal(1000000m, unfinalizedSale.Balance.Amount);
@@ -261,7 +261,7 @@ namespace Workshop.Application.Tests.Person
 
         #region order and paging
         [Fact]
-        public void GetStatement_RowsAreOrderedByDate_ThenByTheTimeTheyWereRecorded()
+        public void GetStatement_RowsAreNewestByDateFirst_ThenNewestRecordedFirst_AndTheBalanceFollowsTheDates()
         {
             AddIncomingLoad(Today, 300000);
             AddPayment(Today.AddDays(-5), PaymentDirection.Received, 100000);
@@ -269,14 +269,16 @@ namespace Workshop.Application.Tests.Person
 
             var rows = _query.GetStatement(new PersonStatementSearchModel { PersonId = _personId }).Rows.Items;
 
-            Assert.Equal(100000m, rows[0].CreditAmount);
+            Assert.Equal(50000m, rows[0].DebitAmount);
+            Assert.Equal(350000m, rows[0].Balance.Amount);
             Assert.Equal(300000m, rows[1].CreditAmount);
-            Assert.Equal(50000m, rows[2].DebitAmount);
-            Assert.Equal(350000m, rows[2].Balance.Amount);
+            Assert.Equal(400000m, rows[1].Balance.Amount);
+            Assert.Equal(100000m, rows[2].CreditAmount);
+            Assert.Equal(100000m, rows[2].Balance.Amount);
         }
 
         [Fact]
-        public void GetStatement_EveryPage_StartsFromTheBalanceOfTheRowsBeforeIt()
+        public void GetStatement_Pages_CountFromTheNewestRow_AndEachPageEndsWithTheBalanceOfTheOlderRows()
         {
             var personId = AddPerson("رضا", 10000);
             for (var day = 1; day <= 5; day++)
@@ -285,23 +287,25 @@ namespace Workshop.Application.Tests.Person
             var firstPage = _query.GetStatement(new PersonStatementSearchModel { PersonId = personId, PageSize = 2 });
 
             Assert.Equal(5, firstPage.Rows.TotalCount);
-            Assert.Equal(10000m, firstPage.PageStartBalance.Amount);
-            Assert.Equal(1000m, firstPage.Rows.Items[0].CreditAmount);
-            Assert.Equal(11000m, firstPage.Rows.Items[0].Balance.Amount);
-            Assert.Equal(13000m, firstPage.Rows.Items[1].Balance.Amount);
+            Assert.Equal(5000m, firstPage.Rows.Items[0].CreditAmount);
+            Assert.Equal(25000m, firstPage.Rows.Items[0].Balance.Amount);
+            Assert.Equal(20000m, firstPage.Rows.Items[1].Balance.Amount);
+            Assert.Equal(16000m, firstPage.BalanceBeforePage.Amount);
 
             var secondPage = _query.GetStatement(new PersonStatementSearchModel { PersonId = personId, Page = 2, PageSize = 2 });
 
-            Assert.Equal(10000m, secondPage.BroughtForward.Amount);
-            Assert.Equal(13000m, secondPage.PageStartBalance.Amount);
             Assert.Equal(3000m, secondPage.Rows.Items[0].CreditAmount);
             Assert.Equal(16000m, secondPage.Rows.Items[0].Balance.Amount);
-            Assert.Equal(20000m, secondPage.Rows.Items[1].Balance.Amount);
+            Assert.Equal(13000m, secondPage.Rows.Items[1].Balance.Amount);
+            Assert.Equal(11000m, secondPage.BalanceBeforePage.Amount);
 
             var lastPage = _query.GetStatement(new PersonStatementSearchModel { PersonId = personId, Page = 3, PageSize = 2 });
 
-            Assert.Equal(20000m, lastPage.PageStartBalance.Amount);
-            Assert.Equal(25000m, Assert.Single(lastPage.Rows.Items).Balance.Amount);
+            var oldest = Assert.Single(lastPage.Rows.Items);
+            Assert.Equal(1000m, oldest.CreditAmount);
+            Assert.Equal(11000m, oldest.Balance.Amount);
+            Assert.Equal(10000m, lastPage.BalanceBeforePage.Amount);
+            Assert.Equal(10000m, lastPage.BroughtForward.Amount);
         }
 
         [Fact]
@@ -376,9 +380,9 @@ namespace Workshop.Application.Tests.Person
 
             Assert.Equal(1m, statement.BroughtForward.Amount);
             Assert.Equal(2, statement.Rows.TotalCount);
-            Assert.Equal(10m, statement.Rows.Items[0].CreditAmount);
-            Assert.Equal(100m, statement.Rows.Items[1].CreditAmount);
-            Assert.Equal(111m, statement.Rows.Items[1].Balance.Amount);
+            Assert.Equal(10m, statement.Rows.Items[1].CreditAmount);
+            Assert.Equal(100m, statement.Rows.Items[0].CreditAmount);
+            Assert.Equal(111m, statement.Rows.Items[0].Balance.Amount);
             Assert.Equal(889m, statement.CurrentBalance.Amount);
             Assert.True(statement.CurrentBalance.IsOwedToUs);
         }

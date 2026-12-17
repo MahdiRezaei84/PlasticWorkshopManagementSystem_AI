@@ -6,7 +6,7 @@ namespace _01_WorkshopQuery.Contracts.Person
     // CreditAmount = the workshop owes the person more: an incoming load, or money received from the person.
     // DebitAmount = the workshop owes the person less: a sale, or money paid to the person.
     // An unfinalized load has neither (it counts as zero) and IsFinalized = false.
-    // Balance = the running balance after this row; its IsFinal = false while an unfinalized load is in it.
+    // Balance = the running balance after this row (counted from the oldest row to the newest); its IsFinal = false while an unfinalized load is in it.
     // Id is the load's, the sale's or the payment's own Id (the three tables count separately).
     // ProductTypeName, NetWeight and PricePerKg are only used by load rows (an incoming load has no product type);
     // Direction, Method and IsDirectTransfer only by payment rows (a discount is a payment with Method = Discount).

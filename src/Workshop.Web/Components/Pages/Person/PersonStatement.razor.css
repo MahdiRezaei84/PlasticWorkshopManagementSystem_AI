@@ -22,9 +22,9 @@
     font-variant-numeric: tabular-nums;
 }
 
-/* Phones: the brought-forward line sits on top of the card sheet, with the sheet's rounded top. */
+/* Phones: the brought-forward line sits under the last card, as its own rounded sheet. */
 .statement__card-carry {
-    margin-bottom: var(--ws-space);
+    margin-top: var(--ws-space);
     border: 1px solid var(--mud-palette-lines-default);
     border-radius: var(--ws-radius-surface);
     overflow: hidden;

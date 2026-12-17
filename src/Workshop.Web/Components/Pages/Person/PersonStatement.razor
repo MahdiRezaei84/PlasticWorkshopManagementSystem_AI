@@ -7,9 +7,11 @@
 
 @* Statement of one person (PRD §8 Statements, §10 /persons/{id}, §11.8).
    Summary on top (current balance, "not final" warning), date filter (default: last 3 months), then incoming loads,
-   sales and payments with date, description, debit, credit and running balance, 20 rows a page (PagingDefaults), oldest first.
-   The first page starts with the "brought forward" line (the balance before the date filter); every later page starts
-   with the balance carried from the pages before it. Phones show cards with "Show more" under the brought-forward line.
+   sales and payments with date, description, debit, credit and running balance, 20 rows a page (PagingDefaults),
+   newest date first. Each row's balance is the balance after it, counted from the oldest row, so the line under the rows
+   is the balance before them: on the last page the "brought forward" line (the balance before the date filter), on the
+   other pages the balance of the older rows on the later pages. Phones show cards with "Show more" and the
+   brought-forward line under the last card.
    Everything is calculated by IPersonQuery; this page only shows it. *@
 <MudLink Href="@NavigationMenu.Persons.Href" Class="ws-back-link" Typo="Typo.body2">
     <MudIcon Icon="@Icons.Material.Rounded.ArrowForward" Size="Size.Small" />
@@ -67,10 +69,6 @@ else
         <FilterChips Chips="_chips" OnRemove="RemoveChip" />
 
         <MudHidden Breakpoint="Breakpoint.SmAndDown">
-            <BalanceCarryLine Amount="GridStartBalance.Amount"
-                              IsOwedToUs="GridStartBalance.IsOwedToUs"
-                              Name="@_statement.FullName"
-                              IsPreviousPage="!_isGridFirstPage" />
             <MudDataGrid T="PersonStatementRowQueryModel"
                          @ref="_grid"
                          ServerData="LoadGridData"
@@ -111,17 +109,16 @@ else
                     <PersonStatementEmptyState IsFiltered="_chips.Count > 0" OnClearFilters="ClearFilters" />
                 </NoRecordsContent>
                 <PagerContent>
+                    <BalanceCarryLine Amount="GridBalanceBeforePage.Amount"
+                                      IsOwedToUs="GridBalanceBeforePage.IsOwedToUs"
+                                      Name="@_statement.FullName"
+                                      IsOlderRows="_isGridOlderRows" />
                     <ListPager TItem="PersonStatementRowQueryModel" />
                 </PagerContent>
             </MudDataGrid>
         </MudHidden>
 
         <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
-            <div class="statement__card-carry">
-                <BalanceCarryLine Amount="_statement.BroughtForward.Amount"
-                                  IsOwedToUs="_statement.BroughtForward.IsOwedToUs"
-                                  Name="@_statement.FullName" />
-            </div>
             <CardList TItem="PersonStatementRowQueryModel"
                       Items="_cards"
                       IsLoading="_isLoadingCards"
@@ -136,6 +133,14 @@ else
                     <PersonStatementEmptyState IsFiltered="_chips.Count > 0" OnClearFilters="ClearFilters" />
                 </EmptyContent>
             </CardList>
+            @if (!_hasMoreCards && !_isLoadingCards)
+            {
+                <div class="statement__card-carry">
+                    <BalanceCarryLine Amount="_statement.BroughtForward.Amount"
+                                      IsOwedToUs="_statement.BroughtForward.IsOwedToUs"
+                                      Name="@_statement.FullName" />
+                </div>
+            }
         </MudHidden>
     </div>
 }
@@ -163,9 +168,9 @@ else
     private List<FilterChip> _chips = new List<FilterChip>();
     private int _totalCount;
 
-    // The line above the table: "brought forward" on the first page, the carried balance on later pages.
-    private PersonBalanceQueryModel _gridStartBalance;
-    private bool _isGridFirstPage = true;
+    // The line under the table rows: "brought forward" on the last page, the balance of the older rows on the others.
+    private PersonBalanceQueryModel _gridBalanceBeforePage;
+    private bool _isGridOlderRows;
 
     private List<PersonStatementRowQueryModel> _cards = new List<PersonStatementRowQueryModel>();
     private int _cardPage = PagingDefaults.FirstPage;
@@ -174,7 +179,7 @@ else
 
     private string PageTitleText => _statement is null ? PageTitlePrefix : PageTitlePrefix + " " + _statement.FullName;
 
-    private PersonBalanceQueryModel GridStartBalance => _gridStartBalance ?? _statement.BroughtForward;
+    private PersonBalanceQueryModel GridBalanceBeforePage => _gridBalanceBeforePage ?? _statement.BroughtForward;
 
     // The page is reused when the address moves to another person, so the person is loaded here, not in OnInitialized.
     protected override void OnParametersSet()
@@ -183,8 +188,8 @@ else
             return;
 
         _loadedPersonId = PersonId;
-        _gridStartBalance = null;
-        _isGridFirstPage = true;
+        _gridBalanceBeforePage = null;
+        _isGridOlderRows = false;
         LoadCards(PagingDefaults.FirstPage);
         if (_statement is not null && _grid is not null)
             _ = _grid.ReloadServerData();
@@ -204,8 +209,8 @@ else
             return Task.FromResult(new GridData<PersonStatementRowQueryModel> { Items = new List<PersonStatementRowQueryModel>() });
 
         _statement = statement;
-        _gridStartBalance = statement.PageStartBalance;
-        _isGridFirstPage = statement.Rows.Page == PagingDefaults.FirstPage;
+        _gridBalanceBeforePage = statement.BalanceBeforePage;
+        _isGridOlderRows = statement.Rows.HasNextPage;
         _totalCount = statement.Rows.TotalCount;
         StateHasChanged();
         return Task.FromResult(GridDataHelper.ToGridData(statement.Rows));

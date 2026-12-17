@@ -46,7 +46,8 @@ namespace _01_WorkshopQuery.Query
 
         #region get statement
         // The statement of one person: summary, "brought forward", and one page of incoming loads, sales and payments
-        // with a running balance. Rows are oldest first, so every page starts from the balance of the rows before it.
+        // with a running balance. The balance runs from the oldest row to the newest; the rows are then shown newest first,
+        // so the bottom of every page continues from the balance of the older rows on the later pages.
         // A few queries for the whole page (person, balances and the three row tables), never one per row.
         // Returns null when the person is not found.
         public PersonStatementQueryModel GetStatement(PersonStatementSearchModel searchModel)
@@ -60,10 +61,13 @@ namespace _01_WorkshopQuery.Query
             var rows = GetStatementRows(searchModel);
             ApplyRunningBalance(rows, broughtForward);
 
+            // Shown newest first (by date, then by the time they were recorded).
+            rows.Reverse();
             var page = Math.Max(searchModel.Page, PagingDefaults.FirstPage);
             var pageSize = Math.Clamp(searchModel.PageSize, 1, PagingDefaults.MaxPageSize);
             var rowsBeforePage = Math.Min((page - 1) * pageSize, rows.Count);
             var pageRows = rows.Skip(rowsBeforePage).Take(pageSize).Select(x => x.Model).ToList();
+            var olderRowIndex = rowsBeforePage + pageRows.Count;
 
             return new PersonStatementQueryModel
             {
@@ -78,7 +82,7 @@ namespace _01_WorkshopQuery.Query
                 HasUnfinalizedIncomingLoads = _context.IncomingLoads.Any(x => x.PersonId == person.Id && !x.TotalAmount.HasValue),
                 HasUnfinalizedOutgoingLoads = _context.OutgoingLoads.Any(x => x.PersonId == person.Id && !x.TotalAmount.HasValue),
                 BroughtForward = broughtForward,
-                PageStartBalance = rowsBeforePage == 0 ? broughtForward : rows[rowsBeforePage - 1].Model.Balance,
+                BalanceBeforePage = olderRowIndex < rows.Count ? rows[olderRowIndex].Model.Balance : broughtForward,
                 Rows = new PagedResult<PersonStatementRowQueryModel>(pageRows, rows.Count, page, pageSize),
             };
         }
@@ -98,7 +102,8 @@ namespace _01_WorkshopQuery.Query
 
         #region get statement rows
         // Incoming loads, sales and payments of the date range, merged by date and, on the same day,
-        // by the time they were recorded (the three tables count their Ids separately), oldest first.
+        // by the time they were recorded (the three tables count their Ids separately), oldest first
+        // (the order the running balance is calculated in).
         private List<StatementRow> GetStatementRows(PersonStatementSearchModel searchModel)
         {
             var rows = GetIncomingLoadRows(searchModel)
