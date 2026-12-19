@@ -10,12 +10,13 @@
     </div>
     <div class="ws-page-header__actions">
         @SecondaryActions
-        @if (OnAdd.HasDelegate)
+        @if (OnAdd.HasDelegate || AddDisabled)
         {
             <MudButton Variant="Variant.Filled"
                        Color="Color.Primary"
                        StartIcon="@Icons.Material.Rounded.Add"
                        Class="ws-page-header__add"
+                       Disabled="AddDisabled"
                        OnClick="OnAdd">
                 @AddText
             </MudButton>
@@ -40,6 +41,10 @@
 
     [Parameter]
     public EventCallback OnAdd { get; set; }
+
+    // Shows the "Add" button greyed out, while its modal is not built yet.
+    [Parameter]
+    public bool AddDisabled { get; set; }
 
     [Parameter]
     public RenderFragment SecondaryActions { get; set; }

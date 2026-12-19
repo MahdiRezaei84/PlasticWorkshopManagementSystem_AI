@@ -1,0 +1,11 @@
+/* Expenses table: the type and the notes may wrap onto more lines, but never run into the next column. */
+.expense-grid__type,
+.expense-grid__description {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.expense-grid__description {
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}

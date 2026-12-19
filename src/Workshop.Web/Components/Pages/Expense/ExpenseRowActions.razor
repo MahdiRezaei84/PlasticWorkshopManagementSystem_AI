@@ -1,0 +1,22 @@
+@using Workshop.Application.Contracts.Expense
+
+@* Row actions of one expense (PRD §11.4): Details, Edit, Delete.
+   On a phone card (InMenu) Details is left out: tapping the card opens it. *@
+<RowActions InMenu="InMenu" OnDetails="OnDetails" OnEdit="OnEdit" OnDelete="OnDelete" />
+
+@code {
+    [Parameter]
+    public ExpenseViewModel Item { get; set; }
+
+    [Parameter]
+    public bool InMenu { get; set; }
+
+    [Parameter]
+    public EventCallback OnDetails { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+}

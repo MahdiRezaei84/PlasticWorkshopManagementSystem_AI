@@ -8,5 +8,6 @@ namespace Workshop.Domain.ExpenseTypeAgg
     {
         EditExpenseType GetDetails(long id);
         PagedResult<ExpenseTypeViewModel> Search(ExpenseTypeSearchModel searchModel);
+        List<ExpenseTypeViewModel> GetExpenseTypes();
     }
 }

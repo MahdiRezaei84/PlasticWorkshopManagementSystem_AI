@@ -4,6 +4,7 @@
         StartIcon="@Icons.Material.Rounded.Add"
         Label="@Label"
         Class="ws-fab"
+        Disabled="Disabled"
         OnClick="OnClick" />
 
 @code {
@@ -12,4 +13,8 @@
 
     [Parameter]
     public EventCallback OnClick { get; set; }
+
+    // Shows the button greyed out, while its modal is not built yet.
+    [Parameter]
+    public bool Disabled { get; set; }
 }

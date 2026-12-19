@@ -1,0 +1,21 @@
+@using Workshop.Application.Contracts.Expense
+
+@* Phone card of one expense (PRD §11.7): expense type and amount on top, then the date and the notes. *@
+<div class="expense-card">
+    <div class="expense-card__top">
+        <span class="expense-card__type">@Item.ExpenseTypeName</span>
+        <MoneyText Value="Item.Amount" />
+    </div>
+    <div class="expense-card__bottom">
+        <span class="ws-tabular">@Item.Date</span>
+        @if (!string.IsNullOrWhiteSpace(Item.Description))
+        {
+            <span class="expense-card__description">@Item.Description</span>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public ExpenseViewModel Item { get; set; }
+}

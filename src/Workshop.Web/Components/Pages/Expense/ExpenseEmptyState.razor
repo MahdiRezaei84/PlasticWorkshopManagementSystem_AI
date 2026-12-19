@@ -1,0 +1,21 @@
+@using Workshop.Web.Components.Layout
+
+@* Empty state of the expenses list, shared by the table (desktop) and the cards (phones). *@
+<EmptyState Icon="@NavigationMenu.Expenses.Icon"
+            Title="هنوز هزینه‌ای ثبت نکرده‌اید."
+            Text="هزینه‌های خود کارگاه را اینجا ثبت کنید: اجاره، قبض برق و آب، تعمیرات و هر خرج دیگری که به هیچ طرف حسابی مربوط نیست."
+            AddText="ثبت هزینه"
+            OnAdd="OnAdd"
+            IsFiltered="IsFiltered"
+            OnClearFilters="OnClearFilters" />
+
+@code {
+    [Parameter]
+    public bool IsFiltered { get; set; }
+
+    [Parameter]
+    public EventCallback OnAdd { get; set; }
+
+    [Parameter]
+    public EventCallback OnClearFilters { get; set; }
+}

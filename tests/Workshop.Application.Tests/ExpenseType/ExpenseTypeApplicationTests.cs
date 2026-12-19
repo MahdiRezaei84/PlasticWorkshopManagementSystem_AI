@@ -195,6 +195,21 @@ namespace Workshop.Application.Tests.ExpenseType
             Assert.Equal("الف", items[1].Name);
         }
 
+        [Fact]
+        public void GetExpenseTypes_ReturnsEveryTypeByName_AlsoInactiveOnes()
+        {
+            CreateAndGetId("ب");
+            var inactiveId = CreateAndGetId("الف");
+            _application.Deactivate(inactiveId);
+
+            var items = _application.GetExpenseTypes();
+
+            Assert.Equal(2, items.Count);
+            Assert.Equal("الف", items[0].Name);
+            Assert.False(items[0].IsActive);
+            Assert.Equal("ب", items[1].Name);
+        }
+
         private long CreateAndGetId(string name)
         {
             _application.Create(new CreateExpenseType { Name = name });

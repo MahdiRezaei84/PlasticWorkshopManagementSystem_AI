@@ -1,0 +1,42 @@
+@using Workshop.Application.Contracts.Expense
+
+@* Details panel of one expense (PRD §11.6): every field of the expense, who recorded and edited it,
+   and Edit / Delete buttons. All values come from the list row. *@
+<DetailsPanel Open="Open"
+              OpenChanged="OpenChanged"
+              Title="جزئیات هزینه"
+              IsLoading="Item is null"
+              CreatedBy="@Item?.CreatedBy"
+              CreatedAt="@Item?.CreatedAt"
+              UpdatedBy="@Item?.UpdatedBy"
+              UpdatedAt="@Item?.UpdatedAt"
+              OnEdit="OnEdit"
+              OnDelete="OnDelete">
+    @if (Item is not null)
+    {
+        <DetailsField Label="نوع هزینه">@Item.ExpenseTypeName</DetailsField>
+        <DetailsField Label="تاریخ">@Item.Date</DetailsField>
+        <DetailsField Label="مبلغ"><MoneyText Value="Item.Amount" /></DetailsField>
+        @if (!string.IsNullOrWhiteSpace(Item.Description))
+        {
+            <DetailsField Label="توضیحات">@Item.Description</DetailsField>
+        }
+    }
+</DetailsPanel>
+
+@code {
+    [Parameter]
+    public bool Open { get; set; }
+
+    [Parameter]
+    public EventCallback<bool> OpenChanged { get; set; }
+
+    [Parameter]
+    public ExpenseViewModel Item { get; set; }
+
+    [Parameter]
+    public EventCallback OnEdit { get; set; }
+
+    [Parameter]
+    public EventCallback OnDelete { get; set; }
+}

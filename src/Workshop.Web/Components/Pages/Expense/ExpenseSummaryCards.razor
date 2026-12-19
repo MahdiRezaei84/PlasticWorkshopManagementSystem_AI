@@ -1,0 +1,23 @@
+@using System.Globalization
+@using Workshop.Application.Contracts.Expense
+
+@* Summary cards of the expenses list (PRD §11.4): this Persian month's total (whatever the filters are)
+   and the total of the rows the list's filters choose. The values come from ExpenseApplication.GetSummary;
+   nothing is calculated here. *@
+<div class="ws-summary-cards">
+    <SummaryCard Icon="@Icons.Material.Rounded.CalendarMonth" Label="هزینهٔ این ماه" Hint="از اول ماه جاری تا امروز">
+        <MoneyText Value="Summary.MonthTotalAmount" />
+    </SummaryCard>
+    <SummaryCard Icon="@Icons.Material.Rounded.FilterList" Label="جمع فهرست زیر" Hint="@FilteredHint">
+        <MoneyText Value="Summary.FilteredTotalAmount" />
+    </SummaryCard>
+</div>
+
+@code {
+    private const string FilteredHintFormat = "{0} هزینه با فیلترهای انتخاب‌شده";
+
+    [Parameter]
+    public ExpenseSummaryViewModel Summary { get; set; }
+
+    private string FilteredHint => string.Format(CultureInfo.InvariantCulture, FilteredHintFormat, PersianNumber.Format(Summary.FilteredCount));
+}

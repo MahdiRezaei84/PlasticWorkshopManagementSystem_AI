@@ -1,0 +1,34 @@
+/* Phone card of one expense. Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+.expense-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ws-space);
+    min-width: 0;
+}
+
+.expense-card__top,
+.expense-card__bottom {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ws-space);
+}
+
+.expense-card__type {
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.expense-card__bottom {
+    font-size: 0.875rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+/* The notes take one line on the card; the details panel shows them whole. */
+.expense-card__description {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}

@@ -103,5 +103,13 @@ namespace Workshop.Application
             return _expenseTypeRepository.Search(searchModel);
         }
         #endregion
+
+        #region get expense types
+        // Every expense type, also the inactive ones, for the type filter of the expenses list (old expenses keep their type).
+        public List<ExpenseTypeViewModel> GetExpenseTypes()
+        {
+            return _expenseTypeRepository.GetExpenseTypes();
+        }
+        #endregion
     }
 }
