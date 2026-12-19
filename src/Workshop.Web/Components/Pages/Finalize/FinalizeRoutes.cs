@@ -27,11 +27,14 @@ namespace Workshop.Web.Components.Pages.Finalize
             return WithPerson(SalesType, personId);
         }
 
-        // The unfinalized activities of this worker, of every activity type.
-        public static string WorkerActivities(long workerId)
+        // The unfinalized activities of this worker, of every activity type. workerId empty = of every worker.
+        public static string WorkerActivities(long? workerId)
         {
-            return Page + "?" + TypeParameter + "=" + WorkerActivitiesType + "&" + WorkerIdParameter + "="
-                + workerId.ToString(CultureInfo.InvariantCulture);
+            var address = Page + "?" + TypeParameter + "=" + WorkerActivitiesType;
+            if (!workerId.HasValue)
+                return address;
+
+            return address + "&" + WorkerIdParameter + "=" + workerId.Value.ToString(CultureInfo.InvariantCulture);
         }
 
         private static string WithPerson(string type, long? personId)

@@ -1,0 +1,54 @@
+@using System.Globalization
+@using _01_WorkshopQuery.Contracts.Home
+
+@* Today's figures on the home page (PRD §10 /, §11.8): incoming loads, sales, received, paid and expenses.
+   The values come from HomeQuery.GetTodaySummary; nothing is calculated here. Summary null = still loading (skeleton). *@
+<div class="home-today">
+    @if (Summary is null)
+    {
+        @for (var index = 0; index < CardCount; index++)
+        {
+            <div class="home-today__skeleton" aria-busy="true" aria-label="@LoadingText">
+                <MudSkeleton SkeletonType="SkeletonType.Text" Width="50%" />
+                <MudSkeleton SkeletonType="SkeletonType.Text" Width="80%" Height="40px" />
+                <MudSkeleton SkeletonType="SkeletonType.Text" Width="60%" />
+            </div>
+        }
+    }
+    else
+    {
+        <SummaryCard Icon="@NavigationMenu.IncomingLoads.Icon" Label="بار ورودی"
+                     Hint="@LoadHint(Summary.IncomingLoadCount, Summary.IncomingLoadNetWeight)">
+            <MoneyText Value="Summary.IncomingLoadTotalAmount" />
+        </SummaryCard>
+        <SummaryCard Icon="@NavigationMenu.Sales.Icon" Label="فروش"
+                     Hint="@LoadHint(Summary.OutgoingLoadCount, Summary.OutgoingLoadNetWeight)">
+            <MoneyText Value="Summary.OutgoingLoadTotalAmount" />
+        </SummaryCard>
+        <SummaryCard Icon="@Icons.Material.Rounded.SouthWest" Label="دریافتی" Hint="@MoneyHintText">
+            <MoneyText Value="Summary.ReceivedAmount" />
+        </SummaryCard>
+        <SummaryCard Icon="@Icons.Material.Rounded.NorthEast" Label="پرداختی" Hint="@MoneyHintText">
+            <MoneyText Value="Summary.PaidAmount" />
+        </SummaryCard>
+        <SummaryCard Icon="@NavigationMenu.Expenses.Icon" Label="هزینه" Hint="@ExpenseHintText">
+            <MoneyText Value="Summary.ExpenseAmount" />
+        </SummaryCard>
+    }
+</div>
+
+@code {
+    private const int CardCount = 5;
+    private const string LoadingText = "در حال بارگذاری";
+    private const string LoadHintFormat = "{0} بار · {1} کیلو";
+    private const string MoneyHintText = "بدون تخفیف‌ها";
+    private const string ExpenseHintText = "خرج‌های جاری امروز";
+
+    [Parameter]
+    public TodaySummaryQueryModel Summary { get; set; }
+
+    private static string LoadHint(int count, int netWeight)
+    {
+        return string.Format(CultureInfo.InvariantCulture, LoadHintFormat, PersianNumber.Format(count), PersianNumber.Format(netWeight));
+    }
+}

@@ -180,6 +180,94 @@
     color: var(--mud-palette-text-secondary);
 }
 
+/* ---------- Unfinalized rows (amber is used only here, for unfinalized) ---------- */
+
+.home-unfinalized {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: var(--ws-space) 0;
+    list-style: none;
+}
+
+.home-unfinalized__row {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--ws-space) * 1.5);
+    min-height: 64px;
+    padding: var(--ws-space) calc(var(--ws-space) * 2.5);
+    color: var(--mud-palette-text-primary);
+    text-decoration: none;
+    transition: background-color var(--ws-transition);
+}
+
+    .home-unfinalized__row:hover {
+        background: var(--mud-palette-table-hover);
+    }
+
+    .home-unfinalized__row:focus-visible {
+        outline: 2px solid var(--mud-palette-primary);
+        outline-offset: -2px;
+    }
+
+.home-unfinalized__icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--ws-radius-surface);
+    background: color-mix(in srgb, var(--ws-unfinalized) 14%, transparent);
+    color: var(--ws-unfinalized);
+}
+
+.home-unfinalized__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: calc(var(--ws-space) / 4);
+    min-width: 0;
+}
+
+.home-unfinalized__label {
+    font-weight: 600;
+}
+
+.home-unfinalized__hint {
+    font-size: 0.8125rem;
+    color: var(--mud-palette-text-secondary);
+}
+
+.home-unfinalized__count {
+    display: inline-flex;
+    align-items: baseline;
+    gap: calc(var(--ws-space) / 2);
+    font-size: 1.25rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--ws-unfinalized);
+}
+
+.home-unfinalized__unit {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--mud-palette-text-secondary);
+}
+
+.home-unfinalized__row ::deep .home-unfinalized__chevron {
+    flex: none;
+    color: var(--mud-palette-text-secondary);
+}
+
+.home-unfinalized__skeleton {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 64px;
+    padding: var(--ws-space) calc(var(--ws-space) * 2.5);
+}
+
 /* ---------- Responsive ---------- */
 
 @media (max-width: 1279.98px) {

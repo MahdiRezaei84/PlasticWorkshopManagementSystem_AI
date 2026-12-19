@@ -1,0 +1,36 @@
+/* Today's cards: five across on wide screens, then fewer per row, stacked one under another on phones.
+   Colors only from theme variables; spacing on the 8 px grid (--ws-space). */
+.home-today {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: calc(var(--ws-space) * 2);
+}
+
+.home-today__skeleton {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ws-space);
+    padding: calc(var(--ws-space) * 2) calc(var(--ws-space) * 2.5);
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: var(--ws-radius-surface);
+    background: var(--mud-palette-surface);
+}
+
+@media (max-width: 1279.98px) {
+    .home-today {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 959.98px) {
+    .home-today {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: calc(var(--ws-space) * 1.5);
+    }
+}
+
+@media (max-width: 599.98px) {
+    .home-today {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

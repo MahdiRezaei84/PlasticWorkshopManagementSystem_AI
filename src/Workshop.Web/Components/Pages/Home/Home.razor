@@ -1,10 +1,13 @@
 @page "/"
 @using _0_Framework.Application
+@using _01_WorkshopQuery.Contracts.Home
+@using Workshop.Web.Components.Pages.Finalize
+@inject IHomeQuery HomeQuery
 
 <PageTitle>خانه</PageTitle>
 
-@* Home (PRD §10). Quick entry opens each section's add modal via ?create=1.
-   Unfinalized loads and open accounts are filled in by their features (T09, T12, T15). *@
+@* Home (PRD §10). Quick entry opens each section's add modal via ?create=1. Today's cards and the unfinalized counts
+   come from HomeQuery; nothing is calculated here. Open accounts are filled in by T15.3. *@
 <header class="home-hero">
     <h1 class="home-hero__date">@_today</h1>
     <p class="home-hero__lead">بار، فروش، پرداخت و هزینهٔ امروز را از همین‌جا ثبت کنید.</p>
@@ -27,17 +30,59 @@
     </div>
 </section>
 
+<section class="home-section" aria-labelledby="today-summary-title">
+    <h2 id="today-summary-title" class="home-section__title">امروز</h2>
+    <HomeTodaySummary Summary="_todaySummary" />
+</section>
+
 <div class="home-panels">
     <section class="home-panel home-panel--unfinalized" aria-labelledby="unfinalized-title">
         <header class="home-panel__header">
             <MudIcon Icon="@Icons.Material.Rounded.PendingActions" Color="Color.Warning" />
-            <h2 id="unfinalized-title" class="home-panel__title">بارهای نهایی‌نشده</h2>
+            <h2 id="unfinalized-title" class="home-panel__title">نهایی‌نشده‌ها</h2>
         </header>
-        <div class="home-panel__empty">
-            <MudIcon Icon="@Icons.Material.Rounded.TaskAlt" Color="Color.Success" Size="Size.Large" />
-            <p class="home-panel__empty-title">باری منتظر قیمت یا ضایعات نیست.</p>
-            <p class="home-panel__empty-text">باری که قیمت یا ضایعاتش هنوز ثبت نشده باشد، این‌جا نشان داده می‌شود تا یادتان نرود.</p>
-        </div>
+        @if (_unfinalizedCounts is null)
+        {
+            <div class="home-unfinalized" aria-busy="true" aria-label="@LoadingText">
+                @for (var index = 0; index < UnfinalizedSkeletonRowCount; index++)
+                {
+                    <div class="home-unfinalized__skeleton">
+                        <MudSkeleton SkeletonType="SkeletonType.Text" Width="45%" />
+                        <MudSkeleton SkeletonType="SkeletonType.Text" Width="15%" />
+                    </div>
+                }
+            </div>
+        }
+        else if (HasUnfinalized)
+        {
+            <ul class="home-unfinalized">
+                @foreach (var row in UnfinalizedRows.Where(x => x.Count > 0))
+                {
+                    <li>
+                        <a href="@row.Href" class="home-unfinalized__row">
+                            <span class="home-unfinalized__icon"><MudIcon Icon="@row.Icon" /></span>
+                            <span class="home-unfinalized__text">
+                                <span class="home-unfinalized__label">@row.Label</span>
+                                <span class="home-unfinalized__hint">@row.Hint</span>
+                            </span>
+                            <span class="home-unfinalized__count">
+                                @PersianNumber.Format(row.Count)
+                                <span class="home-unfinalized__unit">@row.Unit</span>
+                            </span>
+                            <MudIcon Icon="@Icons.Material.Rounded.ChevronLeft" Class="home-unfinalized__chevron" />
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <div class="home-panel__empty">
+                <MudIcon Icon="@Icons.Material.Rounded.TaskAlt" Color="Color.Success" Size="Size.Large" />
+                <p class="home-panel__empty-title">باری منتظر قیمت یا ضایعات نیست.</p>
+                <p class="home-panel__empty-text">باری که قیمت یا ضایعاتش هنوز ثبت نشده باشد، این‌جا نشان داده می‌شود تا یادتان نرود.</p>
+            </div>
+        }
     </section>
 
     <section class="home-panel" aria-labelledby="open-accounts-title">
@@ -70,10 +115,32 @@
         new(NavigationMenu.Expenses, "هزینه", "خرج‌های جاری کارگاه"),
     ];
 
+    private sealed record UnfinalizedRow(string Icon, string Label, string Hint, int Count, string Unit, string Href);
+
+    private const string LoadingText = "در حال بارگذاری";
+    private const int UnfinalizedSkeletonRowCount = 3;
+
     private string _today = string.Empty;
+    private TodaySummaryQueryModel _todaySummary;
+    private UnfinalizedCountsQueryModel _unfinalizedCounts;
 
     protected override void OnInitialized()
     {
         _today = PersianDate.ToLongPersianString(DateTime.Now);
+        _todaySummary = HomeQuery.GetTodaySummary(DateTime.Now);
+        _unfinalizedCounts = HomeQuery.GetUnfinalizedCounts();
     }
+
+    private bool HasUnfinalized => UnfinalizedRows.Any(x => x.Count > 0);
+
+    // Each row opens the finalization page on its type, for every person or worker.
+    private UnfinalizedRow[] UnfinalizedRows =>
+    [
+        new(NavigationMenu.IncomingLoads.Icon, "بار ورودی", "وزن، ضایعات یا قیمتش معلوم نیست",
+            _unfinalizedCounts.IncomingLoadCount, "بار", FinalizeRoutes.IncomingLoads(null)),
+        new(NavigationMenu.Sales.Icon, "فروش", "وزن، افت یا قیمتش معلوم نیست",
+            _unfinalizedCounts.OutgoingLoadCount, "بار", FinalizeRoutes.Sales(null)),
+        new(Icons.Material.Rounded.Engineering, "کار کارگران", "وزن یا نرخش معلوم نیست",
+            _unfinalizedCounts.WorkerActivityCount, "کار", FinalizeRoutes.WorkerActivities(null)),
+    ];
 }
