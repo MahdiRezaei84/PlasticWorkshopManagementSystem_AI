@@ -1,6 +1,7 @@
 @using Workshop.Application.Contracts.Expense
 
-@* Phone card of one expense (PRD §11.7): expense type and amount on top, then the date and the notes. *@
+@* Phone card of one expense (PRD §11.7): expense type and amount on top, then the date and the notes.
+   A deleted expense (in the "deleted" view) also shows when it was deleted. *@
 <div class="expense-card">
     <div class="expense-card__top">
         <span class="expense-card__type">@Item.ExpenseTypeName</span>
@@ -13,6 +14,13 @@
             <span class="expense-card__description">@Item.Description</span>
         }
     </div>
+    @if (Item.IsDeleted)
+    {
+        <div class="expense-card__deleted">
+            <MudIcon Icon="@Icons.Material.Rounded.DeleteOutline" Size="Size.Small" />
+            <span>حذف‌شده در <span class="ws-tabular">@Item.DeletedAt</span></span>
+        </div>
+    }
 </div>
 
 @code {

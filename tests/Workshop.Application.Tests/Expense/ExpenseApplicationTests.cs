@@ -333,6 +333,27 @@ namespace Workshop.Application.Tests.Expense
         }
 
         [Fact]
+        public void Search_Deleted_ListsOnlyDeletedExpensesWithDeletedFields()
+        {
+            _application.Create(Expense(100000));
+            _application.Create(Expense(200000));
+            var deletedId = _context.Expenses.Single(x => x.Amount == 100000).Id;
+            _application.Delete(deletedId);
+
+            var deleted = _application.Search(new ExpenseSearchModel { IsDeleted = true });
+
+            var item = Assert.Single(deleted.Items);
+            Assert.Equal(deletedId, item.Id);
+            Assert.True(item.IsDeleted);
+            Assert.Equal("test", item.DeletedBy);
+            Assert.NotNull(item.DeletedAt);
+            var normal = Assert.Single(_application.Search(new ExpenseSearchModel()).Items);
+            Assert.False(normal.IsDeleted);
+            Assert.Null(normal.DeletedAt);
+            Assert.Null(normal.DeletedBy);
+        }
+
+        [Fact]
         public void DeleteOrRestore_UnknownOrNotDeleted_Fails()
         {
             _application.Create(Expense(100000));

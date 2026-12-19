@@ -9,3 +9,8 @@
     font-size: 0.875rem;
     color: var(--mud-palette-text-secondary);
 }
+
+/* Deleted view: when the expense was deleted, quieter than the expense's own date. */
+.expense-grid__deleted {
+    color: var(--mud-palette-text-secondary);
+}

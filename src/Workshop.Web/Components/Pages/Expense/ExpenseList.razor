@@ -14,7 +14,9 @@
    "This month" always shows the whole Persian month so far; "total of the list" follows the list's filters.
    Add and edit open the small expense modal through FormDialogLauncher (?create=1 / ?edit={id}, also from direct links).
    Details opens the details panel (on phones: tapping a card). Delete shows a Snackbar with "Restore".
-   After an edit the row gets a soft color that fades away. *@
+   After an edit the row gets a soft color that fades away.
+   The "View" filter switches to the deleted expenses: no summary cards, a "deleted at" column, and each row has only
+   Details and Restore. *@
 <PageHeader Title="هزینه‌ها"
             TotalCount="_totalCount"
             AddText="ثبت هزینه"
@@ -22,7 +24,10 @@
 
 <FormDialogLauncher TDialog="ExpenseFormDialog" Size="FormDialogSize.Small" OnSaved="OnSaved" @ref="_launcher" />
 
-<ExpenseSummaryCards Summary="_summary" />
+@if (!_isDeletedView)
+{
+    <ExpenseSummaryCards Summary="_summary" />
+}
 
 <div class="ws-list-surface">
     <ListToolbar SearchText="@_searchText"
@@ -69,6 +74,15 @@
                              Clearable="true">
                 <ItemTemplate Context="expenseTypeId">@ExpenseTypeItemText(expenseTypeId)</ItemTemplate>
             </MudAutocomplete>
+            <MudSelect T="bool"
+                       Value="_isDeletedView"
+                       ValueChanged="OnViewChanged"
+                       Label="نمایش"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                <MudSelectItem T="bool" Value="false">@RecordsViewText</MudSelectItem>
+                <MudSelectItem T="bool" Value="true">@DeletedViewText</MudSelectItem>
+            </MudSelect>
         </Filters>
     </ListToolbar>
     <FilterChips Chips="_chips" OnRemove="RemoveChip" />
@@ -107,6 +121,15 @@
                         }
                     </CellTemplate>
                 </TemplateColumn>
+                <TemplateColumn Title="زمان حذف"
+                                Sortable="false"
+                                Hidden="!_isDeletedView"
+                                HeaderClass="ws-grid__fit"
+                                CellClass="ws-grid__fit ws-tabular">
+                    <CellTemplate>
+                        <span class="expense-grid__deleted">@context.Item.DeletedAt</span>
+                    </CellTemplate>
+                </TemplateColumn>
                 <TemplateColumn Title="@ListDefaults.ActionsColumnTitle"
                                 Sortable="false"
                                 StickyRight="true"
@@ -116,7 +139,8 @@
                         <ExpenseRowActions Item="context.Item"
                                            OnDetails="() => OpenDetails(context.Item)"
                                            OnEdit="() => OpenEdit(context.Item)"
-                                           OnDelete="() => ConfirmDelete(context.Item)" />
+                                           OnDelete="() => ConfirmDelete(context.Item)"
+                                           OnRestore="() => RestoreFromList(context.Item)" />
                     </CellTemplate>
                 </TemplateColumn>
             </Columns>
@@ -124,7 +148,7 @@
                 <ListSkeleton />
             </LoadingContent>
             <NoRecordsContent>
-                <ExpenseEmptyState IsFiltered="_chips.Count > 0" OnAdd="OpenCreate" OnClearFilters="ClearFilters" />
+                <ExpenseEmptyState IsFiltered="HasFilters" IsDeletedView="_isDeletedView" OnAdd="OpenCreate" OnClearFilters="ClearFilters" />
             </NoRecordsContent>
             <PagerContent>
                 <ListPager TItem="ExpenseViewModel" />
@@ -148,12 +172,13 @@
                         <ExpenseRowActions Item="context"
                                            InMenu="true"
                                            OnEdit="() => OpenEdit(context)"
-                                           OnDelete="() => ConfirmDelete(context)" />
+                                           OnDelete="() => ConfirmDelete(context)"
+                                           OnRestore="() => RestoreFromList(context)" />
                     </Actions>
                 </ListCard>
             </ItemTemplate>
             <EmptyContent>
-                <ExpenseEmptyState IsFiltered="_chips.Count > 0" OnAdd="OpenCreate" OnClearFilters="ClearFilters" />
+                <ExpenseEmptyState IsFiltered="HasFilters" IsDeletedView="_isDeletedView" OnAdd="OpenCreate" OnClearFilters="ClearFilters" />
             </EmptyContent>
         </CardList>
     </MudHidden>
@@ -164,12 +189,16 @@
 <ExpenseDetailsPanel @bind-Open="_detailsOpen"
                      Item="_details"
                      OnEdit="() => OpenEdit(_details)"
-                     OnDelete="() => ConfirmDelete(_details)" />
+                     OnDelete="() => ConfirmDelete(_details)"
+                     OnRestore="() => RestoreFromList(_details)" />
 
 @code {
     private const string SearchChipKey = "Search";
     private const string PeriodChipKey = "Period";
     private const string ExpenseTypeChipKey = "ExpenseType";
+    private const string ViewChipKey = "View";
+    private const string RecordsViewText = "هزینه‌ها";
+    private const string DeletedViewText = "حذف‌شده‌ها";
     private const string DefaultSort = "";
     private const char SortSeparator = '-';
     private const string DescendingSuffix = "desc";
@@ -215,6 +244,7 @@
     private DateTime? _fromDate;
     private DateTime? _toDate;
     private long? _expenseTypeId;
+    private bool _isDeletedView;
     private string _mobileSort = DefaultSort;
     private List<FilterChip> _chips = new List<FilterChip>();
     private int _totalCount;
@@ -279,6 +309,7 @@
             FromDate = _period is null ? _fromDate : DateRangePresets.GetFromDate(_period.Value, DateTime.Today),
             ToDate = _period is null ? _toDate : null,
             ExpenseTypeId = _expenseTypeId,
+            IsDeleted = _isDeletedView,
         };
     }
 
@@ -332,6 +363,12 @@
         return FiltersChanged();
     }
 
+    private Task OnViewChanged(bool isDeletedView)
+    {
+        _isDeletedView = isDeletedView;
+        return FiltersChanged();
+    }
+
     private void OnMobileSortChanged(string sort)
     {
         _mobileSort = sort;
@@ -344,6 +381,8 @@
             _searchText = null;
         else if (chip.Key == PeriodChipKey)
             ClearPeriod();
+        else if (chip.Key == ViewChipKey)
+            _isDeletedView = false;
         else
             _expenseTypeId = null;
 
@@ -355,6 +394,7 @@
         _searchText = null;
         ClearPeriod();
         _expenseTypeId = null;
+        _isDeletedView = false;
         return FiltersChanged();
     }
 
@@ -380,7 +420,12 @@
             _chips.Add(new FilterChip(PeriodChipKey, "تاریخ: " + PeriodChipText()));
         if (_expenseTypeId.HasValue)
             _chips.Add(new FilterChip(ExpenseTypeChipKey, "نوع هزینه: " + ExpenseTypeName(_expenseTypeId)));
+        if (_isDeletedView)
+            _chips.Add(new FilterChip(ViewChipKey, "نمایش: " + DeletedViewText));
     }
+
+    // The empty state says "nothing found" only for real filters; the "deleted" view alone has its own empty state.
+    private bool HasFilters => _chips.Any(x => x.Key != ViewChipKey);
 
     // Empty when the dates do not filter anything ("All", or "custom" with no date chosen yet).
     private string PeriodChipText()
@@ -427,6 +472,13 @@
 
         Notifier.ShowDeleted(ExpenseApplication.Delete(item.Id), () => Restore(item));
         await Reload();
+    }
+
+    // "Restore" of a row in the "deleted" view (its row actions, its card menu or its details panel).
+    private Task RestoreFromList(ExpenseViewModel item)
+    {
+        Notifier.ShowResult(ExpenseApplication.Restore(item.Id));
+        return Reload();
     }
 
     // Called from the "Restore" button of the delete Snackbar, outside the page's own events.

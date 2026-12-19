@@ -1,17 +1,32 @@
 @using Workshop.Web.Components.Layout
 
-@* Empty state of the expenses list, shared by the table (desktop) and the cards (phones). *@
-<EmptyState Icon="@NavigationMenu.Expenses.Icon"
-            Title="هنوز هزینه‌ای ثبت نکرده‌اید."
-            Text="هزینه‌های خود کارگاه را اینجا ثبت کنید: اجاره، قبض برق و آب، تعمیرات و هر خرج دیگری که به هیچ طرف حسابی مربوط نیست."
-            AddText="ثبت هزینه"
-            OnAdd="OnAdd"
-            IsFiltered="IsFiltered"
-            OnClearFilters="OnClearFilters" />
+@* Empty state of the expenses list, shared by the table (desktop) and the cards (phones).
+   In the "deleted" view (with no other filter) it says that nothing has been deleted and offers no "Add". *@
+@if (IsDeletedView && !IsFiltered)
+{
+    <EmptyState Icon="@Icons.Material.Rounded.DeleteOutline"
+                Title="هزینهٔ حذف‌شده‌ای وجود ندارد."
+                Text="هر هزینه‌ای که حذف کنید اینجا می‌ماند تا هر وقت خواستید آن را برگردانید."
+                IsFiltered="false" />
+}
+else
+{
+    <EmptyState Icon="@NavigationMenu.Expenses.Icon"
+                Title="هنوز هزینه‌ای ثبت نکرده‌اید."
+                Text="هزینه‌های خود کارگاه را اینجا ثبت کنید: اجاره، قبض برق و آب، تعمیرات و هر خرج دیگری که به هیچ طرف حسابی مربوط نیست."
+                AddText="ثبت هزینه"
+                OnAdd="OnAdd"
+                IsFiltered="IsFiltered"
+                OnClearFilters="OnClearFilters" />
+}
 
 @code {
     [Parameter]
     public bool IsFiltered { get; set; }
+
+    // The list shows deleted expenses.
+    [Parameter]
+    public bool IsDeletedView { get; set; }
 
     [Parameter]
     public EventCallback OnAdd { get; set; }

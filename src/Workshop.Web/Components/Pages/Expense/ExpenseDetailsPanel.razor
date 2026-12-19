@@ -1,7 +1,7 @@
 @using Workshop.Application.Contracts.Expense
 
-@* Details panel of one expense (PRD §11.6): every field of the expense, who recorded and edited it,
-   and Edit / Delete buttons. All values come from the list row. *@
+@* Details panel of one expense (PRD §11.6): every field of the expense, who recorded, edited (and deleted) it,
+   and Edit / Delete buttons; a deleted expense has only a Restore button. All values come from the list row. *@
 <DetailsPanel Open="Open"
               OpenChanged="OpenChanged"
               Title="جزئیات هزینه"
@@ -10,8 +10,11 @@
               CreatedAt="@Item?.CreatedAt"
               UpdatedBy="@Item?.UpdatedBy"
               UpdatedAt="@Item?.UpdatedAt"
-              OnEdit="OnEdit"
-              OnDelete="OnDelete">
+              DeletedBy="@Item?.DeletedBy"
+              DeletedAt="@Item?.DeletedAt"
+              OnEdit="IsDeleted ? default : OnEdit"
+              OnDelete="IsDeleted ? default : OnDelete"
+              OnRestore="IsDeleted ? OnRestore : default">
     @if (Item is not null)
     {
         <DetailsField Label="نوع هزینه">@Item.ExpenseTypeName</DetailsField>
@@ -39,4 +42,9 @@
 
     [Parameter]
     public EventCallback OnDelete { get; set; }
+
+    [Parameter]
+    public EventCallback OnRestore { get; set; }
+
+    private bool IsDeleted => Item is not null && Item.IsDeleted;
 }
