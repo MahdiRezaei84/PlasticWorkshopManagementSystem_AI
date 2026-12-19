@@ -9,6 +9,7 @@ using Workshop.Application;
 using Workshop.Application.Contracts.Account;
 using Workshop.Application.Contracts.ActivityType;
 using Workshop.Application.Contracts.AdvanceType;
+using Workshop.Application.Contracts.Expense;
 using Workshop.Application.Contracts.ExpenseType;
 using Workshop.Application.Contracts.IncomingLoad;
 using Workshop.Application.Contracts.OutgoingLoad;
@@ -19,6 +20,7 @@ using Workshop.Application.Contracts.WorkerActivity;
 using Workshop.Application.Contracts.WorkerAdvance;
 using Workshop.Domain.ActivityTypeAgg;
 using Workshop.Domain.AdvanceTypeAgg;
+using Workshop.Domain.ExpenseAgg;
 using Workshop.Domain.ExpenseTypeAgg;
 using Workshop.Domain.IncomingLoadAgg;
 using Workshop.Domain.OutgoingLoadAgg;
@@ -112,6 +114,11 @@ namespace Workshop.Infrastructure.Configuration
             #region payment
             services.AddTransient<IPaymentRepository, PaymentRepository>();
             services.AddTransient<IPaymentApplication, PaymentApplication>();
+            #endregion
+
+            #region expense
+            services.AddTransient<IExpenseRepository, ExpenseRepository>();
+            services.AddTransient<IExpenseApplication, ExpenseApplication>();
             #endregion
 
             #region workerQuery

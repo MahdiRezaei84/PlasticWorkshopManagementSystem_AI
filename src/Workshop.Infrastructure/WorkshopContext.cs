@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Workshop.Domain.ActivityTypeAgg;
 using Workshop.Domain.AdvanceTypeAgg;
+using Workshop.Domain.ExpenseAgg;
 using Workshop.Domain.ExpenseTypeAgg;
 using Workshop.Domain.IncomingLoadAgg;
 using Workshop.Domain.OutgoingLoadAgg;
@@ -32,6 +33,7 @@ namespace Workshop.Infrastructure
         public DbSet<IncomingLoad> IncomingLoads { get; set; }
         public DbSet<OutgoingLoad> OutgoingLoads { get; set; }
         public DbSet<Payment> Payments { get; set; }
+        public DbSet<Expense> Expenses { get; set; }
         #endregion
 
         private readonly ICurrentUserService _currentUserService;
