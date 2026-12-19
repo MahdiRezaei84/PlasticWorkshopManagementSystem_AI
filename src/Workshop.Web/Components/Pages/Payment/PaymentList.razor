@@ -531,7 +531,15 @@
     private void Restore(PaymentViewModel item)
     {
         Notifier.ShowResult(PaymentApplication.Restore(item.Id));
-        _ = InvokeAsync(Reload);
+        _ = InvokeAsync(ReloadAndRedraw);
+    }
+
+    // Outside the page's own events Blazor does not redraw the page by itself, so the count,
+    // the summary and the phone cards are redrawn here after the reload.
+    private async Task ReloadAndRedraw()
+    {
+        await Reload();
+        StateHasChanged();
     }
     #endregion
 

@@ -442,7 +442,15 @@ else
     private void Restore(WorkerLedgerRowQueryModel item)
     {
         Notifier.ShowResult(RestoreRow(item));
-        _ = InvokeAsync(Reload);
+        _ = InvokeAsync(ReloadAndRedraw);
+    }
+
+    // Outside the page's own events Blazor does not redraw the page by itself, so the count,
+    // the summary and the phone cards are redrawn here after the reload.
+    private async Task ReloadAndRedraw()
+    {
+        await Reload();
+        StateHasChanged();
     }
 
     // "Restore" of a row in the "deleted" view.
