@@ -1,6 +1,7 @@
 @using Workshop.Application.Contracts.Payment
 
-@* Phone card of one payment (PRD §11.7): person and amount on top, then the date, the method and the direction badge. *@
+@* Phone card of one payment (PRD §11.7): person and amount on top, then the date, the method and the direction badge.
+   A deleted payment (in the "deleted" view) also shows when it was deleted. *@
 <div class="payment-card">
     <div class="payment-card__top">
         <span class="payment-card__person">@Item.PersonName</span>
@@ -13,6 +14,13 @@
     <div class="payment-card__direction">
         <PaymentDirectionChip Direction="Item.Direction" />
     </div>
+    @if (Item.IsDeleted)
+    {
+        <div class="payment-card__deleted">
+            <MudIcon Icon="@Icons.Material.Rounded.DeleteOutline" Size="Size.Small" />
+            <span>حذف‌شده در <span class="ws-tabular">@Item.DeletedAt</span></span>
+        </div>
+    }
 </div>
 
 @code {

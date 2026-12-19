@@ -1,17 +1,32 @@
 @using Workshop.Web.Components.Layout
 
-@* Empty state of the payments list, shared by the table (desktop) and the cards (phones). *@
-<EmptyState Icon="@NavigationMenu.Payments.Icon"
-            Title="هنوز پرداخت یا دریافتی ثبت نکرده‌اید."
-            Text="هر پولی که به طرف حسابی می‌دهید یا از او می‌گیرید را اینجا ثبت کنید: نقد، کارت به کارت یا چک. اگر کسی مستقیم به دیگری پرداخت کرد، از «انتقال مستقیم» استفاده کنید."
-            AddText="ثبت پرداخت"
-            OnAdd="OnAdd"
-            IsFiltered="IsFiltered"
-            OnClearFilters="OnClearFilters" />
+@* Empty state of the payments list, shared by the table (desktop) and the cards (phones).
+   In the "deleted" view (with no other filter) it says that nothing has been deleted and offers no "Add". *@
+@if (IsDeletedView && !IsFiltered)
+{
+    <EmptyState Icon="@Icons.Material.Rounded.DeleteOutline"
+                Title="پرداخت یا دریافت حذف‌شده‌ای وجود ندارد."
+                Text="هر پرداخت یا دریافتی که حذف کنید اینجا می‌ماند تا هر وقت خواستید آن را برگردانید."
+                IsFiltered="false" />
+}
+else
+{
+    <EmptyState Icon="@NavigationMenu.Payments.Icon"
+                Title="هنوز پرداخت یا دریافتی ثبت نکرده‌اید."
+                Text="هر پولی که به طرف حسابی می‌دهید یا از او می‌گیرید را اینجا ثبت کنید: نقد، کارت به کارت یا چک. اگر کسی مستقیم به دیگری پرداخت کرد، از «انتقال مستقیم» استفاده کنید."
+                AddText="ثبت پرداخت"
+                OnAdd="OnAdd"
+                IsFiltered="IsFiltered"
+                OnClearFilters="OnClearFilters" />
+}
 
 @code {
     [Parameter]
     public bool IsFiltered { get; set; }
+
+    // The list shows deleted payments.
+    [Parameter]
+    public bool IsDeletedView { get; set; }
 
     [Parameter]
     public EventCallback OnAdd { get; set; }

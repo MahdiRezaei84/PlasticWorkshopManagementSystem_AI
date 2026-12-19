@@ -8,8 +8,9 @@
    </DetailsPanel>
    Fields go in ChildContent, related records (e.g. the worker activity of a load) in RelatedContent.
    Without RelatedContent the <ChildContent> tag can be left out.
-   Audit values come as display text from the ViewModel; UpdatedBy is empty when the record was never edited.
-   Edit / Delete / Deactivate buttons appear only when the page gives their callback; clicking one closes the panel. *@
+   Audit values come as display text from the ViewModel; UpdatedBy is empty when the record was never edited,
+   DeletedBy is empty unless the record is deleted (the "deleted" view of a list).
+   Edit / Delete / Deactivate / Restore buttons appear only when the page gives their callback; clicking one closes the panel. *@
 <MudDrawer Open="Open"
            OpenChanged="OpenChanged"
            Anchor="Anchor.Left"
@@ -67,6 +68,11 @@
                         <DetailsField Label="@UpdatedByText">@UpdatedBy</DetailsField>
                         <DetailsField Label="@UpdatedAtText">@UpdatedAt</DetailsField>
                     }
+                    @if (!string.IsNullOrWhiteSpace(DeletedBy))
+                    {
+                        <DetailsField Label="@DeletedByText">@DeletedBy</DetailsField>
+                        <DetailsField Label="@DeletedAtText">@DeletedAt</DetailsField>
+                    }
                 </dl>
             </section>
         }
@@ -105,6 +111,16 @@
                     @DeactivateText
                 </MudButton>
             }
+            @if (OnRestore.HasDelegate)
+            {
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Rounded.RestoreFromTrash"
+                           Disabled="IsLoading"
+                           OnClick="Restore">
+                    @RestoreText
+                </MudButton>
+            }
         </div>
     }
 </MudDrawer>
@@ -115,12 +131,15 @@
     private const string EditText = "ویرایش";
     private const string DeleteText = "حذف";
     private const string DeactivateText = "غیرفعال کردن";
+    private const string RestoreText = "برگرداندن";
     private const string RelatedTitle = "سوابق مرتبط";
     private const string AuditTitle = "ثبت و ویرایش";
     private const string CreatedByText = "ثبت‌کننده";
     private const string CreatedAtText = "زمان ثبت";
     private const string UpdatedByText = "آخرین ویرایش‌کننده";
     private const string UpdatedAtText = "زمان آخرین ویرایش";
+    private const string DeletedByText = "حذف‌کننده";
+    private const string DeletedAtText = "زمان حذف";
     private const int SkeletonFieldCount = 6;
 
     // On screens narrower than the panel it takes the whole width (full-screen on phones).
@@ -157,6 +176,12 @@
     public string UpdatedAt { get; set; }
 
     [Parameter]
+    public string DeletedBy { get; set; }
+
+    [Parameter]
+    public string DeletedAt { get; set; }
+
+    [Parameter]
     public EventCallback OnEdit { get; set; }
 
     [Parameter]
@@ -165,7 +190,11 @@
     [Parameter]
     public EventCallback OnDeactivate { get; set; }
 
-    private bool HasActions => OnEdit.HasDelegate || OnDelete.HasDelegate || OnDeactivate.HasDelegate;
+    // For a deleted transaction: brings it back.
+    [Parameter]
+    public EventCallback OnRestore { get; set; }
+
+    private bool HasActions => OnEdit.HasDelegate || OnDelete.HasDelegate || OnDeactivate.HasDelegate || OnRestore.HasDelegate;
 
     private void Close() => OpenChanged.InvokeAsync(false);
 
@@ -174,6 +203,8 @@
     private void Delete() => CloseAndRun(OnDelete);
 
     private void Deactivate() => CloseAndRun(OnDeactivate);
+
+    private void Restore() => CloseAndRun(OnRestore);
 
     private void CloseAndRun(EventCallback action)
     {

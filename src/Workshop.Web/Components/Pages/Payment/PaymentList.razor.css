@@ -9,3 +9,8 @@
     font-size: 0.875rem;
     color: var(--mud-palette-text-secondary);
 }
+
+/* Deleted view: when the payment was deleted, quieter than the payment's own date. */
+.payment-grid__deleted {
+    color: var(--mud-palette-text-secondary);
+}

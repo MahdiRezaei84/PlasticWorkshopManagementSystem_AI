@@ -1,7 +1,7 @@
 @using Workshop.Application.Contracts.Payment
 
-@* Details panel of one payment (PRD §11.6): every field of the payment, who recorded and edited it,
-   and Edit / Delete buttons. All values come from the list row. *@
+@* Details panel of one payment (PRD §11.6): every field of the payment, who recorded, edited (and deleted) it,
+   and Edit / Delete buttons; a deleted payment has only a Restore button. All values come from the list row. *@
 <DetailsPanel Open="Open"
               OpenChanged="OpenChanged"
               Title="جزئیات پرداخت"
@@ -10,8 +10,11 @@
               CreatedAt="@Item?.CreatedAt"
               UpdatedBy="@Item?.UpdatedBy"
               UpdatedAt="@Item?.UpdatedAt"
-              OnEdit="OnEdit"
-              OnDelete="OnDelete">
+              DeletedBy="@Item?.DeletedBy"
+              DeletedAt="@Item?.DeletedAt"
+              OnEdit="IsDeleted ? default : OnEdit"
+              OnDelete="IsDeleted ? default : OnDelete"
+              OnRestore="IsDeleted ? OnRestore : default">
     @if (Item is not null)
     {
         <DetailsField Label="نوع"><PaymentDirectionChip Direction="Item.Direction" /></DetailsField>
@@ -30,7 +33,7 @@
         </DetailsField>
         @if (Item.IsDirectTransfer)
         {
-            <DetailsField Label="انتقال مستقیم">ویرایش و حذف این ردیف، ردیف دیگرِ انتقال را هم تغییر می‌دهد.</DetailsField>
+            <DetailsField Label="انتقال مستقیم">@TransferNote</DetailsField>
         }
         @if (!string.IsNullOrWhiteSpace(Item.Description))
         {
@@ -40,6 +43,9 @@
 </DetailsPanel>
 
 @code {
+    private const string TransferRowNote = "ویرایش و حذف این ردیف، ردیف دیگرِ انتقال را هم تغییر می‌دهد.";
+    private const string DeletedTransferNote = "برگرداندن این ردیف، ردیف دیگرِ انتقال را هم برمی‌گرداند.";
+
     [Parameter]
     public bool Open { get; set; }
 
@@ -54,4 +60,12 @@
 
     [Parameter]
     public EventCallback OnDelete { get; set; }
+
+    [Parameter]
+    public EventCallback OnRestore { get; set; }
+
+    private bool IsDeleted => Item is not null && Item.IsDeleted;
+
+    // The two rows of a transfer are edited, deleted and restored together.
+    private string TransferNote => IsDeleted ? DeletedTransferNote : TransferRowNote;
 }
