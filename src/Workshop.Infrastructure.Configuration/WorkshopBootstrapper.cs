@@ -1,4 +1,5 @@
 using _0_Framework.Application;
+using _01_WorkshopQuery.Contracts.Home;
 using _01_WorkshopQuery.Contracts.Person;
 using _01_WorkshopQuery.Contracts.Worker;
 using _01_WorkshopQuery.Query;
@@ -127,6 +128,10 @@ namespace Workshop.Infrastructure.Configuration
 
             #region personQuery
             services.AddTransient<IPersonQuery, PersonQuery>();
+            #endregion
+
+            #region homeQuery
+            services.AddTransient<IHomeQuery, HomeQuery>();
             #endregion
         }
     }
