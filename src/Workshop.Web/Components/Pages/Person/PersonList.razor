@@ -1,6 +1,7 @@
 @page "/persons"
 @using _01_WorkshopQuery.Contracts.Person
 @using Workshop.Application.Contracts.Person
+@using Workshop.Web.Components.Pages.Payment
 @inject IPersonApplication PersonApplication
 @inject IPersonQuery PersonQuery
 @inject NavigationManager Navigation
@@ -12,13 +13,19 @@
 @* Persons (PRD §8 Persons, §10 /persons, §11.4).
    Desktop: table with server-side search, filters, sort and paging. Phones: cards with "Show more".
    The balance column is each person's current balance: IPersonQuery calculates the balances of a whole page
-   with one query. The name, the "Details" action and a tap on a phone card open the person statement. *@
+   with one query. The name, the "Details" action and a tap on a phone card open the person statement.
+   "Record payment/receipt" on a row opens the payment modal with that person fixed (?create-payment=1). *@
 <PageHeader Title="اشخاص"
             TotalCount="_totalCount"
             AddText="افزودن شخص"
             OnAdd="() => _launcher.OpenCreate()" />
 
 <FormDialogLauncher TDialog="PersonFormDialog" Size="FormDialogSize.Small" OnSaved="Reload" @ref="_launcher" />
+<FormDialogLauncher TDialog="PaymentFormDialog"
+                    Size="FormDialogSize.Small"
+                    UrlKey="@PaymentUrlKey"
+                    OnSaved="Reload"
+                    @ref="_paymentLauncher" />
 
 <div class="ws-list-surface">
     <ListToolbar SearchText="@_searchText"
@@ -106,6 +113,7 @@
                     <CellTemplate>
                         <PersonRowActions Item="context.Item"
                                           OnDetails="() => OpenStatement(context.Item)"
+                                          OnRecordPayment="() => OpenCreatePayment(context.Item)"
                                           OnEdit="() => _launcher.OpenEdit(context.Item.Id)"
                                           OnDeactivate="() => ConfirmDeactivate(context.Item)"
                                           OnActivate="() => Activate(context.Item)" />
@@ -154,6 +162,7 @@
                     <Actions>
                         <PersonRowActions Item="context"
                                           InMenu="true"
+                                          OnRecordPayment="() => OpenCreatePayment(context)"
                                           OnEdit="() => _launcher.OpenEdit(context.Id)"
                                           OnDeactivate="() => ConfirmDeactivate(context)"
                                           OnActivate="() => Activate(context)" />
@@ -170,6 +179,7 @@
 <FloatingAddButton Label="افزودن شخص" OnClick="() => _launcher.OpenCreate()" />
 
 @code {
+    private const string PaymentUrlKey = "payment";
     private const string StatementHrefPrefix = "persons/";
     private const string StatusAll = "all";
     private const string StatusActive = "active";
@@ -200,6 +210,7 @@
     };
 
     private FormDialogLauncher<PersonFormDialog> _launcher;
+    private FormDialogLauncher<PaymentFormDialog> _paymentLauncher;
     private MudDataGrid<PersonViewModel> _grid;
 
     private string _searchText;
@@ -359,6 +370,16 @@
     #endregion
 
     #region actions
+    // The payment modal opens with the row's person fixed; after saving, the list (and its balances) is read again.
+    private void OpenCreatePayment(PersonViewModel item)
+    {
+        _paymentLauncher.OpenCreate(new Dictionary<string, object>
+        {
+            [nameof(PaymentFormDialog.PersonId)] = item.Id,
+            [nameof(PaymentFormDialog.PersonName)] = item.FullName,
+        });
+    }
+
     // The confirmation is a MudDialog call, one of the allowed async exceptions.
     private async Task ConfirmDeactivate(PersonViewModel item)
     {

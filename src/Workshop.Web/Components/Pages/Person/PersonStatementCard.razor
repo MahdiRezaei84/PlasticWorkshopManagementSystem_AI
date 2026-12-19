@@ -1,7 +1,7 @@
 @using _01_WorkshopQuery.Contracts.Person
 
 @* Phone card of one statement row: description and amount on top (labelled debit or credit, never a minus sign),
-   the date and the running balance below. *@
+   the date and the running balance below, then a quiet line with who recorded it when (like the wage ledger card). *@
 <div class="statement-card">
     <div class="statement-card__top">
         <PersonStatementRowText Item="Item" />
@@ -16,6 +16,9 @@
             مانده
             <BalanceText Amount="Item.Balance.Amount" IsOwedToUs="Item.Balance.IsOwedToUs" />
         </span>
+    </div>
+    <div class="statement-card__recorded">
+        <span>ثبت: <span class="ws-tabular">@Item.CreatedAt</span> @Item.CreatedBy</span>
     </div>
 </div>
 

@@ -1,0 +1,25 @@
+@using _01_WorkshopQuery.Contracts.Person
+
+@* Row action of one statement row (PRD §10 /persons/{id}).
+   An incoming load or a sale: Edit, which opens its own page with ?edit={id}; an unfinalized one shows "Set price"
+   (amber) instead, which opens the same modal there. A payment: Edit, which opens its modal on this page
+   (a row of a direct transfer opens the direct-transfer modal). *@
+@if (Item.RowType != PersonStatementRowType.Payment && !Item.IsFinalized)
+{
+    <RowActions InMenu="InMenu" OnSetPrice="OnOpen" />
+}
+else
+{
+    <RowActions InMenu="InMenu" OnEdit="OnOpen" />
+}
+
+@code {
+    [Parameter]
+    public PersonStatementRowQueryModel Item { get; set; }
+
+    [Parameter]
+    public bool InMenu { get; set; }
+
+    [Parameter]
+    public EventCallback OnOpen { get; set; }
+}

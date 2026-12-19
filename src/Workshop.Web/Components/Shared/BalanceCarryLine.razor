@@ -1,7 +1,5 @@
 @* The brought-forward line of a statement or wage ledger (PRD §11.8).
-   Brought forward (IsOlderRows = false): the balance of everything before the date filter,
-   "طلب علی از حساب قبل" or "طلب کارگاه از حساب قبل".
-   Carried (IsOlderRows = true): the balance of the older rows that are on other pages of a newest-first list.
+   The balance of everything before the date filter, "طلب علی از حساب قبل" or "طلب کارگاه از حساب قبل".
    Never stored: the query calculates it; this line only shows it. *@
 <div class="ledger-carry" role="note">
     <MudIcon Icon="@Icons.Material.Rounded.Redo" Size="Size.Small" Class="ledger-carry__icon" />
@@ -11,7 +9,6 @@
 
 @code {
     private const string PreviousAccountText = "از حساب قبل";
-    private const string OlderRowsText = "از ردیف‌های قدیمی‌تر";
 
     [Parameter]
     public decimal Amount { get; set; }
@@ -22,18 +19,14 @@
     [Parameter]
     public string Name { get; set; }
 
-    [Parameter]
-    public bool IsOlderRows { get; set; }
-
     private string Text
     {
         get
         {
-            var source = IsOlderRows ? OlderRowsText : PreviousAccountText;
             if (Amount == 0)
-                return source + " چیزی باقی نمانده است";
+                return PreviousAccountText + " چیزی باقی نمانده است";
 
-            return IsOwedToUs ? "طلب کارگاه " + source : "طلب " + Name + " " + source;
+            return IsOwedToUs ? "طلب کارگاه " + PreviousAccountText : "طلب " + Name + " " + PreviousAccountText;
         }
     }
 }

@@ -46,8 +46,8 @@ namespace _01_WorkshopQuery.Query
 
         #region get statement
         // The statement of one person: summary, "brought forward", and one page of incoming loads, sales and payments
-        // with a running balance. The balance runs from the oldest row to the newest; the rows are then shown newest first,
-        // so the bottom of every page continues from the balance of the older rows on the later pages.
+        // with a running balance. The balance runs from the oldest row to the newest in the chosen order (time of recording
+        // or date); the rows are then shown newest first unless the oldest are asked for first.
         // A few queries for the whole page (person, balances and the three row tables), never one per row.
         // Returns null when the person is not found.
         public PersonStatementQueryModel GetStatement(PersonStatementSearchModel searchModel)
@@ -61,13 +61,13 @@ namespace _01_WorkshopQuery.Query
             var rows = GetStatementRows(searchModel);
             ApplyRunningBalance(rows, broughtForward);
 
-            // Shown newest first (by date, then by the time they were recorded).
-            rows.Reverse();
+            if (IsNewestFirst(searchModel))
+                rows.Reverse();
+
             var page = Math.Max(searchModel.Page, PagingDefaults.FirstPage);
             var pageSize = Math.Clamp(searchModel.PageSize, 1, PagingDefaults.MaxPageSize);
             var rowsBeforePage = Math.Min((page - 1) * pageSize, rows.Count);
             var pageRows = rows.Skip(rowsBeforePage).Take(pageSize).Select(x => x.Model).ToList();
-            var olderRowIndex = rowsBeforePage + pageRows.Count;
 
             return new PersonStatementQueryModel
             {
@@ -82,9 +82,16 @@ namespace _01_WorkshopQuery.Query
                 HasUnfinalizedIncomingLoads = _context.IncomingLoads.Any(x => x.PersonId == person.Id && !x.TotalAmount.HasValue),
                 HasUnfinalizedOutgoingLoads = _context.OutgoingLoads.Any(x => x.PersonId == person.Id && !x.TotalAmount.HasValue),
                 BroughtForward = broughtForward,
-                BalanceBeforePage = olderRowIndex < rows.Count ? rows[olderRowIndex].Model.Balance : broughtForward,
                 Rows = new PagedResult<PersonStatementRowQueryModel>(pageRows, rows.Count, page, pageSize),
             };
+        }
+        #endregion
+
+        #region is newest first
+        // No sort chosen = newest recorded first.
+        private static bool IsNewestFirst(PersonStatementSearchModel searchModel)
+        {
+            return string.IsNullOrEmpty(searchModel.SortBy) || searchModel.IsSortDescending;
         }
         #endregion
 
@@ -101,18 +108,20 @@ namespace _01_WorkshopQuery.Query
         #endregion
 
         #region get statement rows
-        // Incoming loads, sales and payments of the date range, merged by date and, on the same day,
-        // by the time they were recorded (the three tables count their Ids separately), oldest first
-        // (the order the running balance is calculated in).
+        // Incoming loads, sales and payments of the date range, oldest first (the order the running balance is calculated in):
+        // by date when SortBy is SortByDate, otherwise by the time they were recorded (the three tables count their Ids
+        // separately, so CreatedAt orders them together).
         private List<StatementRow> GetStatementRows(PersonStatementSearchModel searchModel)
         {
             var rows = GetIncomingLoadRows(searchModel)
                 .Concat(GetOutgoingLoadRows(searchModel))
                 .Concat(GetPaymentRows(searchModel));
 
-            return rows
-                .OrderBy(x => x.Date)
-                .ThenBy(x => x.CreatedAt)
+            var orderedRows = searchModel.SortBy == PersonStatementSearchModel.SortByDate
+                ? rows.OrderBy(x => x.Date).ThenBy(x => x.CreatedAt)
+                : rows.OrderBy(x => x.CreatedAt).ThenBy(x => x.Date);
+
+            return orderedRows
                 .ThenBy(x => x.Model.RowType)
                 .ThenBy(x => x.Model.Id)
                 .ToList();
@@ -136,10 +145,13 @@ namespace _01_WorkshopQuery.Query
                     RowType = PersonStatementRowType.IncomingLoad,
                     Id = x.Id,
                     Date = PersianDate.ToPersianString(x.Date),
+                    CreatedAt = PersianDate.ToPersianString(x.CreatedAt),
+                    CreatedBy = x.CreatedBy,
                     NetWeight = x.NetWeight,
                     PricePerKg = x.PricePerKg,
                     IsFinalized = x.TotalAmount.HasValue,
                     Description = x.Description,
+                    ChangedAt = x.UpdatedAt ?? x.CreatedAt,
                     CreditAmount = x.TotalAmount,
                 },
             }).ToList();
@@ -163,11 +175,14 @@ namespace _01_WorkshopQuery.Query
                     RowType = PersonStatementRowType.OutgoingLoad,
                     Id = x.Id,
                     Date = PersianDate.ToPersianString(x.Date),
+                    CreatedAt = PersianDate.ToPersianString(x.CreatedAt),
+                    CreatedBy = x.CreatedBy,
                     ProductTypeName = x.ProductType.Name,
                     NetWeight = x.NetWeight,
                     PricePerKg = x.PricePerKg,
                     IsFinalized = x.TotalAmount.HasValue,
                     Description = x.Description,
+                    ChangedAt = x.UpdatedAt ?? x.CreatedAt,
                     DebitAmount = x.TotalAmount,
                 },
             }).ToList();
@@ -192,11 +207,14 @@ namespace _01_WorkshopQuery.Query
                     RowType = PersonStatementRowType.Payment,
                     Id = x.Id,
                     Date = PersianDate.ToPersianString(x.Date),
+                    CreatedAt = PersianDate.ToPersianString(x.CreatedAt),
+                    CreatedBy = x.CreatedBy,
                     IsFinalized = true,
                     Direction = x.Direction,
                     Method = x.Method,
                     IsDirectTransfer = x.TransferGroupId.HasValue,
                     Description = x.Description,
+                    ChangedAt = x.UpdatedAt ?? x.CreatedAt,
                     CreditAmount = x.Direction == PaymentDirection.Received ? x.Amount : null,
                     DebitAmount = x.Direction == PaymentDirection.Paid ? x.Amount : null,
                 },

@@ -39,3 +39,9 @@
     align-items: baseline;
     gap: calc(var(--ws-space) / 2);
 }
+
+.statement-card__recorded {
+    margin-top: calc(var(--ws-space) / 2);
+    font-size: 0.75rem;
+    color: var(--mud-palette-text-secondary);
+}

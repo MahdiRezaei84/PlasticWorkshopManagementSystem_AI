@@ -1,10 +1,12 @@
 @using Workshop.Application.Contracts.Person
 
-@* Row actions of one person: Details (the person statement), Edit, then Deactivate (active rows)
-   or Activate (inactive rows). On a phone card Details is left out: tapping the card opens the statement. *@
+@* Row actions of one person: Details (the person statement), Record payment/receipt (active rows only: an inactive
+   person gets no new payments), Edit, then Deactivate (active rows) or Activate (inactive rows).
+   Details (the eye) always stays visible; with four actions Deactivate moves into the "⋮" menu.
+   On a phone card Details is left out: tapping the card opens the statement. *@
 @if (Item.IsActive)
 {
-    <RowActions InMenu="InMenu" OnDetails="OnDetails" OnEdit="OnEdit" OnDeactivate="OnDeactivate" />
+    <RowActions InMenu="InMenu" IsDetailsAlwaysVisible="true" OnDetails="OnDetails" OnRecordPayment="OnRecordPayment" OnEdit="OnEdit" OnDeactivate="OnDeactivate" />
 }
 else
 {
@@ -20,6 +22,9 @@ else
 
     [Parameter]
     public EventCallback OnDetails { get; set; }
+
+    [Parameter]
+    public EventCallback OnRecordPayment { get; set; }
 
     [Parameter]
     public EventCallback OnEdit { get; set; }

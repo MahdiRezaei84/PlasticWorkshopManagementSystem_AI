@@ -1,18 +1,27 @@
 @page "/persons/{PersonId:long}"
+@using System.Globalization
 @using _01_WorkshopQuery.Contracts.Person
 @using Workshop.Web.Components.Layout
+@using Workshop.Web.Components.Pages.IncomingLoad
+@using Workshop.Web.Components.Pages.Payment
 @inject IPersonQuery PersonQuery
+@inject NavigationManager Navigation
 
 <PageTitle>@PageTitleText</PageTitle>
 
 @* Statement of one person (PRD §8 Statements, §10 /persons/{id}, §11.8).
    Summary on top (current balance, "not final" warning), date filter (default: last 3 months), then incoming loads,
-   sales and payments with date, description, debit, credit and running balance, 20 rows a page (PagingDefaults),
-   newest date first. Each row's balance is the balance after it, counted from the oldest row, so the line under the rows
-   is the balance before them: on the last page the "brought forward" line (the balance before the date filter), on the
-   other pages the balance of the older rows on the later pages. Phones show cards with "Show more" and the
-   brought-forward line under the last card.
-   Everything is calculated by IPersonQuery; this page only shows it. *@
+   sales and payments with recorded at/by, description, debit, credit, running balance and date (like the wage ledger),
+   20 rows a page (PagingDefaults). Rows are shown in the order they were recorded, newest first (then by date, like the
+   wage ledger); the "recorded at" and "date" headers (phones: the "Sort" dropdown) sort by either, both ways, on the server.
+   Each row's balance is the balance after it, counted from the oldest row in the chosen order.
+   The "brought forward" line (the balance before the date filter) is always on top of the table and of the phone cards.
+   Everything is calculated by IPersonQuery; this page only shows it.
+   "Record payment/receipt" opens the payment modal with this person fixed (?create=1; not offered for an inactive person,
+   who gets no new payments) and "Edit person" opens PersonFormDialog (?edit-person={id}). Row actions: a load or a sale
+   opens its own page with ?edit={id} ("Set price" while unfinalized); a payment opens its edit modal here (?edit={id}),
+   a direct-transfer row the direct-transfer modal (?edit-transfer={id}). After a save the statement and the summary
+   are read again and the rows saved since the modal was opened get a soft color that fades away. *@
 <MudLink Href="@NavigationMenu.Persons.Href" Class="ws-back-link" Typo="Typo.body2">
     <MudIcon Icon="@Icons.Material.Rounded.ArrowForward" Size="Size.Small" />
     @NavigationMenu.Persons.Title
@@ -28,7 +37,35 @@
 }
 else
 {
-    <PageHeader Title="@_statement.FullName" TotalCount="_totalCount" />
+    <PageHeader Title="@_statement.FullName"
+                TotalCount="_totalCount"
+                AddText="ثبت پرداخت/دریافت"
+                OnAdd="AddPaymentCallback">
+        <SecondaryActions>
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Rounded.Edit"
+                       OnClick="OpenEditPerson">
+                ویرایش شخص
+            </MudButton>
+        </SecondaryActions>
+    </PageHeader>
+
+    <FormDialogLauncher TDialog="PaymentFormDialog"
+                        Size="FormDialogSize.Small"
+                        Parameters="PaymentParameters"
+                        OnSaved="Reload"
+                        @ref="_paymentLauncher" />
+    <FormDialogLauncher TDialog="DirectTransferFormDialog"
+                        Size="FormDialogSize.Small"
+                        UrlKey="@TransferUrlKey"
+                        OnSaved="Reload"
+                        @ref="_transferLauncher" />
+    <FormDialogLauncher TDialog="PersonFormDialog"
+                        Size="FormDialogSize.Small"
+                        UrlKey="@PersonUrlKey"
+                        OnSaved="Reload"
+                        @ref="_personLauncher" />
 
     <div class="statement__person">
         <PersonRoleChips IsSupplier="_statement.IsSupplier" IsBuyer="_statement.IsBuyer" IsWorker="_statement.IsWorker" />
@@ -50,7 +87,10 @@ else
     <div class="ws-list-surface">
         <ListToolbar ShowSearch="false"
                      ActiveFilterCount="_chips.Count"
-                     OnClearFilters="ClearFilters">
+                     OnClearFilters="ClearFilters"
+                     SortOptions="SortOptions"
+                     SelectedSort="@_mobileSort"
+                     SelectedSortChanged="OnMobileSortChanged">
             <Filters>
                 <MudSelect T="DateRangePreset"
                            Value="_period"
@@ -69,36 +109,50 @@ else
         <FilterChips Chips="_chips" OnRemove="RemoveChip" />
 
         <MudHidden Breakpoint="Breakpoint.SmAndDown">
+            <BalanceCarryLine Amount="_statement.BroughtForward.Amount" IsOwedToUs="_statement.BroughtForward.IsOwedToUs" Name="@_statement.FullName" />
             <MudDataGrid T="PersonStatementRowQueryModel"
                          @ref="_grid"
                          ServerData="LoadGridData"
                          RowsPerPage="PagingDefaults.PageSize"
-                         SortMode="SortMode.None"
+                         SortMode="SortMode.Single"
                          ShowColumnOptions="false"
                          Class="ws-grid statement-grid"
                          RowClassFunc="RowClass"
                          Hover="true"
                          Elevation="0">
                 <Columns>
-                    <PropertyColumn Property="x => x.Date" Title="تاریخ" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit ws-tabular" />
-                    <TemplateColumn Title="شرح" CellClass="ws-grid__primary">
+                    <PropertyColumn Property="x => x.CreatedAt" Title="تاریخ ثبت" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit ws-tabular" />
+                    <TemplateColumn Title="ثبت‌کننده" Sortable="false">
+                        <CellTemplate>@(context.Item.CreatedBy ?? EmptyValueText)</CellTemplate>
+                    </TemplateColumn>
+                    <TemplateColumn Title="شرح" Sortable="false" CellClass="ws-grid__primary">
                         <CellTemplate>
                             <PersonStatementRowText Item="context.Item" />
                         </CellTemplate>
                     </TemplateColumn>
-                    <TemplateColumn Title="بدهکار" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                    <TemplateColumn Title="بدهکار" Sortable="false" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
                         <CellTemplate>
                             <PersonStatementAmount Item="context.Item" IsCredit="false" />
                         </CellTemplate>
                     </TemplateColumn>
-                    <TemplateColumn Title="بستانکار" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                    <TemplateColumn Title="بستانکار" Sortable="false" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
                         <CellTemplate>
                             <PersonStatementAmount Item="context.Item" IsCredit="true" />
                         </CellTemplate>
                     </TemplateColumn>
-                    <TemplateColumn Title="مانده" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
+                    <TemplateColumn Title="مانده" Sortable="false" HeaderClass="ws-grid__number" CellClass="ws-grid__number">
                         <CellTemplate>
                             <BalanceText Amount="context.Item.Balance.Amount" IsOwedToUs="context.Item.Balance.IsOwedToUs" />
+                        </CellTemplate>
+                    </TemplateColumn>
+                    <PropertyColumn Property="x => x.Date" Title="تاریخ" HeaderClass="ws-grid__fit" CellClass="ws-grid__fit ws-tabular" />
+                    <TemplateColumn Title="@ListDefaults.ActionsColumnTitle"
+                                    Sortable="false"
+                                    StickyRight="true"
+                                    HeaderClass="@ListDefaults.ActionsColumnClass"
+                                    CellClass="@ListDefaults.ActionsColumnClass">
+                        <CellTemplate>
+                            <PersonStatementRowActions Item="context.Item" OnOpen="() => OpenRow(context.Item)" />
                         </CellTemplate>
                     </TemplateColumn>
                 </Columns>
@@ -109,44 +163,53 @@ else
                     <PersonStatementEmptyState IsFiltered="_chips.Count > 0" OnClearFilters="ClearFilters" />
                 </NoRecordsContent>
                 <PagerContent>
-                    <BalanceCarryLine Amount="GridBalanceBeforePage.Amount"
-                                      IsOwedToUs="GridBalanceBeforePage.IsOwedToUs"
-                                      Name="@_statement.FullName"
-                                      IsOlderRows="_isGridOlderRows" />
                     <ListPager TItem="PersonStatementRowQueryModel" />
                 </PagerContent>
             </MudDataGrid>
         </MudHidden>
 
         <MudHidden Breakpoint="Breakpoint.SmAndDown" Invert="true">
+            <div class="statement__card-carry">
+                <BalanceCarryLine Amount="_statement.BroughtForward.Amount" IsOwedToUs="_statement.BroughtForward.IsOwedToUs" Name="@_statement.FullName" />
+            </div>
             <CardList TItem="PersonStatementRowQueryModel"
                       Items="_cards"
                       IsLoading="_isLoadingCards"
                       HasMore="_hasMoreCards"
                       OnShowMore="ShowMoreCards">
                 <ItemTemplate>
-                    <ListCard IsUnfinalized="!context.IsFinalized">
-                        <PersonStatementCard Item="context" />
+                    <ListCard IsUnfinalized="!context.IsFinalized"
+                              IsHighlighted="IsHighlighted(context)"
+                              OnClick="() => OpenRow(context)">
+                        <ChildContent>
+                            <PersonStatementCard Item="context" />
+                        </ChildContent>
+                        <Actions>
+                            <PersonStatementRowActions Item="context" InMenu="true" OnOpen="() => OpenRow(context)" />
+                        </Actions>
                     </ListCard>
                 </ItemTemplate>
                 <EmptyContent>
                     <PersonStatementEmptyState IsFiltered="_chips.Count > 0" OnClearFilters="ClearFilters" />
                 </EmptyContent>
             </CardList>
-            @if (!_hasMoreCards && !_isLoadingCards)
-            {
-                <div class="statement__card-carry">
-                    <BalanceCarryLine Amount="_statement.BroughtForward.Amount"
-                                      IsOwedToUs="_statement.BroughtForward.IsOwedToUs"
-                                      Name="@_statement.FullName" />
-                </div>
-            }
         </MudHidden>
     </div>
+
+    @if (_statement.IsActive)
+    {
+        <FloatingAddButton Label="ثبت پرداخت/دریافت" OnClick="OpenCreatePayment" />
+    }
 }
 
 @code {
     private const string PageTitlePrefix = "صورت‌حساب";
+    private const string TransferUrlKey = "transfer";
+    private const string PersonUrlKey = "person";
+    private const string EmptyValueText = "—";
+    private const string DefaultSort = "";
+    private const char SortSeparator = '-';
+    private const string DescendingSuffix = "desc";
     private const string PeriodChipKey = "Period";
 
     private static readonly Dictionary<DateRangePreset, string> PeriodTexts = new Dictionary<DateRangePreset, string>
@@ -157,20 +220,31 @@ else
         [DateRangePreset.All] = "همه",
     };
 
+    private static readonly List<SortOption> SortOptions = new List<SortOption>
+    {
+        new SortOption(DefaultSort, "تاریخ ثبت (جدیدترین)"),
+        new SortOption(PersonStatementSearchModel.SortByCreatedAt, "تاریخ ثبت (قدیمی‌ترین)"),
+        new SortOption(PersonStatementSearchModel.SortByDate + SortSeparator + DescendingSuffix, "تاریخ (جدیدترین)"),
+        new SortOption(PersonStatementSearchModel.SortByDate, "تاریخ (قدیمی‌ترین)"),
+    };
+
     [Parameter]
     public long PersonId { get; set; }
 
     private PersonStatementQueryModel _statement;
     private long _loadedPersonId;
     private MudDataGrid<PersonStatementRowQueryModel> _grid;
+    private FormDialogLauncher<PaymentFormDialog> _paymentLauncher;
+    private FormDialogLauncher<DirectTransferFormDialog> _transferLauncher;
+    private FormDialogLauncher<PersonFormDialog> _personLauncher;
+
+    // Set when a modal is opened from this page: rows saved after it are highlighted (PRD §10 "After saving").
+    private DateTime? _highlightSince;
 
     private DateRangePreset _period = DateRangePresets.Default;
     private List<FilterChip> _chips = new List<FilterChip>();
+    private string _mobileSort = DefaultSort;
     private int _totalCount;
-
-    // The line under the table rows: "brought forward" on the last page, the balance of the older rows on the others.
-    private PersonBalanceQueryModel _gridBalanceBeforePage;
-    private bool _isGridOlderRows;
 
     private List<PersonStatementRowQueryModel> _cards = new List<PersonStatementRowQueryModel>();
     private int _cardPage = PagingDefaults.FirstPage;
@@ -179,7 +253,15 @@ else
 
     private string PageTitleText => _statement is null ? PageTitlePrefix : PageTitlePrefix + " " + _statement.FullName;
 
-    private PersonBalanceQueryModel GridBalanceBeforePage => _gridBalanceBeforePage ?? _statement.BroughtForward;
+    // The payment modal opens with this person fixed (read from the statement, so a rename shows at once).
+    private Dictionary<string, object> PaymentParameters => new Dictionary<string, object>
+    {
+        [nameof(PaymentFormDialog.PersonId)] = PersonId,
+        [nameof(PaymentFormDialog.PersonName)] = _statement.FullName,
+    };
+
+    // An inactive person gets no new payments, so the header has no "Record payment/receipt" for them.
+    private EventCallback AddPaymentCallback => _statement.IsActive ? EventCallback.Factory.Create(this, OpenCreatePayment) : default;
 
     // The page is reused when the address moves to another person, so the person is loaded here, not in OnInitialized.
     protected override void OnParametersSet()
@@ -188,8 +270,7 @@ else
             return;
 
         _loadedPersonId = PersonId;
-        _gridBalanceBeforePage = null;
-        _isGridOlderRows = false;
+        _highlightSince = null;
         LoadCards(PagingDefaults.FirstPage);
         if (_statement is not null && _grid is not null)
             _ = _grid.ReloadServerData();
@@ -197,20 +278,20 @@ else
 
     #region load
     // ServerData is one of the allowed async exceptions; inside it only the synchronous query is called.
-    // The summary and the carried balance of this page come with the rows.
+    // The summary and the brought-forward balance come with the rows.
     private Task<GridData<PersonStatementRowQueryModel>> LoadGridData(GridState<PersonStatementRowQueryModel> state, CancellationToken cancellationToken)
     {
         var searchModel = CreateSearchModel();
         searchModel.Page = GridDataHelper.GetPage(state);
         searchModel.PageSize = state.PageSize;
+        searchModel.SortBy = GridDataHelper.GetSortBy(state);
+        searchModel.IsSortDescending = GridDataHelper.IsSortDescending(state);
 
         var statement = PersonQuery.GetStatement(searchModel);
         if (statement is null)
             return Task.FromResult(new GridData<PersonStatementRowQueryModel> { Items = new List<PersonStatementRowQueryModel>() });
 
         _statement = statement;
-        _gridBalanceBeforePage = statement.BalanceBeforePage;
-        _isGridOlderRows = statement.Rows.HasNextPage;
         _totalCount = statement.Rows.TotalCount;
         StateHasChanged();
         return Task.FromResult(GridDataHelper.ToGridData(statement.Rows));
@@ -221,6 +302,8 @@ else
         _isLoadingCards = true;
         var searchModel = CreateSearchModel();
         searchModel.Page = page;
+        searchModel.SortBy = _mobileSort.Split(SortSeparator)[0];
+        searchModel.IsSortDescending = _mobileSort.EndsWith(DescendingSuffix, StringComparison.Ordinal);
 
         _statement = PersonQuery.GetStatement(searchModel);
         _isLoadingCards = false;
@@ -239,6 +322,12 @@ else
 
     private void ShowMoreCards() => LoadCards(_cardPage + 1);
 
+    private void OnMobileSortChanged(string sort)
+    {
+        _mobileSort = sort;
+        LoadCards(PagingDefaults.FirstPage);
+    }
+
     private PersonStatementSearchModel CreateSearchModel()
     {
         return new PersonStatementSearchModel
@@ -248,7 +337,7 @@ else
         };
     }
 
-    // After a filter change: back to the first page of both lists (and a new summary).
+    // After a save or a filter change: back to the first page of both lists (and a new summary).
     // Reloading MudDataGrid is part of its ServerData mechanism (allowed async exception).
     private async Task Reload()
     {
@@ -267,20 +356,25 @@ else
     private Task OnPeriodChanged(DateRangePreset period)
     {
         _period = period;
-        UpdateChips();
-        return Reload();
+        return FiltersChanged();
     }
 
     private Task RemoveChip(FilterChip chip)
     {
         _period = DateRangePresets.Default;
-        UpdateChips();
-        return Reload();
+        return FiltersChanged();
     }
 
     private Task ClearFilters()
     {
         _period = DateRangePresets.Default;
+        return FiltersChanged();
+    }
+
+    // A filter change takes the highlight of an earlier save away.
+    private Task FiltersChanged()
+    {
+        _highlightSince = null;
         UpdateChips();
         return Reload();
     }
@@ -294,7 +388,52 @@ else
     }
     #endregion
 
+    #region actions
+    private void OpenCreatePayment()
+    {
+        _highlightSince = DateTime.Now;
+        _paymentLauncher.OpenCreate();
+    }
+
+    private void OpenEditPerson() => _personLauncher.OpenEdit(PersonId);
+
+    // A load or a sale is edited on its own page; a payment here, in its modal.
+    private void OpenRow(PersonStatementRowQueryModel item)
+    {
+        if (item.RowType == PersonStatementRowType.IncomingLoad)
+            OpenLoadPage(NavigationMenu.IncomingLoads.Href, item.Id);
+        else if (item.RowType == PersonStatementRowType.OutgoingLoad)
+            OpenLoadPage(NavigationMenu.Sales.Href, item.Id);
+        else
+            OpenEditPayment(item);
+    }
+
+    private void OpenLoadPage(string pageHref, long id)
+    {
+        Navigation.NavigateTo(pageHref + "?" + FormDialogLauncher<IncomingLoadFormDialog>.EditParameter + "=" + id.ToString(CultureInfo.InvariantCulture));
+    }
+
+    // A row of a direct transfer is edited together with its other row, in the direct-transfer modal.
+    private void OpenEditPayment(PersonStatementRowQueryModel item)
+    {
+        _highlightSince = DateTime.Now;
+        if (item.IsDirectTransfer)
+            _transferLauncher.OpenEdit(item.Id);
+        else
+            _paymentLauncher.OpenEdit(item.Id);
+    }
+    #endregion
+
     #region display
-    private string RowClass(PersonStatementRowQueryModel item, int index) => item.IsFinalized ? string.Empty : "ws-row--unfinalized";
+    private string RowClass(PersonStatementRowQueryModel item, int index)
+    {
+        var cssClass = item.IsFinalized ? string.Empty : "ws-row--unfinalized";
+        if (IsHighlighted(item))
+            cssClass += " " + ListDefaults.HighlightedClass;
+
+        return cssClass;
+    }
+
+    private bool IsHighlighted(PersonStatementRowQueryModel item) => _highlightSince.HasValue && item.ChangedAt >= _highlightSince.Value;
     #endregion
 }

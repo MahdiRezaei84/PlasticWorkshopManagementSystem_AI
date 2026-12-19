@@ -1,7 +1,8 @@
 @* Row actions (PRD §11.4): icon buttons with Tooltip and aria-label, in the sticky "Actions" column.
    An action is shown only when the page gives its callback. With more than three actions,
    the first three stay visible and the rest go into a "⋮" menu.
-   InMenu = true puts every action (except Details) into the "⋮" menu, for mobile cards. *@
+   InMenu = true puts every action (except Details) into the "⋮" menu, for mobile cards.
+   IsDetailsAlwaysVisible = true keeps Details (the eye) visible even with three other actions (persons list). *@
 <div class="ws-row-actions" @onclick:stopPropagation="true">
     @if (!InMenu)
     {
@@ -51,6 +52,10 @@
     [Parameter]
     public EventCallback OnRecordAdvance { get; set; }
 
+    // Persons list: opens the payment modal for the row's person.
+    [Parameter]
+    public EventCallback OnRecordPayment { get; set; }
+
     [Parameter]
     public EventCallback OnSetPrice { get; set; }
 
@@ -76,6 +81,9 @@
     public bool InMenu { get; set; }
 
     [Parameter]
+    public bool IsDetailsAlwaysVisible { get; set; }
+
+    [Parameter]
     public RenderFragment MoreActions { get; set; }
 
     private List<RowAction> _actions = new List<RowAction>();
@@ -96,6 +104,8 @@
             _actions.Add(new RowAction("ثبت فعالیت", Icons.Material.Rounded.Handyman, Color.Primary, OnRecordActivity));
         if (OnRecordAdvance.HasDelegate)
             _actions.Add(new RowAction("ثبت مساعده", Icons.Material.Rounded.Payments, Color.Primary, OnRecordAdvance));
+        if (OnRecordPayment.HasDelegate)
+            _actions.Add(new RowAction("ثبت پرداخت/دریافت", Icons.Material.Rounded.Payments, Color.Primary, OnRecordPayment));
         if (OnEdit.HasDelegate)
             _actions.Add(new RowAction("ویرایش", Icons.Material.Rounded.Edit, Color.Default, OnEdit));
         if (OnDelete.HasDelegate)
@@ -110,7 +120,8 @@
         AddDetailsAction();
     }
 
-    // Details comes first, but when there are already three main actions it moves into the "⋮" menu.
+    // Details comes first, but when there are already three main actions it moves into the "⋮" menu
+    // (unless IsDetailsAlwaysVisible; then the last main action moves into the menu instead).
     // On a mobile card it is left out, because tapping the card itself opens the details.
     private void AddDetailsAction()
     {
@@ -118,7 +129,7 @@
             return;
 
         var details = new RowAction("جزئیات", Icons.Material.Rounded.Visibility, Color.Default, OnDetails);
-        if (_actions.Count < ListDefaults.MaxVisibleRowActions)
+        if (_actions.Count < ListDefaults.MaxVisibleRowActions || IsDetailsAlwaysVisible)
             _actions.Insert(0, details);
         else
             _actions.Add(details);

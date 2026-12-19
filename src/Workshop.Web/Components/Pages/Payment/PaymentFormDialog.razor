@@ -12,26 +12,38 @@
    from IPersonQuery. While recording, "Record the remainder as a discount" appears when the amount is less than what
    is owed in the chosen direction; the remainder comes from IPaymentApplication.CalculateRemainder, never from here.
    A cheque is only a receipt. Discount is not offered as a method, except on a discount row that is being edited.
-   A row of a direct transfer is edited in the direct-transfer modal (T12.6), not here. *@
+   A row of a direct transfer is edited in the direct-transfer modal (T12.6), not here.
+   From a person statement the person is fixed (PersonId and PersonName) and shown as a quiet line; the amount gets the focus. *@
 <FormDialogFrame Form="this">
     <div class="payment-form">
+        @if (IsPersonFixed)
+        {
+            <div class="payment-form__person">
+                <MudIcon Icon="@Icons.Material.Rounded.Person" Size="Size.Small" />
+                <span>طرف حساب:</span>
+                <strong>@PersonName</strong>
+            </div>
+        }
         <MudGrid Spacing="2">
-            <MudItem xs="12" sm="6">
-                <MudAutocomplete T="long"
-                                 Value="_model.PersonId"
-                                 ValueChanged="OnPersonChanged"
-                                 SearchFunc="(text, token) => DropdownSearch.Search(_persons, text, x => x.FullName, x => x.Id)"
-                                 ToStringFunc="PersonName"
-                                 Label="طرف حساب"
-                                 Variant="Variant.Outlined"
-                                 AutoFocus="true"
-                                 Strict="false"
-                                 MaxItems="null"
-                                 CoerceText="true"
-                                 ResetValueOnEmptyText="true"
-                                 Error="HasError(nameof(CreatePayment.PersonId))"
-                                 ErrorText="@ErrorFor(nameof(CreatePayment.PersonId))" />
-            </MudItem>
+            @if (!IsPersonFixed)
+            {
+                <MudItem xs="12" sm="6">
+                    <MudAutocomplete T="long"
+                                     Value="_model.PersonId"
+                                     ValueChanged="OnPersonChanged"
+                                     SearchFunc="(text, token) => DropdownSearch.Search(_persons, text, x => x.FullName, x => x.Id)"
+                                     ToStringFunc="PersonText"
+                                     Label="طرف حساب"
+                                     Variant="Variant.Outlined"
+                                     AutoFocus="true"
+                                     Strict="false"
+                                     MaxItems="null"
+                                     CoerceText="true"
+                                     ResetValueOnEmptyText="true"
+                                     Error="HasError(nameof(CreatePayment.PersonId))"
+                                     ErrorText="@ErrorFor(nameof(CreatePayment.PersonId))" />
+                </MudItem>
+            }
             <MudItem xs="12" sm="6">
                 <PersianDatePicker Label="تاریخ"
                                    @bind-Date="_model.Date"
@@ -93,6 +105,7 @@
                                      AdornmentText="تومان"
                                      HideSpinButtons="true"
                                      InputMode="InputMode.numeric"
+                                     AutoFocus="IsPersonFixed"
                                      Immediate="true"
                                      Error="HasError(nameof(CreatePayment.Amount))"
                                      ErrorText="@ErrorFor(nameof(CreatePayment.Amount))" />
@@ -169,6 +182,15 @@
     // Amounts show a comma every three digits (see js/amount-input.js).
     private const string NumberFormat = "N0";
 
+    // Set by the person statement (FormDialogLauncher.Parameters). Without them (the payments list) the modal asks for the person.
+    [Parameter]
+    public long PersonId { get; set; }
+
+    [Parameter]
+    public string PersonName { get; set; }
+
+    private bool IsPersonFixed => !string.IsNullOrEmpty(PersonName);
+
     private EditPayment _model = new EditPayment();
     private List<PersonViewModel> _persons = new List<PersonViewModel>();
     private PersonBalanceQueryModel _balance;
@@ -219,7 +241,7 @@
         LoadBalance();
     }
 
-    private static EditPayment NewModel() => new EditPayment { Date = DateTime.Today, Method = PaymentMethod.Cash };
+    private EditPayment NewModel() => new EditPayment { PersonId = PersonId, Date = DateTime.Today, Method = PaymentMethod.Cash };
 
     #region live balance and discount
     private void OnPersonChanged(long personId)
@@ -255,7 +277,7 @@
     #endregion
 
     #region display
-    private string PersonName(long id) => _persons.FirstOrDefault(x => x.Id == id)?.FullName;
+    private string PersonText(long id) => _persons.FirstOrDefault(x => x.Id == id)?.FullName;
 
     private static string MethodText(PaymentMethod? method) => method is null ? null : PaymentMethodText.Texts[method.Value];
 

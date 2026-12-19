@@ -211,6 +211,22 @@ namespace Workshop.Application.Tests.Person
             Assert.Equal("توضیح", rows[0].Description);
             Assert.All(rows, x => Assert.True(x.Id > 0));
         }
+
+        [Fact]
+        public void GetStatement_ChangedAt_IsWhenTheRowWasLastSaved()
+        {
+            var recorded = AddPayment(Today.AddDays(-2), PaymentDirection.Paid, 100000);
+            var edited = AddPayment(Today.AddDays(-1), PaymentDirection.Paid, 200000);
+            edited.Edit(Today.AddDays(-1), _personId, PaymentDirection.Paid, 300000, PaymentMethod.Cash, "توضیح");
+            _context.SaveChanges();
+
+            var rows = _query.GetStatement(new PersonStatementSearchModel { PersonId = _personId }).Rows.Items;
+
+            Assert.Equal(edited.UpdatedAt, rows[0].ChangedAt);
+            Assert.Equal(recorded.CreatedAt, rows[1].ChangedAt);
+            Assert.Equal(PersianDate.ToPersianString(recorded.CreatedAt), rows[1].CreatedAt);
+            Assert.Equal("test", rows[1].CreatedBy);
+        }
         #endregion
 
         #region unfinalized and deleted
@@ -261,7 +277,7 @@ namespace Workshop.Application.Tests.Person
 
         #region order and paging
         [Fact]
-        public void GetStatement_RowsAreNewestByDateFirst_ThenNewestRecordedFirst_AndTheBalanceFollowsTheDates()
+        public void GetStatement_RowsAreNewestRecordedFirst_AndTheBalanceFollowsTheRecordingOrder()
         {
             AddIncomingLoad(Today, 300000);
             AddPayment(Today.AddDays(-5), PaymentDirection.Received, 100000);
@@ -271,14 +287,65 @@ namespace Workshop.Application.Tests.Person
 
             Assert.Equal(50000m, rows[0].DebitAmount);
             Assert.Equal(350000m, rows[0].Balance.Amount);
-            Assert.Equal(300000m, rows[1].CreditAmount);
+            Assert.Equal(100000m, rows[1].CreditAmount);
             Assert.Equal(400000m, rows[1].Balance.Amount);
-            Assert.Equal(100000m, rows[2].CreditAmount);
-            Assert.Equal(100000m, rows[2].Balance.Amount);
+            Assert.Equal(300000m, rows[2].CreditAmount);
+            Assert.Equal(300000m, rows[2].Balance.Amount);
         }
 
         [Fact]
-        public void GetStatement_Pages_CountFromTheNewestRow_AndEachPageEndsWithTheBalanceOfTheOlderRows()
+        public void GetStatement_SortByDate_OrdersByDate_AndTheBalanceFollowsTheDates()
+        {
+            AddIncomingLoad(Today, 300000);
+            AddPayment(Today.AddDays(-5), PaymentDirection.Received, 100000);
+            AddPayment(Today, PaymentDirection.Paid, 50000);
+
+            var newestFirst = _query.GetStatement(new PersonStatementSearchModel
+            {
+                PersonId = _personId,
+                SortBy = PersonStatementSearchModel.SortByDate,
+                IsSortDescending = true,
+            }).Rows.Items;
+
+            Assert.Equal(50000m, newestFirst[0].DebitAmount);
+            Assert.Equal(350000m, newestFirst[0].Balance.Amount);
+            Assert.Equal(300000m, newestFirst[1].CreditAmount);
+            Assert.Equal(400000m, newestFirst[1].Balance.Amount);
+            Assert.Equal(100000m, newestFirst[2].CreditAmount);
+            Assert.Equal(100000m, newestFirst[2].Balance.Amount);
+
+            var oldestFirst = _query.GetStatement(new PersonStatementSearchModel
+            {
+                PersonId = _personId,
+                SortBy = PersonStatementSearchModel.SortByDate,
+            }).Rows.Items;
+
+            Assert.Equal(100000m, oldestFirst[0].CreditAmount);
+            Assert.Equal(100000m, oldestFirst[0].Balance.Amount);
+            Assert.Equal(50000m, oldestFirst[2].DebitAmount);
+            Assert.Equal(350000m, oldestFirst[2].Balance.Amount);
+        }
+
+        [Fact]
+        public void GetStatement_SortByCreatedAtAscending_ShowsTheFirstRecordedRowFirst()
+        {
+            AddIncomingLoad(Today, 300000);
+            AddPayment(Today.AddDays(-5), PaymentDirection.Received, 100000);
+
+            var rows = _query.GetStatement(new PersonStatementSearchModel
+            {
+                PersonId = _personId,
+                SortBy = PersonStatementSearchModel.SortByCreatedAt,
+            }).Rows.Items;
+
+            Assert.Equal(300000m, rows[0].CreditAmount);
+            Assert.Equal(300000m, rows[0].Balance.Amount);
+            Assert.Equal(100000m, rows[1].CreditAmount);
+            Assert.Equal(400000m, rows[1].Balance.Amount);
+        }
+
+        [Fact]
+        public void GetStatement_Pages_CountFromTheNewestRow_AndTheBalanceRunsFromTheOldestRow()
         {
             var personId = AddPerson("رضا", 10000);
             for (var day = 1; day <= 5; day++)
@@ -290,21 +357,18 @@ namespace Workshop.Application.Tests.Person
             Assert.Equal(5000m, firstPage.Rows.Items[0].CreditAmount);
             Assert.Equal(25000m, firstPage.Rows.Items[0].Balance.Amount);
             Assert.Equal(20000m, firstPage.Rows.Items[1].Balance.Amount);
-            Assert.Equal(16000m, firstPage.BalanceBeforePage.Amount);
 
             var secondPage = _query.GetStatement(new PersonStatementSearchModel { PersonId = personId, Page = 2, PageSize = 2 });
 
             Assert.Equal(3000m, secondPage.Rows.Items[0].CreditAmount);
             Assert.Equal(16000m, secondPage.Rows.Items[0].Balance.Amount);
             Assert.Equal(13000m, secondPage.Rows.Items[1].Balance.Amount);
-            Assert.Equal(11000m, secondPage.BalanceBeforePage.Amount);
 
             var lastPage = _query.GetStatement(new PersonStatementSearchModel { PersonId = personId, Page = 3, PageSize = 2 });
 
             var oldest = Assert.Single(lastPage.Rows.Items);
             Assert.Equal(1000m, oldest.CreditAmount);
             Assert.Equal(11000m, oldest.Balance.Amount);
-            Assert.Equal(10000m, lastPage.BalanceBeforePage.Amount);
             Assert.Equal(10000m, lastPage.BroughtForward.Amount);
         }
 
