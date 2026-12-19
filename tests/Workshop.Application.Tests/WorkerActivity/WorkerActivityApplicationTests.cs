@@ -506,6 +506,44 @@ namespace Workshop.Application.Tests.WorkerActivity
         }
 
         [Fact]
+        public void Search_DeletedOfADeletedLoad_ListsOnlyTheActivityDeletedWithTheLoad()
+        {
+            var uncheckedId = AddLoadActivity(600, 2_000m);
+            var load = _context.IncomingLoads.Include(x => x.WorkerActivities).Single();
+            load.RemoveWorkerActivity();
+            _context.SaveChanges();
+            load.SetWorkerActivity(_otherWorkerId, _loadingId, null, 2_000m, 1_200_000m);
+            _context.SaveChanges();
+            load.Delete();
+            _context.SaveChanges();
+
+            var result = _application.Search(new WorkerActivitySearchModel { IncomingLoadId = load.Id, IsDeleted = true });
+
+            var item = Assert.Single(result.Items);
+            Assert.NotEqual(uncheckedId, item.Id);
+            Assert.Equal(_otherWorkerId, item.WorkerId);
+        }
+
+        [Fact]
+        public void Search_DeletedOfADeletedSale_ListsOnlyTheActivityDeletedWithTheSale()
+        {
+            var uncheckedId = AddSaleActivity(600, 2_000m);
+            var sale = _context.OutgoingLoads.Include(x => x.WorkerActivities).Single();
+            sale.RemoveWorkerActivity();
+            _context.SaveChanges();
+            sale.SetWorkerActivity(_otherWorkerId, _loadingId, 2_000m, 1_200_000m);
+            _context.SaveChanges();
+            sale.Delete();
+            _context.SaveChanges();
+
+            var result = _application.Search(new WorkerActivitySearchModel { OutgoingLoadId = sale.Id, IsDeleted = true });
+
+            var item = Assert.Single(result.Items);
+            Assert.NotEqual(uncheckedId, item.Id);
+            Assert.Equal(_otherWorkerId, item.WorkerId);
+        }
+
+        [Fact]
         public void DeleteAndRestore_ActivityOfALoad_AreRefused()
         {
             var id = AddLoadActivity(600, 2_000m);

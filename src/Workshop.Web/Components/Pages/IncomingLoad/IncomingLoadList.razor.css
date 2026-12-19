@@ -4,3 +4,8 @@
     white-space: normal;
     overflow-wrap: anywhere;
 }
+
+/* Deleted view: when the load was deleted, quieter than the load's own date. */
+.incoming-grid__deleted {
+    color: var(--mud-palette-text-secondary);
+}

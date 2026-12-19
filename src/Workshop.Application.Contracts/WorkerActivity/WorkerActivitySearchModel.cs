@@ -8,6 +8,7 @@ namespace Workshop.Application.Contracts.WorkerActivity
     // FromDate and ToDate both include their own day.
     // IsDeleted = true lists only deleted activities (so they can be restored); false (default) lists the normal ones.
     // IncomingLoadId = only the wage activity of that incoming load (its details panel); OutgoingLoadId the same for a sale.
+    // With IsDeleted they give the activity deleted together with that (deleted) load or sale.
     public class WorkerActivitySearchModel
     {
         public const string SortByDate = "Date";

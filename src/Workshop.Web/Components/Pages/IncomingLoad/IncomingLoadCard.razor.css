@@ -38,3 +38,12 @@
     .incoming-card__status ::deep .mud-chip {
         margin: 0;
     }
+
+/* Deleted view: when the load was deleted, quiet like the other secondary text. */
+.incoming-card__deleted {
+    display: flex;
+    align-items: center;
+    gap: calc(var(--ws-space) / 2);
+    font-size: 0.8125rem;
+    color: var(--mud-palette-text-secondary);
+}

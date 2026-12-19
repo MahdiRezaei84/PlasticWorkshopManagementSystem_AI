@@ -65,6 +65,8 @@ namespace Workshop.Infrastructure.Repository
                 activities = _context.WorkerActivities.IgnoreQueryFilters().Where(x => x.IsDeleted);
 
             var query = Filter(activities, searchModel);
+            if (searchModel.IsDeleted)
+                query = OnlyDeletedWithTheirLoad(query, searchModel);
 
             var totalCount = query.Count();
             var page = Math.Max(searchModel.Page, PagingDefaults.FirstPage);
@@ -106,6 +108,27 @@ namespace Workshop.Infrastructure.Repository
                 .ToList();
 
             return new PagedResult<WorkerActivityViewModel>(items, totalCount, page, pageSize);
+        }
+        #endregion
+
+        #region deleted with their load
+        // The deleted activities of one deleted load or sale (its details panel in the "deleted" list): only the one deleted
+        // together with it (same DeletedAt, as in IncomingLoad.Restore), not an activity that was unticked earlier.
+        private IQueryable<WorkerActivity> OnlyDeletedWithTheirLoad(IQueryable<WorkerActivity> query, WorkerActivitySearchModel searchModel)
+        {
+            if (searchModel.IncomingLoadId.HasValue)
+            {
+                var loads = _context.IncomingLoads.IgnoreQueryFilters();
+                query = query.Where(x => loads.Any(l => l.Id == x.IncomingLoadId && l.DeletedAt == x.DeletedAt));
+            }
+
+            if (searchModel.OutgoingLoadId.HasValue)
+            {
+                var sales = _context.OutgoingLoads.IgnoreQueryFilters();
+                query = query.Where(x => sales.Any(s => s.Id == x.OutgoingLoadId && s.DeletedAt == x.DeletedAt));
+            }
+
+            return query;
         }
         #endregion
 

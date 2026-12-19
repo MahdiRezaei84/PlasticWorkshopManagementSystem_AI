@@ -3,8 +3,13 @@
 @* Row actions of one incoming load (PRD §11.4): "Set price" (amber, unfinalized only), Details, Edit, Delete.
    "Set price" opens the same edit modal, where the waste and the price are filled in.
    An unfinalized row then has four actions, so RowActions keeps three visible and moves Details into the "⋮" menu.
+   A deleted load (in the "deleted" view) has only Details and Restore, also when it is unfinalized.
    On a phone card (InMenu) Details is left out: tapping the card opens it. *@
-@if (Item.IsFinalized)
+@if (Item.IsDeleted)
+{
+    <RowActions InMenu="InMenu" OnDetails="OnDetails" OnRestore="OnRestore" />
+}
+else if (Item.IsFinalized)
 {
     <RowActions InMenu="InMenu" OnDetails="OnDetails" OnEdit="OnEdit" OnDelete="OnDelete" />
 }
@@ -28,4 +33,7 @@ else
 
     [Parameter]
     public EventCallback OnDelete { get; set; }
+
+    [Parameter]
+    public EventCallback OnRestore { get; set; }
 }

@@ -1,15 +1,30 @@
-@* Empty state of the incoming loads list, shared by the table (desktop) and the cards (phones). *@
-<EmptyState Icon="@Icons.Material.Rounded.MoveToInbox"
-            Title="هنوز بار ورودی ثبت نکرده‌اید."
-            Text="هر باری که تأمین‌کننده‌ای به کارگاه می‌آورد را اینجا ثبت کنید: وزن باسکول، ضایعات و قیمت. اگر قیمت یا ضایعات هنوز معلوم نیست، بعداً هم می‌توانید کاملش کنید."
-            AddText="افزودن بار ورودی"
-            OnAdd="OnAdd"
-            IsFiltered="IsFiltered"
-            OnClearFilters="OnClearFilters" />
+@* Empty state of the incoming loads list, shared by the table (desktop) and the cards (phones).
+   In the "deleted" view (with no other filter) it says that nothing has been deleted and offers no "Add". *@
+@if (IsDeletedView && !IsFiltered)
+{
+    <EmptyState Icon="@Icons.Material.Rounded.DeleteOutline"
+                Title="بار ورودی حذف‌شده‌ای وجود ندارد."
+                Text="هر بار ورودی که حذف کنید اینجا می‌ماند تا هر وقت خواستید آن را برگردانید؛ دستمزد کارگرش هم با آن برمی‌گردد."
+                IsFiltered="false" />
+}
+else
+{
+    <EmptyState Icon="@Icons.Material.Rounded.MoveToInbox"
+                Title="هنوز بار ورودی ثبت نکرده‌اید."
+                Text="هر باری که تأمین‌کننده‌ای به کارگاه می‌آورد را اینجا ثبت کنید: وزن باسکول، ضایعات و قیمت. اگر قیمت یا ضایعات هنوز معلوم نیست، بعداً هم می‌توانید کاملش کنید."
+                AddText="افزودن بار ورودی"
+                OnAdd="OnAdd"
+                IsFiltered="IsFiltered"
+                OnClearFilters="OnClearFilters" />
+}
 
 @code {
     [Parameter]
     public bool IsFiltered { get; set; }
+
+    // The list shows deleted loads.
+    [Parameter]
+    public bool IsDeletedView { get; set; }
 
     [Parameter]
     public EventCallback OnAdd { get; set; }

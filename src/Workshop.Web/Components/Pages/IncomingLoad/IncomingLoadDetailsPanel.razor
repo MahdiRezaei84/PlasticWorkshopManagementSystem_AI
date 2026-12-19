@@ -5,7 +5,8 @@
 @inject IWorkerActivityApplication WorkerActivityApplication
 
 @* Details panel of one incoming load (PRD §11.6): every field of the load, its worker wage activity (with a link to the
-   worker's wage ledger), who recorded and edited it, and Edit / Delete buttons.
+   worker's wage ledger), who recorded, edited (and deleted) it, and Edit / Delete buttons; a deleted load has only a
+   Restore button and shows the wage activity deleted together with it (Restore brings both back).
    The load's own values come from the list row; the wage activity is read when the panel gets a new load. *@
 <DetailsPanel Open="Open"
               OpenChanged="OpenChanged"
@@ -15,8 +16,11 @@
               CreatedAt="@Item?.CreatedAt"
               UpdatedBy="@Item?.UpdatedBy"
               UpdatedAt="@Item?.UpdatedAt"
-              OnEdit="OnEdit"
-              OnDelete="OnDelete">
+              DeletedBy="@Item?.DeletedBy"
+              DeletedAt="@Item?.DeletedAt"
+              OnEdit="IsDeleted ? default : OnEdit"
+              OnDelete="IsDeleted ? default : OnDelete"
+              OnRestore="IsDeleted ? OnRestore : default">
     <ChildContent>
         @if (Item is not null)
         {
@@ -93,8 +97,13 @@
     [Parameter]
     public EventCallback OnDelete { get; set; }
 
+    [Parameter]
+    public EventCallback OnRestore { get; set; }
+
     private IncomingLoadViewModel _loadedItem;
     private WorkerActivityViewModel _workerActivity;
+
+    private bool IsDeleted => Item is not null && Item.IsDeleted;
 
     private string TotalAmountLabel => Item.IsTotalAmountManual ? "مبلغ کل (اصلاح دستی)" : "مبلغ کل";
 
@@ -106,13 +115,14 @@
 
     // The wage activity is read once for each row the page gives, not on every redraw.
     // After an edit the list is read again, so the same load comes back as a new row and its activity is read again.
+    // A deleted load: the activity deleted together with it.
     protected override void OnParametersSet()
     {
         if (Item is null || ReferenceEquals(Item, _loadedItem))
             return;
 
         _loadedItem = Item;
-        var searchModel = new WorkerActivitySearchModel { IncomingLoadId = Item.Id };
+        var searchModel = new WorkerActivitySearchModel { IncomingLoadId = Item.Id, IsDeleted = Item.IsDeleted };
         _workerActivity = WorkerActivityApplication.Search(searchModel).Items.FirstOrDefault();
     }
 }

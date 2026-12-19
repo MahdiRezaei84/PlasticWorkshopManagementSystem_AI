@@ -1,7 +1,8 @@
 @using Workshop.Application.Contracts.IncomingLoad
 
 @* Phone card of one incoming load (PRD §11.7): supplier and amount on top, then date, net weight and the status badge.
-   ListCard around it draws the amber bar of an unfinalized load. *@
+   ListCard around it draws the amber bar of an unfinalized load.
+   A deleted load (in the "deleted" view) also shows when it was deleted. *@
 <div class="incoming-card">
     <div class="incoming-card__top">
         <span class="incoming-card__supplier">@Item.PersonName</span>
@@ -17,6 +18,13 @@
     <div class="incoming-card__status">
         <IncomingLoadStatus Item="Item" />
     </div>
+    @if (Item.IsDeleted)
+    {
+        <div class="incoming-card__deleted">
+            <MudIcon Icon="@Icons.Material.Rounded.DeleteOutline" Size="Size.Small" />
+            <span>حذف‌شده در <span class="ws-tabular">@Item.DeletedAt</span></span>
+        </div>
+    }
 </div>
 
 @code {
