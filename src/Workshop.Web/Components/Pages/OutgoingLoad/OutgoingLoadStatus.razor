@@ -1,7 +1,12 @@
 @using Workshop.Application.Contracts.OutgoingLoad
 
-@* Status of one sale: the amber reason badge while unfinalized, otherwise a quiet "final" badge. *@
-@if (Item.UnfinalizedReason.HasValue)
+@* Status of one sale: the amber reason badge while unfinalized, otherwise a quiet "final" badge.
+   A deleted sale (in the "deleted" view) gets a quiet "deleted" badge instead: it can no longer be finalized. *@
+@if (Item.IsDeleted)
+{
+    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Color="Color.Default" Icon="@Icons.Material.Rounded.DeleteOutline">حذف‌شده</MudChip>
+}
+else if (Item.UnfinalizedReason.HasValue)
 {
     <OutgoingLoadReasonChip Reason="Item.UnfinalizedReason.Value" />
 }

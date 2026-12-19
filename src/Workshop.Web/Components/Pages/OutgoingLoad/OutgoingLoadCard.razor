@@ -1,7 +1,8 @@
 @using Workshop.Application.Contracts.OutgoingLoad
 
 @* Phone card of one sale (PRD §11.7): buyer and amount on top, then date, product type, net weight and the status badge.
-   ListCard around it draws the amber bar of an unfinalized sale. *@
+   ListCard around it draws the amber bar of an unfinalized sale.
+   A deleted sale (in the "deleted" view) also shows when it was deleted. *@
 <div class="outgoing-card">
     <div class="outgoing-card__top">
         <span class="outgoing-card__buyer">@Item.PersonName</span>
@@ -18,6 +19,13 @@
     <div class="outgoing-card__status">
         <OutgoingLoadStatus Item="Item" />
     </div>
+    @if (Item.IsDeleted)
+    {
+        <div class="outgoing-card__deleted">
+            <MudIcon Icon="@Icons.Material.Rounded.DeleteOutline" Size="Size.Small" />
+            <span>حذف‌شده در <span class="ws-tabular">@Item.DeletedAt</span></span>
+        </div>
+    }
 </div>
 
 @code {

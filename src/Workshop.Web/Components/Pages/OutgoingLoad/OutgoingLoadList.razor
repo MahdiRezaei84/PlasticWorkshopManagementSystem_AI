@@ -19,13 +19,15 @@
    e.g. the "sale" badge of the wage ledger). Details opens the details panel (on phones: tapping a card).
    After an edit the row gets a soft color that fades away.
    ?status=unfinalized (e.g. a link from a warning) opens the list filtered to the unfinalized sales.
-   While some sales are unfinalized, "Finalize in batch" opens /finalize (for the chosen buyer, if one is chosen). *@
+   While some sales are unfinalized, "Finalize in batch" opens /finalize (for the chosen buyer, if one is chosen).
+   The "View" filter switches to the deleted sales: no summary cards and no amber, a "deleted at" column, and each row has
+   only Details and Restore (restoring a sale brings its worker wage back too). *@
 <PageHeader Title="فروش"
             TotalCount="_totalCount"
             AddText="افزودن فروش"
             OnAdd="OpenCreate">
     <SecondaryActions>
-        @if (_summary.UnfinalizedCount > 0)
+        @if (_summary.UnfinalizedCount > 0 && !_isDeletedView)
         {
             <MudButton Variant="Variant.Outlined"
                        Color="Color.Warning"
@@ -39,7 +41,10 @@
 
 <FormDialogLauncher TDialog="OutgoingLoadFormDialog" Size="FormDialogSize.Medium" OnSaved="OnSaved" @ref="_launcher" />
 
-<OutgoingLoadSummaryCards Summary="_summary" OnShowUnfinalized="ShowUnfinalized" />
+@if (!_isDeletedView)
+{
+    <OutgoingLoadSummaryCards Summary="_summary" OnShowUnfinalized="ShowUnfinalized" />
+}
 
 <div class="ws-list-surface">
     <ListToolbar SearchText="@_searchText"
@@ -113,6 +118,15 @@
                 <MudSelectItem T="bool?" Value="true">@FinalizedText</MudSelectItem>
                 <MudSelectItem T="bool?" Value="false">@UnfinalizedText</MudSelectItem>
             </MudSelect>
+            <MudSelect T="bool"
+                       Value="_isDeletedView"
+                       ValueChanged="OnViewChanged"
+                       Label="نمایش"
+                       Variant="Variant.Outlined"
+                       Margin="Margin.Dense">
+                <MudSelectItem T="bool" Value="false">@RecordsViewText</MudSelectItem>
+                <MudSelectItem T="bool" Value="true">@DeletedViewText</MudSelectItem>
+            </MudSelect>
         </Filters>
     </ListToolbar>
     <FilterChips Chips="_chips" OnRemove="RemoveChip" />
@@ -169,6 +183,15 @@
                         <OutgoingLoadStatus Item="context.Item" />
                     </CellTemplate>
                 </TemplateColumn>
+                <TemplateColumn Title="زمان حذف"
+                                Sortable="false"
+                                Hidden="!_isDeletedView"
+                                HeaderClass="ws-grid__fit"
+                                CellClass="ws-grid__fit ws-tabular">
+                    <CellTemplate>
+                        <span class="outgoing-grid__deleted">@context.Item.DeletedAt</span>
+                    </CellTemplate>
+                </TemplateColumn>
                 <TemplateColumn Title="@ListDefaults.ActionsColumnTitle"
                                 Sortable="false"
                                 StickyRight="true"
@@ -178,7 +201,8 @@
                         <OutgoingLoadRowActions Item="context.Item"
                                                 OnDetails="() => OpenDetails(context.Item)"
                                                 OnEdit="() => OpenEdit(context.Item)"
-                                                OnDelete="() => ConfirmDelete(context.Item)" />
+                                                OnDelete="() => ConfirmDelete(context.Item)"
+                                                OnRestore="() => RestoreFromList(context.Item)" />
                     </CellTemplate>
                 </TemplateColumn>
             </Columns>
@@ -186,7 +210,7 @@
                 <ListSkeleton />
             </LoadingContent>
             <NoRecordsContent>
-                <OutgoingLoadEmptyState IsFiltered="_chips.Count > 0" OnAdd="OpenCreate" OnClearFilters="ClearFilters" />
+                <OutgoingLoadEmptyState IsFiltered="HasFilters" IsDeletedView="_isDeletedView" OnAdd="OpenCreate" OnClearFilters="ClearFilters" />
             </NoRecordsContent>
             <PagerContent>
                 <ListPager TItem="OutgoingLoadViewModel" />
@@ -201,7 +225,7 @@
                   HasMore="_hasMoreCards"
                   OnShowMore="ShowMoreCards">
             <ItemTemplate>
-                <ListCard IsUnfinalized="!context.IsFinalized"
+                <ListCard IsUnfinalized="IsUnfinalized(context)"
                           IsHighlighted="context.Id == _highlightedId"
                           OnClick="() => OpenDetails(context)">
                     <ChildContent>
@@ -211,12 +235,13 @@
                         <OutgoingLoadRowActions Item="context"
                                                 InMenu="true"
                                                 OnEdit="() => OpenEdit(context)"
-                                                OnDelete="() => ConfirmDelete(context)" />
+                                                OnDelete="() => ConfirmDelete(context)"
+                                                OnRestore="() => RestoreFromList(context)" />
                     </Actions>
                 </ListCard>
             </ItemTemplate>
             <EmptyContent>
-                <OutgoingLoadEmptyState IsFiltered="_chips.Count > 0" OnAdd="OpenCreate" OnClearFilters="ClearFilters" />
+                <OutgoingLoadEmptyState IsFiltered="HasFilters" IsDeletedView="_isDeletedView" OnAdd="OpenCreate" OnClearFilters="ClearFilters" />
             </EmptyContent>
         </CardList>
     </MudHidden>
@@ -227,7 +252,8 @@
 <OutgoingLoadDetailsPanel @bind-Open="_detailsOpen"
                           Item="_details"
                           OnEdit="() => OpenEdit(_details)"
-                          OnDelete="() => ConfirmDelete(_details)" />
+                          OnDelete="() => ConfirmDelete(_details)"
+                          OnRestore="() => RestoreFromList(_details)" />
 
 @code {
     private const string StatusParameter = "status";
@@ -237,6 +263,9 @@
     private const string BuyerChipKey = "Buyer";
     private const string ProductTypeChipKey = "ProductType";
     private const string StatusChipKey = "Status";
+    private const string ViewChipKey = "View";
+    private const string RecordsViewText = "فروش‌ها";
+    private const string DeletedViewText = "حذف‌شده‌ها";
     private const string DefaultSort = "";
     private const char SortSeparator = '-';
     private const string DescendingSuffix = "desc";
@@ -292,6 +321,7 @@
     private long? _buyerId;
     private long? _productTypeId;
     private bool? _isFinalized;
+    private bool _isDeletedView;
     private string _mobileSort = DefaultSort;
     private List<FilterChip> _chips = new List<FilterChip>();
     private int _totalCount;
@@ -376,6 +406,7 @@
             PersonId = _buyerId,
             ProductTypeId = _productTypeId,
             IsFinalized = _isFinalized,
+            IsDeleted = _isDeletedView,
         };
     }
 
@@ -441,6 +472,12 @@
         return FiltersChanged();
     }
 
+    private Task OnViewChanged(bool isDeletedView)
+    {
+        _isDeletedView = isDeletedView;
+        return FiltersChanged();
+    }
+
     // The amber summary card: all the unfinalized sales, whatever their date, buyer, product or notes.
     private Task ShowUnfinalized()
     {
@@ -455,6 +492,7 @@
         _buyerId = null;
         _productTypeId = null;
         _isFinalized = false;
+        _isDeletedView = false;
         UpdateChips();
     }
 
@@ -474,6 +512,8 @@
             _buyerId = null;
         else if (chip.Key == ProductTypeChipKey)
             _productTypeId = null;
+        else if (chip.Key == ViewChipKey)
+            _isDeletedView = false;
         else
             _isFinalized = null;
 
@@ -487,6 +527,7 @@
         _buyerId = null;
         _productTypeId = null;
         _isFinalized = null;
+        _isDeletedView = false;
         return FiltersChanged();
     }
 
@@ -516,7 +557,12 @@
             _chips.Add(new FilterChip(ProductTypeChipKey, "محصول: " + ProductTypeName(_productTypeId)));
         if (_isFinalized.HasValue)
             _chips.Add(new FilterChip(StatusChipKey, "وضعیت: " + StatusText(_isFinalized)));
+        if (_isDeletedView)
+            _chips.Add(new FilterChip(ViewChipKey, "نمایش: " + DeletedViewText));
     }
+
+    // The empty state says "nothing found" only for real filters; the "deleted" view alone has its own empty state.
+    private bool HasFilters => _chips.Any(x => x.Key != ViewChipKey);
 
     // Empty when the dates do not filter anything ("All", or "custom" with no date chosen yet).
     private string PeriodChipText()
@@ -566,6 +612,13 @@
         await Reload();
     }
 
+    // "Restore" of a row in the "deleted" view (its row actions, its card menu or its details panel).
+    private Task RestoreFromList(OutgoingLoadViewModel item)
+    {
+        Notifier.ShowResult(OutgoingLoadApplication.Restore(item.Id));
+        return Reload();
+    }
+
     // Called from the "Restore" button of the delete Snackbar, outside the page's own events.
     private void Restore(OutgoingLoadViewModel item)
     {
@@ -585,12 +638,15 @@
     #region display
     private string RowClass(OutgoingLoadViewModel item, int index)
     {
-        var cssClass = item.IsFinalized ? string.Empty : "ws-row--unfinalized";
+        var cssClass = IsUnfinalized(item) ? "ws-row--unfinalized" : string.Empty;
         if (item.Id == _highlightedId)
             cssClass += " " + ListDefaults.HighlightedClass;
 
         return cssClass;
     }
+
+    // Amber only for sales that can still be finalized; a deleted sale is not.
+    private static bool IsUnfinalized(OutgoingLoadViewModel item) => !item.IsFinalized && !item.IsDeleted;
 
     private static string PeriodText(DateRangePreset? period) => period is null ? CustomRangeText : PeriodTexts[period];
 

@@ -4,3 +4,8 @@
     white-space: normal;
     overflow-wrap: anywhere;
 }
+
+/* Deleted view: when the sale was deleted, quieter than the sale's own date. */
+.outgoing-grid__deleted {
+    color: var(--mud-palette-text-secondary);
+}

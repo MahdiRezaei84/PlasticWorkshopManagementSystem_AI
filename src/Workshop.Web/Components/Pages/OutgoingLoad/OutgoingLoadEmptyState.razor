@@ -1,17 +1,32 @@
 @using Workshop.Web.Components.Layout
 
-@* Empty state of the sales list, shared by the table (desktop) and the cards (phones). *@
-<EmptyState Icon="@NavigationMenu.Sales.Icon"
-            Title="هنوز فروشی ثبت نکرده‌اید."
-            Text="هر باری که به خریداری می‌فروشید را اینجا ثبت کنید: نوع محصول، وزن باسکول، افت و قیمت. اگر قیمت یا افت هنوز معلوم نیست، بعداً هم می‌توانید کاملش کنید."
-            AddText="افزودن فروش"
-            OnAdd="OnAdd"
-            IsFiltered="IsFiltered"
-            OnClearFilters="OnClearFilters" />
+@* Empty state of the sales list, shared by the table (desktop) and the cards (phones).
+   In the "deleted" view (with no other filter) it says that nothing has been deleted and offers no "Add". *@
+@if (IsDeletedView && !IsFiltered)
+{
+    <EmptyState Icon="@Icons.Material.Rounded.DeleteOutline"
+                Title="فروش حذف‌شده‌ای وجود ندارد."
+                Text="هر فروشی که حذف کنید اینجا می‌ماند تا هر وقت خواستید آن را برگردانید؛ دستمزد کارگرش هم با آن برمی‌گردد."
+                IsFiltered="false" />
+}
+else
+{
+    <EmptyState Icon="@NavigationMenu.Sales.Icon"
+                Title="هنوز فروشی ثبت نکرده‌اید."
+                Text="هر باری که به خریداری می‌فروشید را اینجا ثبت کنید: نوع محصول، وزن باسکول، افت و قیمت. اگر قیمت یا افت هنوز معلوم نیست، بعداً هم می‌توانید کاملش کنید."
+                AddText="افزودن فروش"
+                OnAdd="OnAdd"
+                IsFiltered="IsFiltered"
+                OnClearFilters="OnClearFilters" />
+}
 
 @code {
     [Parameter]
     public bool IsFiltered { get; set; }
+
+    // The list shows deleted sales.
+    [Parameter]
+    public bool IsDeletedView { get; set; }
 
     [Parameter]
     public EventCallback OnAdd { get; set; }
