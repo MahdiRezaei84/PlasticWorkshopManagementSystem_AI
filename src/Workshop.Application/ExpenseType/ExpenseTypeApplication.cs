@@ -111,5 +111,13 @@ namespace Workshop.Application
             return _expenseTypeRepository.GetExpenseTypes();
         }
         #endregion
+
+        #region get active expense types
+        // The types the expense modal offers: only the active ones.
+        public List<ExpenseTypeViewModel> GetActiveExpenseTypes()
+        {
+            return _expenseTypeRepository.GetActiveExpenseTypes();
+        }
+        #endregion
     }
 }

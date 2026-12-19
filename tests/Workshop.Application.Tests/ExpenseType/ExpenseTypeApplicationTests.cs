@@ -210,6 +210,18 @@ namespace Workshop.Application.Tests.ExpenseType
             Assert.Equal("ب", items[1].Name);
         }
 
+        [Fact]
+        public void GetActiveExpenseTypes_LeavesOutInactiveTypes()
+        {
+            CreateAndGetId("ب");
+            var inactiveId = CreateAndGetId("الف");
+            _application.Deactivate(inactiveId);
+
+            var items = _application.GetActiveExpenseTypes();
+
+            Assert.Equal("ب", Assert.Single(items).Name);
+        }
+
         private long CreateAndGetId(string name)
         {
             _application.Create(new CreateExpenseType { Name = name });

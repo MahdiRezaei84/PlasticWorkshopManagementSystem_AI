@@ -78,6 +78,22 @@ namespace Workshop.Infrastructure.Repository
         }
         #endregion
 
+        #region get active expense types
+        public List<ExpenseTypeViewModel> GetActiveExpenseTypes()
+        {
+            return _context.ExpenseTypes
+                .Where(x => x.IsActive)
+                .OrderBy(x => x.Name)
+                .Select(x => new ExpenseTypeViewModel
+                {
+                    Id = x.Id,
+                    Name = x.Name,
+                    IsActive = x.IsActive,
+                })
+                .ToList();
+        }
+        #endregion
+
         #region sort
         // Without a chosen column: active types first, then by name. Id is the last key so paging is stable.
         private static IOrderedQueryable<ExpenseType> Sort(IQueryable<ExpenseType> query, ExpenseTypeSearchModel searchModel)

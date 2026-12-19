@@ -11,5 +11,6 @@ namespace Workshop.Application.Contracts.ExpenseType
         EditExpenseType GetDetails(long id);
         PagedResult<ExpenseTypeViewModel> Search(ExpenseTypeSearchModel searchModel);
         List<ExpenseTypeViewModel> GetExpenseTypes();
+        List<ExpenseTypeViewModel> GetActiveExpenseTypes();
     }
 }

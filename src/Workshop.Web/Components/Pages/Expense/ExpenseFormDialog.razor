@@ -1,0 +1,124 @@
+@inherits FormDialogBase
+@using System.Globalization
+@using Workshop.Application.Contracts.Expense
+@using Workshop.Application.Contracts.ExpenseType
+@inject IExpenseApplication ExpenseApplication
+@inject IExpenseTypeApplication ExpenseTypeApplication
+
+@* Small add/edit modal of an expense (PRD §8 Expenses, §11.5), opened from the expenses list (?create=1 / ?edit={id}).
+   An expense belongs to no person and has no payment method: only type, date, amount and notes.
+   While adding, "Save and add another" keeps the modal open with an empty form. *@
+<FormDialogFrame Form="this">
+    <MudGrid Spacing="2">
+        <MudItem xs="12" sm="6">
+            <MudAutocomplete T="long"
+                             @bind-Value="_model.ExpenseTypeId"
+                             SearchFunc="(text, token) => DropdownSearch.Search(_expenseTypes, text, x => x.Name, x => x.Id)"
+                             ToStringFunc="ExpenseTypeName"
+                             Label="نوع هزینه"
+                             Variant="Variant.Outlined"
+                             AutoFocus="true"
+                             Strict="false"
+                             MaxItems="null"
+                             CoerceText="true"
+                             ResetValueOnEmptyText="true"
+                             Error="HasError(nameof(CreateExpense.ExpenseTypeId))"
+                             ErrorText="@ErrorFor(nameof(CreateExpense.ExpenseTypeId))" />
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <PersianDatePicker Label="تاریخ"
+                               @bind-Date="_model.Date"
+                               Error="HasError(nameof(CreateExpense.Date))"
+                               ErrorText="@ErrorFor(nameof(CreateExpense.Date))" />
+        </MudItem>
+        <MudItem xs="12">
+            <div data-ws-amount>
+                <MudNumericField T="decimal?"
+                                 @bind-Value="_model.Amount"
+                                 Label="مبلغ"
+                                 Format="@NumberFormat"
+                                 Culture="@CultureInfo.InvariantCulture"
+                                 Variant="Variant.Outlined"
+                                 Adornment="Adornment.End"
+                                 AdornmentText="تومان"
+                                 HideSpinButtons="true"
+                                 InputMode="InputMode.numeric"
+                                 Immediate="true"
+                                 Error="HasError(nameof(CreateExpense.Amount))"
+                                 ErrorText="@ErrorFor(nameof(CreateExpense.Amount))" />
+            </div>
+        </MudItem>
+        <MudItem xs="12">
+            <MudTextField @bind-Value="_model.Description"
+                          Label="توضیحات"
+                          Variant="Variant.Outlined"
+                          Lines="2"
+                          Immediate="true"
+                          Error="HasError(nameof(CreateExpense.Description))"
+                          ErrorText="@ErrorFor(nameof(CreateExpense.Description))" />
+        </MudItem>
+    </MudGrid>
+</FormDialogFrame>
+
+@code {
+    private const string AddTitle = "ثبت هزینه";
+    private const string EditTitle = "ویرایش هزینه";
+
+    // Amounts show a comma every three digits (see js/amount-input.js and PersonFormDialog).
+    private const string NumberFormat = "N0";
+
+    private EditExpense _model = new EditExpense();
+    private List<ExpenseTypeViewModel> _expenseTypes = new List<ExpenseTypeViewModel>();
+
+    public override string Title => IsEdit ? EditTitle : AddTitle;
+
+    public override bool CanSaveAndAddAnother => !IsEdit;
+
+    protected override object FormModel => _model;
+
+    protected override void OnInitialized()
+    {
+        _expenseTypes = ExpenseTypeApplication.GetActiveExpenseTypes();
+
+        if (IsEdit)
+        {
+            _model = ExpenseApplication.GetDetails(Id) ?? new EditExpense { Id = Id };
+            KeepDeactivatedType();
+        }
+        else
+        {
+            _model = NewModel();
+        }
+
+        MarkAsUnchanged();
+    }
+
+    protected override OperationResult SaveForm()
+    {
+        if (IsEdit)
+            return ExpenseApplication.Edit(_model);
+
+        return ExpenseApplication.Create(_model);
+    }
+
+    // "Save and add another": a new empty form with today's date.
+    protected override void ResetForm()
+    {
+        _model = NewModel();
+    }
+
+    private static EditExpense NewModel() => new EditExpense { Date = DateTime.Today };
+
+    private string ExpenseTypeName(long id) => _expenseTypes.FirstOrDefault(x => x.Id == id)?.Name;
+
+    // An old expense may use a type that has been deactivated since; it stays in the dropdown so the form can show it.
+    private void KeepDeactivatedType()
+    {
+        if (_model.ExpenseTypeId == 0 || ExpenseTypeName(_model.ExpenseTypeId) is not null)
+            return;
+
+        var expenseType = ExpenseTypeApplication.GetDetails(_model.ExpenseTypeId);
+        if (expenseType is not null)
+            _expenseTypes.Add(new ExpenseTypeViewModel { Id = expenseType.Id, Name = expenseType.Name });
+    }
+}
